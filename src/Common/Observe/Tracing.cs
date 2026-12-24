@@ -16,7 +16,7 @@ public static class Tracing
 		if (!config.Enabled)
 			return;
 
-		services.AddOpenTelemetryTracing(
+		services.AddOpenTelemetry().WithTracing(
 			(builder) =>
 			{
 				builder
@@ -24,12 +24,19 @@ public static class Tracing
 				.AddAspNetCoreInstrumentation(c =>
 				{
 					c.RecordException = true;
-					c.Enrich = AspNetCoreEnricher;
+					c.EnrichWithHttpRequest = (activity, request) => AspNetCoreEnricher(activity, "OnStartActivity", request);
 				});
 			});
 
-		Log.Information("Tracing started and exporting to: http://{@Host}:{@Port}", config.AgentHost, config.AgentPort);
+		Log.Information("Exporting OTLP traces to {Endpoint}", CollectorEndpoint(config));
 
+	}
+
+	private static Uri CollectorEndpoint(Traces config)
+	{
+		var uri = new UriBuilder(config.AgentHost) { Path = "/v1/traces" };
+		uri.Port = config.AgentPort ?? 4318;
+		return uri.Uri;
 	}
 
 	private static TracerProviderBuilder ConfigureDefaultBuilder(this TracerProviderBuilder builder, Traces config)
@@ -52,13 +59,14 @@ public static class Tracing
 				.AddHttpClientInstrumentation(h =>
 				{
 					h.RecordException = true;
-					h.Enrich = HttpEnricher;
+					h.EnrichWithHttpRequestMessage = (a, r) => HttpEnricher(a, "OnStartActivity", r);
+					h.EnrichWithHttpResponseMessage = (a, r) => HttpEnricher(a, "OnStopActivity", r);
+					h.EnrichWithException = (a, e) => HttpEnricher(a, "OnException", e);
 				})
-				.AddJaegerExporter(o =>
+				.AddOtlpExporter(o =>
 				{
-					o.AgentHost = config.AgentHost;
-					o.AgentPort = config.AgentPort.GetValueOrDefault();
-					o.Protocol = OpenTelemetry.Exporter.JaegerExportProtocol.UdpCompactThrift;
+					o.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
+					o.Endpoint = CollectorEndpoint(config);
 				});
 	}
 
@@ -132,10 +140,10 @@ public static class Tracing
 			&& rawEventObject is HttpRequest httpRequest)
 		{
 			if (httpRequest.Headers.TryGetValue("TraceId", out var incomingTraceParent))
-				activity.SetParentId(incomingTraceParent);
+				activity.SetParentId(incomingTraceParent.ToString());
 
 			if (httpRequest.Headers.TryGetValue("uber-trace-id", out incomingTraceParent))
-				activity.SetParentId(incomingTraceParent);
+				activity.SetParentId(incomingTraceParent.ToString());
 
 			activity.SetTag("http.path", httpRequest.Path);
 			activity.SetTag("http.query", httpRequest.QueryString);

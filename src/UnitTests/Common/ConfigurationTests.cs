@@ -1,5 +1,4 @@
 ﻿using Common;
-using FluentAssertions;
 using NUnit.Framework;
 
 namespace UnitTests.Common;
@@ -10,10 +9,10 @@ public class ConfigurationTests
 	{
 		var config = new AppConfiguration();
 
-		config.AmbientWeatherSettings.Should().NotBeNull();
-		config.Api.Should().NotBeNull();
-		config.Developer.Should().NotBeNull();
-		config.Observability.Should().NotBeNull();
+		Assert.That(config.AmbientWeatherSettings, Is.Not.Null);
+		Assert.That(config.Api, Is.Not.Null);
+		Assert.That(config.Developer, Is.Not.Null);
+		Assert.That(config.Observability, Is.Not.Null);
 	}
 
 	[Test]
@@ -21,7 +20,7 @@ public class ConfigurationTests
 	{
 		var config = new ApiSettings();
 
-		config.HostUrl.Should().Be("http://*:8080");
+		Assert.That(config.HostUrl, Is.EqualTo("http://*:8080"));
 	}
 
 	[Test]
@@ -29,10 +28,10 @@ public class ConfigurationTests
 	{
 		var config = new AmbientWeatherSettings();
 
-		config.EnrichFromAmbientWeatherNetwork.Should().BeFalse();
-		config.UserApiKey.Should().BeNull();
-		config.ApplicationKey.Should().BeNull();
-		config.PollingFrequencySeconds.Should().Be(60);
+		Assert.That(config.EnrichFromAmbientWeatherNetwork, Is.False);
+		Assert.That(config.UserApiKey, Is.Null);
+		Assert.That(config.ApplicationKey, Is.Null);
+		Assert.That(config.PollingFrequencySeconds, Is.EqualTo(60));
 	}
 
 	[Test]
@@ -40,9 +39,9 @@ public class ConfigurationTests
 	{
 		var config = new AppConfiguration();
 
-		config.Observability.Should().NotBeNull();
-		config.Observability.Metrics.Should().NotBeNull();
-		config.Observability.Metrics.Enabled.Should().BeFalse();
+		Assert.That(config.Observability, Is.Not.Null);
+		Assert.That(config.Observability.Metrics, Is.Not.Null);
+		Assert.That(config.Observability.Metrics.Enabled, Is.False);
 	}
 
 	[Test]
@@ -50,10 +49,10 @@ public class ConfigurationTests
 	{
 		var config = new AppConfiguration();
 
-		config.Observability.Should().NotBeNull();
-		config.Observability.Traces.Should().NotBeNull();
-		config.Observability.Traces.AgentHost.Should().Be("http://localhost");
-		config.Observability.Traces.AgentPort.Should().BeNull();
+		Assert.That(config.Observability, Is.Not.Null);
+		Assert.That(config.Observability.Traces, Is.Not.Null);
+		Assert.That(config.Observability.Traces.AgentHost, Is.EqualTo("http://localhost"));
+		Assert.That(config.Observability.Traces.AgentPort, Is.Null);
 	}
 
 	[Test]
@@ -61,7 +60,7 @@ public class ConfigurationTests
 	{
 		var config = new AppConfiguration();
 
-		config.Developer.Should().NotBeNull();
+		Assert.That(config.Developer, Is.Not.Null);
 	}
 
 	[TestCase(false, (ushort)0, null, null, ExpectedResult = true)]

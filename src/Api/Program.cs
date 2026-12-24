@@ -38,7 +38,7 @@ builder.WebHost.UseUrls(config.Api.HostUrl);
 builder.Host.UseSerilog((ctx, logConfig) =>
 {
 	logConfig
-	.ReadFrom.Configuration(ctx.Configuration, sectionName: $"{nameof(Observability)}:Serilog")
+	.ReadFrom.Configuration(ctx.Configuration, new Serilog.Settings.Configuration.ConfigurationReaderOptions { SectionName = "Observability:Serilog" })
 	.Enrich.WithSpan()
 	.Enrich.FromLogContext();
 });
@@ -46,18 +46,23 @@ builder.Host.UseSerilog((ctx, logConfig) =>
 if (config.AmbientWeatherSettings.EnrichFromAmbientWeatherNetwork
 	&& config.AmbientWeatherSettings.IsValid())
 {
-	builder.Host.ConfigureServices(services => services.AddHostedService<AWNBackgroundCollector>());
+	builder.Services.AddHostedService<AWNBackgroundCollector>();
 }
 	
 
 ///////////////////////////////////////////////////////////
 /// SERVICES
 ///////////////////////////////////////////////////////////
-builder.Services.AddControllers();
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+{
+	// Keep the validation problem type returned by the .NET 6 receiver.
+	options.ClientErrorMapping[StatusCodes.Status400BadRequest].Link =
+		"https://tools.ietf.org/html/rfc7231#section-6.5.1";
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-	c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo() { Title = $"{Constants.ApiName}", Version = "v1" });
+	c.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo() { Title = $"{Constants.ApiName}", Version = "v1" });
 	var executingAssembly = Assembly.GetExecutingAssembly();
 	var referencedAssemblies = executingAssembly.GetReferencedAssemblies();
 	var docPaths = referencedAssemblies
@@ -87,9 +92,17 @@ builder.Services.AddSingleton<IIoWrapper, IoWrapper>();
 builder.Services.AddSingleton<ISettingsService, FileBasedSettingsService>();
 
 Log.Logger = new LoggerConfiguration()
-				.ReadFrom.Configuration(builder.Configuration, sectionName: $"{nameof(Observability)}:Serilog")
+				.ReadFrom.Configuration(builder.Configuration, new Serilog.Settings.Configuration.ConfigurationReaderOptions { SectionName = "Observability:Serilog" })
 				.Enrich.FromLogContext()
 				.CreateLogger();
+
+// prometheus-net 8 registers additional Meter and EventCounter adapters by default.
+Prometheus.Metrics.SuppressDefaultMetrics(new SuppressDefaultMetricOptions
+{
+	SuppressDebugMetrics = true,
+	SuppressMeters = true,
+	SuppressEventCounters = true
+});
 
 Logging.LogSystemInformation();
 Common.Observe.Metrics.CreateAppInfo();

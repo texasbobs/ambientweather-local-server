@@ -20,15 +20,17 @@ See [Phase 0 completion and limitations](docs/PHASE0_COMPLETION.md) and [WS-5000
 
 ## Phase 1: Platform Modernization
 
-- [ ] Migrate to .NET 10 LTS.
-- [ ] Modernize NuGet dependencies.
-- [ ] Update automated build and test workflows.
-- [ ] Update Docker images and configuration.
-- [ ] Remove unnecessary and deprecated dependencies.
+- [x] Retarget all five projects to .NET 10 LTS. Standalone WebUI remains blocked by pre-existing missing contracts.
+- [x] Modernize NuGet dependencies and audit the resolved project graphs.
+- [x] Target .NET 10 in the PR build and test workflow. Hosted execution remains unverified.
+- [x] Update Docker SDK and runtime definitions for .NET 10. Image builds remain unverified.
+- [x] Remove unused dependencies and replace the deprecated Jaeger exporter.
 - [ ] Eliminate external dependencies during application startup.
-- [ ] Validate Windows x64 builds.
-- [ ] Validate Linux x64 builds.
-- [ ] Validate Linux ARM64 builds.
+- [x] Validate Windows x64 solution build and API publish. Application Control blocked runtime verification.
+- [x] Validate Linux x64 solution build, tests, API publish and runtime replay.
+- [x] Validate Linux ARM64 cross-publish and ELF architecture. Hardware execution is pending.
+
+See [Phase 1 modernization](docs/PHASE1_MODERNIZATION.md) for dependency versions, the tracing transport change, verification evidence and open limitations. These checks do not establish deployment readiness.
 
 ## Phase 2: Core Reliability and Security
 

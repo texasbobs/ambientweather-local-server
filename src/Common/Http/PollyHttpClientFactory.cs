@@ -1,8 +1,7 @@
-﻿using Flurl.Http.Configuration;
-using Polly.Wrap;
+﻿using Polly.Wrap;
 
 namespace Common.Http;
-public class PollyHttpClientFactory : DefaultHttpClientFactory
+public class PollyHttpClientFactory
 {
 	private readonly AsyncPolicyWrap<HttpResponseMessage> _policies;
 
@@ -11,11 +10,11 @@ public class PollyHttpClientFactory : DefaultHttpClientFactory
 		_policies = policies;
 	}
 
-	public override HttpMessageHandler CreateMessageHandler()
+	public HttpMessageHandler CreateMessageHandler()
 	{
 		return new PolicyHandler(_policies)
 		{
-			InnerHandler = base.CreateMessageHandler()
+			InnerHandler = new HttpClientHandler()
 		};
 	}
 }

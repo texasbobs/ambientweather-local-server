@@ -7,33 +7,33 @@
     <MudGrid Justify="Justify.Center">
         <MudItem xs="4">
             <MudPaper d-flex flex-column align-center justify-center mud-width-full py-6>
-                <MudList Clickable="false">
-                    <MudListItem Icon="@Icons.Material.Filled.AltRoute">
-                        <MudText><b>Version: </b>@systemInfo.Version </MudText> 
-                    </MudListItem> 
+                <MudList T="string" ReadOnly="true">
+                    <MudListItem T="string" Icon="@Icons.Material.Filled.AltRoute">
+                        <MudText><b>Version: </b>@systemInfo.Version </MudText>
+                    </MudListItem>
                     <MudDivider />
-                    <MudListItem Icon="@Icons.Material.Filled.Computer"> 
-                        <MudText><b>OS: </b>@systemInfo.OperatingSystem</MudText> 
-                    </MudListItem> 
-                    <MudListItem Icon="@Icons.Material.Filled.AltRoute"> 
-                        <MudText><b>OS Version: </b>@systemInfo.OperatingSystemVersion</MudText> 
-                    </MudListItem> 
+                    <MudListItem T="string" Icon="@Icons.Material.Filled.Computer">
+                        <MudText><b>OS: </b>@systemInfo.OperatingSystem</MudText>
+                    </MudListItem>
+                    <MudListItem T="string" Icon="@Icons.Material.Filled.AltRoute">
+                        <MudText><b>OS Version: </b>@systemInfo.OperatingSystemVersion</MudText>
+                    </MudListItem>
                     <MudDivider />
-                    <MudListItem Icon="@Icons.Material.Filled.AltRoute"> 
-                        <MudText><b>Runtime Version: </b>@systemInfo.RunTimeVersion</MudText> 
-                    </MudListItem> 
+                    <MudListItem T="string" Icon="@Icons.Material.Filled.AltRoute">
+                        <MudText><b>Runtime Version: </b>@systemInfo.RunTimeVersion</MudText>
+                    </MudListItem>
                 </MudList>
             </MudPaper>
         </MudItem>
         <MudItem xs="2">
             <MudPaper d-flex flex-column align-center justify-center mud-width-full py-6>
-                <MudList Clickable="true">
-                    <MudListItem Text="Api" Href="@systemInfo.Api" />
-                    <MudListItem Text="GitHub" Href="@systemInfo.GitHub" />
-                    <MudListItem Text="Documentation" Href="@systemInfo.Documentation" />
-                    <MudListItem Text="Forums" Href="@systemInfo.Forums" />
-                    <MudListItem Text="Report an Issue" Href="@systemInfo.Issues" />
-                    <MudListItem Text="Donate" Href="@systemInfo.Donate" />
+                <MudList T="string">
+                    <MudListItem T="string" Text="Api" Href="@systemInfo.Api" />
+                    <MudListItem T="string" Text="GitHub" Href="@systemInfo.GitHub" />
+                    <MudListItem T="string" Text="Documentation" Href="@systemInfo.Documentation" />
+                    <MudListItem T="string" Text="Forums" Href="@systemInfo.Forums" />
+                    <MudListItem T="string" Text="Report an Issue" Href="@systemInfo.Issues" />
+                    <MudListItem T="string" Text="Donate" Href="@systemInfo.Donate" />
                 </MudList>
             </MudPaper>
         </MudItem>

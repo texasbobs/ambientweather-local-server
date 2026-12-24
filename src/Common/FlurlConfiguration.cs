@@ -2,6 +2,8 @@
 using PromMetrics = Prometheus.Metrics;
 using Common.Observe;
 using Flurl.Http;
+using Flurl.Http.Newtonsoft;
+using System.Runtime.CompilerServices;
 using Serilog;
 using Serilog.Events;
 using System.Net;
@@ -25,7 +27,9 @@ public static class FlurlConfiguration
 		}
 	});
 
-	private static bool MetricsEnabled = false;
+	private static bool MetricsEnabled;
+	// Flurl 4 combines request and client handlers. Avoid logging a second, unfiltered copy.
+	private static readonly ConditionalWeakTable<IFlurlRequest, object> Filtered = new();
 
 	public static void Configure(Observability config, int defaultTimeoutSeconds = 10)
 	{
@@ -51,14 +55,16 @@ public static class FlurlConfiguration
 			LogError(call, request, response);
 		};
 
-		FlurlHttp.Configure(settings =>
-		{
-			settings.Timeout = new TimeSpan(0, 0, defaultTimeoutSeconds);
-			settings.BeforeCallAsync = beforeCallAsync;
-			settings.AfterCallAsync = afterCallAsync;
-			settings.OnErrorAsync = onErrorAsync;
-			settings.Redirects.ForwardHeaders = true;
-		});
+		FlurlHttp.Clients.WithDefaults(client => client
+			.UseNewtonsoft()
+			.WithSettings(settings =>
+			{
+				settings.Timeout = TimeSpan.FromSeconds(defaultTimeoutSeconds);
+				settings.Redirects.ForwardHeaders = true;
+			})
+			.BeforeCall(call => Filtered.TryGetValue(call.Request, out _) ? Task.CompletedTask : beforeCallAsync(call))
+			.AfterCall(call => Filtered.TryGetValue(call.Request, out _) ? Task.CompletedTask : afterCallAsync(call))
+			.OnError(call => Filtered.TryGetValue(call.Request, out _) ? Task.CompletedTask : onErrorAsync(call)));
 	}
 
 	public static void LogError(FlurlCall call, string requestPayload, string responsePayload)
@@ -202,51 +208,42 @@ public static class FlurlConfiguration
 
 	public static IFlurlRequest StripSensitiveDataFromLogging(this IFlurlRequest request, string sensitiveField, string? sensitiveField2 = null)
 	{
-		return request.ConfigureRequest((c) =>
+		Filtered.GetValue(request, _ => new object());
+		return request.BeforeCall((call) =>
 		{
-			c.BeforeCallAsync = null;
-			c.BeforeCallAsync = (call) =>
+			if (Log.IsEnabled(LogEventLevel.Verbose))
 			{
-				if (Log.IsEnabled(LogEventLevel.Verbose))
-				{
-					var content = call.GetRawRequestBody()
-									?.Replace(sensitiveField, "<redacted1>")
-									?.Replace(sensitiveField2 ?? string.Empty, "<redacted2>") ?? string.Empty;
-
-					LogRequest(call, content);
-				}
-				return Task.CompletedTask;
-			};
-
-			c.AfterCallAsync = null;
-			c.AfterCallAsync = async (call) =>
-			{
-				if (Log.IsEnabled(LogEventLevel.Verbose))
-				{
-					var content = (await call.GetRawResponseBodyAsync())
-									?.Replace(sensitiveField, "<redacted1>")
-									?.Replace(sensitiveField2 ?? string.Empty, "<redacted2>") ?? string.Empty;
-
-					LogResponse(call, content);
-				}
-
-				TrackMetrics(call);
-			};
-
-			c.OnErrorAsync = null;
-			c.OnErrorAsync = async (call) =>
-			{
-				var requestContent = call.GetRawRequestBody()
-									?.ToString()
-									?.Replace(sensitiveField, "<redacted1>")
-									?.Replace(sensitiveField2 ?? string.Empty, "<redacted2>") ?? string.Empty;
-
-				var responseContent = (await call.GetRawResponseBodyAsync())
+				var content = call.GetRawRequestBody()
 								?.Replace(sensitiveField, "<redacted1>")
 								?.Replace(sensitiveField2 ?? string.Empty, "<redacted2>") ?? string.Empty;
 
-				LogError(call, requestContent, responseContent);
-			};
+				LogRequest(call, content);
+			}
+			return Task.CompletedTask;
+		}).AfterCall(async (call) =>
+		{
+			if (Log.IsEnabled(LogEventLevel.Verbose))
+			{
+				var content = (await call.GetRawResponseBodyAsync())
+								?.Replace(sensitiveField, "<redacted1>")
+								?.Replace(sensitiveField2 ?? string.Empty, "<redacted2>") ?? string.Empty;
+
+				LogResponse(call, content);
+			}
+
+			TrackMetrics(call);
+		}).OnError(async (call) =>
+		{
+			var requestContent = call.GetRawRequestBody()
+								?.ToString()
+								?.Replace(sensitiveField, "<redacted1>")
+								?.Replace(sensitiveField2 ?? string.Empty, "<redacted2>") ?? string.Empty;
+
+			var responseContent = (await call.GetRawResponseBodyAsync())
+							?.Replace(sensitiveField, "<redacted1>")
+							?.Replace(sensitiveField2 ?? string.Empty, "<redacted2>") ?? string.Empty;
+
+			LogError(call, requestContent, responseContent);
 		});
 	}
 

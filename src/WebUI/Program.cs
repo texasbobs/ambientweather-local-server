@@ -35,7 +35,7 @@ builder.Configuration.GetSection(nameof(Developer)).Bind(config.Developer);
 builder.Host.UseSerilog((ctx, logConfig) =>
 {
     logConfig
-    .ReadFrom.Configuration(ctx.Configuration, sectionName: $"{nameof(Observability)}:Serilog")
+    .ReadFrom.Configuration(ctx.Configuration, new Serilog.Settings.Configuration.ConfigurationReaderOptions { SectionName = "Observability:Serilog" })
     .Enrich.WithSpan()
     .Enrich.FromLogContext();
 });
@@ -45,7 +45,7 @@ builder.Host.UseSerilog((ctx, logConfig) =>
 ///////////////////////////////////////////////////////////
 
 Log.Logger = new LoggerConfiguration()
-                .ReadFrom.Configuration(builder.Configuration, sectionName: $"{nameof(Observability)}:Serilog")
+                .ReadFrom.Configuration(builder.Configuration, new Serilog.Settings.Configuration.ConfigurationReaderOptions { SectionName = "Observability:Serilog" })
                 .Enrich.FromLogContext()
                 .CreateLogger();
 

@@ -17,6 +17,9 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Changed
 
+- Retargeted all five projects, PR validation and Docker definitions to .NET 10 LTS. Updated NuGet dependencies and switched the existing tests to NUnit constraint assertions.
+- Replaced the deprecated Jaeger UDP exporter with OTLP over HTTP. Tracing stays disabled by default. Existing tracing users need an OTLP HTTP receiver, normally on port 4318. See [Phase 1 migration notes](docs/PHASE1_MODERNIZATION.md).
+- Preserved the original receiver validation response type and Prometheus family set across the framework and instrumentation upgrades.
 - Clarified planning requirements for configurable ingestion, legacy route compatibility, UTC timestamps, lightning event history and numeric distance. Prometheus remains disabled by default. No application behavior changed.
 
 - Established the project direction as a general-purpose weather server with independently configurable integrations.

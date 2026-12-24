@@ -1,14 +1,10 @@
 ###################
 # CREATE FINAL LAYER
 ###################
-FROM mcr.microsoft.com/dotnet/aspnet:6.0 as final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 
-ENV PYTHONUNBUFFERED=1
 RUN apt-get update \
-	&& apt-get -y install bash tzdata \
-	&& apt-get purge -y -f --force-yes $EXT_BUILD_DEPS \
-	&& apt-get autoremove -y \
-	&& apt-get clean \
+	&& apt-get install -y --no-install-recommends bash tzdata util-linux \
 	&& rm -rf /var/lib/apt/lists/*
 
 RUN groupadd -g 1017 awuser && useradd -g awuser -u 1017 awuser
@@ -23,39 +19,26 @@ RUN mkdir -m770 {data}
 ###################
 # BUILD LAYER
 ###################
-FROM mcr.microsoft.com/dotnet/sdk:6.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 
-COPY . /build
 WORKDIR /build
-
-SHELL ["/bin/bash", "-c"]
-
-ARG TARGETPLATFORM
+COPY src/ ./src/
+ARG TARGETARCH
 ARG VERSION
 
-RUN echo $TARGETPLATFORM \
-	&& echo $VERSION
-ENV VERSION=${VERSION}
-
-###################
-# BUILD API
-###################
-RUN if [[ "$TARGETPLATFORM" = "linux/arm64" ]] ; then \
-		dotnet publish /build/src/Api/Api.csproj -c Release -r linux-arm64 -o /build/published/api --version-suffix $VERSION --self-contained ; \
-	else \
-		dotnet publish /build/src/Api/Api.csproj -c Release -r linux-x64 -o /build/published/api --version-suffix $VERSION --self-contained ; \
-	fi
+RUN dotnet publish src/Api/Api.csproj -c Release -a "$TARGETARCH" \
+	--no-self-contained -o /build/published/api -p:VersionSuffix="$VERSION"
 
 ###################
 # FINAL
 ###################
 FROM final
 
-COPY --from=build /build/LICENSE ./LICENSE
+COPY LICENSE ./LICENSE
 
 COPY --from=build /build/published/api ./api
 
-COPY --from=build /build/api.configuration.example.json ./api/configuration.local.json
+COPY api.configuration.example.json ./api/configuration.local.json
 
 COPY --chmod=770 ./docker/entrypoint.sh .
 

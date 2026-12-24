@@ -77,7 +77,7 @@ The Observability config section contains three main sub-sections:
     "Traces": {
       "Enabled": false,
       "AgentHost": "localhost",
-      "AgentPort": 6831
+      "AgentPort": 4318
     },
 
     "Serilog": {
@@ -125,19 +125,21 @@ If you are using Docker, ensure you have exposed the port from your container.
 
 ### Traces Config
 
+The .NET 10 build sends traces using OTLP over HTTP with Protobuf at `/v1/traces`. Existing Jaeger UDP agent ports such as 6831 cannot receive this format. When tracing is enabled, point the host and port at a compatible OTLP receiver.
+
 ```json
 "Traces": {
       "Enabled": false,
       "AgentHost": "localhost",
-      "AgentPort": 6831
+      "AgentPort": 4318
     }
 ```
 
 | Field      | Required | Default | Description |
 |:-----------|:---------|:--------|:------------|
 | Enabled | no | `false` | Whether or not to generate traces. |
-| AgentHost | **yes - if Enalbed=true** | `null` | The host address for your trace collector. |
-| AgentPort | **yes - if Enabled=true** | `null` | The port for your trace collector. |
+| AgentHost | no | `http://localhost` | Collector hostname or HTTP(S) origin. Set the port separately. |
+| AgentPort | no | `null` | OTLP HTTP port. The exporter uses 4318 when unset. |
 
 ### Serilog Config
 

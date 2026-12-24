@@ -15,7 +15,7 @@
     "Traces": {
       "Enabled": true,
       "AgentHost": "192.168.1.94",
-      "AgentPort": 6831
+      "AgentPort": 4318
     },
 
     "Serilog": {
