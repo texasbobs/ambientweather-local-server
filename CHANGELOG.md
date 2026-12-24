@@ -1,0 +1,50 @@
+# Changelog
+
+All notable changes to Ambient Weather Local Server (ALS) will be documented in this file.
+
+This project follows the principles of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Original .NET 6 build, test, dependency and runtime baseline reports with separate synthetic HTTP fixtures.
+- Standalone Python packet capture tool, sanitized WS-5000 hardware samples and Phase 0 replay results. The original API rejected all 1,160 sample-window requests on lightning distance binding.
+
+- Repository-level development instructions in AGENTS.md.
+- Development roadmap in ROADMAP.md.
+- Project changelog.
+
+### Changed
+
+- Clarified planning requirements for configurable ingestion, legacy route compatibility, UTC timestamps, lightning event history and numeric distance. Prometheus remains disabled by default. No application behavior changed.
+
+- Established the project direction as a general-purpose weather server with independently configurable integrations.
+
+## [1.2.0]
+
+Original upstream release and starting point for this fork.
+
+Upstream repository: https://github.com/philosowaffle/ambientweather-local-server
+
+## Versioning Policy
+
+- Major: Breaking changes to public interfaces or supported configuration.
+- Minor: Backward-compatible functionality additions.
+- Patch: Backward-compatible defect corrections.
+- Pre-release: Development and testing releases.
+
+## Changelog Maintenance
+
+Record notable changes under the Unreleased section using the following categories as appropriate:
+
+- Added
+- Changed
+- Deprecated
+- Removed
+- Fixed
+- Security
+
+Assign release versions only with maintainer approval.
+
+Preserve upstream release history and attribution.

@@ -1,0 +1,151 @@
+# ALS Development Roadmap
+
+## Project Objective
+
+Revive Ambient Weather Local Server as a modern, reliable, general-purpose weather server with independently configurable integrations.
+
+## Phase 0: Establish Baseline
+
+- [x] Fork the original repository.
+- [x] Complete initial source code audit.
+- [x] Establish project development instructions.
+- [x] Reproduce the original .NET 6 build.
+- [x] Execute existing automated tests (16 passed on Linux, Windows execution blocked).
+- [x] Document existing configuration and behavior.
+- [x] Record existing Prometheus metric names and labels.
+- [x] Identify dependency vulnerabilities in the restored solution.
+- [x] Capture sanitized Ambient Weather WS-5000 packets and replay them against the original API.
+
+See [Phase 0 completion and limitations](docs/PHASE0_COMPLETION.md) and [WS-5000 observations](docs/WS5000_CAPTURE.md).
+
+## Phase 1: Platform Modernization
+
+- [ ] Migrate to .NET 10 LTS.
+- [ ] Modernize NuGet dependencies.
+- [ ] Update automated build and test workflows.
+- [ ] Update Docker images and configuration.
+- [ ] Remove unnecessary and deprecated dependencies.
+- [ ] Eliminate external dependencies during application startup.
+- [ ] Validate Windows x64 builds.
+- [ ] Validate Linux x64 builds.
+- [ ] Validate Linux ARM64 builds.
+
+## Phase 2: Core Reliability and Security
+
+- [ ] Model lightning distance as a nullable numeric measurement and verify the local unit.
+- [ ] Normalize timestamps to UTC with source-specific formats. Preserve historical lightning event time independently of packet freshness.
+- [ ] Correct soil moisture channel 4 defect.
+- [ ] Prevent credential exposure in logs and metrics.
+- [ ] Improve station identification and authorization.
+- [ ] Improve background service cancellation and error handling.
+- [ ] Correct Docker configuration and permission issues.
+- [ ] Expand automated regression tests.
+
+## Phase 3: Weather Data Architecture
+
+- [ ] Establish a normalized weather data model.
+- [ ] Implement authoritative weather snapshots.
+- [ ] Implement per-sensor timestamps and freshness tracking.
+- [ ] Implement sensor health and availability tracking.
+- [ ] Handle invalid and missing measurements.
+- [ ] Handle duplicate and out-of-order observations.
+- [ ] Maintain independent local and cloud data sources.
+- [ ] Verify WS-5000 sensor compatibility.
+- [ ] Verify lightning detector behavior.
+- [ ] Preserve existing Prometheus functionality and its disabled default. Keep explicit opt-in configurations working.
+
+## Phase 4: Integration Configuration
+
+Preserve the original ALS defaults. Prometheus remains disabled unless explicitly enabled through Observability:Metrics:Enabled. The example configuration opts in. Local ingestion remains independent of the scrape endpoint.
+
+- [ ] Establish independently configurable integrations.
+- [ ] Verify the native customized server path and delimiter on the WS-5000 before adopting it as the default. Keep the existing ALS route working.
+- [ ] Support ingestion path overrides by command-line flag, configuration file and environment variable while preserving all other defaults.
+- [ ] Preserve backward compatibility with existing configuration.
+- [ ] Implement integration-specific configuration validation.
+- [ ] Isolate optional integration failures.
+- [ ] Document configuration options and defaults.
+
+## Phase 5: REST API
+
+- [ ] Implement an optional, versioned REST API.
+- [ ] Expose all available weather measurements.
+- [ ] Expose observation timestamps and data freshness.
+- [ ] Expose station and sensor health.
+- [ ] Expose lightning detector information.
+- [ ] Expose safety status when available.
+- [ ] Prevent exposure of credentials and secrets.
+- [ ] Document API endpoints and response schemas.
+- [ ] Add automated API tests.
+
+## Phase 6: ASCOM Alpaca ObservingConditions
+
+- [ ] Implement Alpaca discovery.
+- [ ] Implement Alpaca management endpoints.
+- [ ] Implement ObservingConditions device.
+- [ ] Implement ASCOM measurement conversions.
+- [ ] Implement sensor descriptions and update times.
+- [ ] Implement averaging and unsupported-property behavior.
+- [ ] Validate ASCOM conformance.
+- [ ] Validate NINA interoperability.
+
+## Phase 7: ASCOM Alpaca SafetyMonitor
+
+- [ ] Implement configurable safety evaluation.
+- [ ] Implement required sensor validation.
+- [ ] Implement stale-data protection.
+- [ ] Implement wind and gust thresholds.
+- [ ] Implement rain detection rules.
+- [ ] Implement lightning safety rules.
+- [ ] Implement humidity and dew point spread rules.
+- [ ] Implement configurable hysteresis and recovery periods.
+- [ ] Implement persistent safety holds.
+- [ ] Implement machine-readable safety reasons.
+- [ ] Implement Alpaca SafetyMonitor device.
+- [ ] Validate failure scenarios and NINA interoperability.
+
+## Phase 8: InfluxDB Integration
+
+- [ ] Implement optional InfluxDB integration.
+- [ ] Implement asynchronous data writing.
+- [ ] Implement bounded queues and retries.
+- [ ] Preserve observation timestamps.
+- [ ] Expose integration health and failure metrics.
+- [ ] Verify that database failures do not affect core functionality.
+- [ ] Document configuration and deployment.
+
+## Phase 9: Production Deployment
+
+- [ ] Validate Raspberry Pi 4 deployment.
+- [ ] Validate Raspberry Pi 5 deployment.
+- [ ] Implement systemd service installation.
+- [ ] Support Windows service installation.
+- [ ] Validate multi-architecture Docker images.
+- [ ] Perform endurance testing.
+- [ ] Perform network and power failure testing.
+- [ ] Complete installation and configuration documentation.
+- [ ] Establish release packaging and versioning.
+- [ ] Publish a stable release.
+
+## Future Considerations
+
+- Additional weather station compatibility.
+- Additional sensor support.
+- Web-based configuration and monitoring.
+- Historical weather queries.
+- Optional webhook notifications.
+- Additional third-party integrations.
+
+## Scope Boundaries
+
+ALS provides weather data and optional standardized integrations.
+
+Third-party applications should consume the REST API rather than introduce application-specific dependencies into ALS.
+
+## Roadmap Maintenance
+
+Update this document as development progresses.
+
+Mark tasks complete only after implementation and appropriate validation.
+
+Changes to project scope and development priorities require maintainer approval.

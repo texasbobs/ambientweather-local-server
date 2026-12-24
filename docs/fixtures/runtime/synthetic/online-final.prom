@@ -1,0 +1,368 @@
+# HELP ambientweather_api_temperature_f Gauge of Temperature in Fahrenheit
+# TYPE ambientweather_api_temperature_f gauge
+ambientweather_api_temperature_f{type="outdoor",macAddress="SYNTH-02",stationType="SYNTHETIC",source="local"} 64
+ambientweather_api_temperature_f{type="indoor",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 70
+ambientweather_api_temperature_f{type="outdoor",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} NaN
+ambientweather_api_temperature_f{type="outdoor",macAddress="none",stationType="none",source="local"} 40
+ambientweather_api_temperature_f{type="soilTemp1",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 57
+ambientweather_api_temperature_f{type="temp1",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 60
+# HELP ambientweather_api_feelslike_f Gauge of Feels Like Temperature in Fahrenheit
+# TYPE ambientweather_api_feelslike_f gauge
+ambientweather_api_feelslike_f{type="outdoor",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 69
+# HELP ambientweather_api_rain_in Gauge of Rain in Inches
+# TYPE ambientweather_api_rain_in gauge
+ambientweather_api_rain_in{type="monthly",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 1
+ambientweather_api_rain_in{type="daily",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 0.14000000059604645
+ambientweather_api_rain_in{type="event",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 0.09000000357627869
+ambientweather_api_rain_in{type="yearly",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 3
+ambientweather_api_rain_in{type="hourly",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 0.05000000074505806
+ambientweather_api_rain_in{type="weekly",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 0.20000000298023224
+# HELP dotnet_collection_count_total GC collection count
+# TYPE dotnet_collection_count_total counter
+dotnet_collection_count_total{generation="2"} 0
+dotnet_collection_count_total{generation="0"} 0
+dotnet_collection_count_total{generation="1"} 0
+# HELP dotnet_gc_pause_ratio The percentage of time the process spent paused for garbage collection
+# TYPE dotnet_gc_pause_ratio gauge
+dotnet_gc_pause_ratio 0
+# HELP dotnet_jit_method_total Total number of methods compiled by the JIT compiler
+# TYPE dotnet_jit_method_total counter
+dotnet_jit_method_total 3641
+# HELP ambientweather_api_uv_index Gauge of UV Index
+# TYPE ambientweather_api_uv_index gauge
+ambientweather_api_uv_index{type="uv",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 3
+# HELP process_virtual_memory_bytes Virtual memory size in bytes.
+# TYPE process_virtual_memory_bytes gauge
+process_virtual_memory_bytes 4830121984
+# HELP dotnet_threadpool_throughput_total The total number of work items that have finished execution in the thread pool
+# TYPE dotnet_threadpool_throughput_total counter
+dotnet_threadpool_throughput_total 98
+# HELP dotnet_contention_total The number of locks contended
+# TYPE dotnet_contention_total counter
+dotnet_contention_total 3
+# HELP process_open_handles Number of open handles
+# TYPE process_open_handles gauge
+process_open_handles 230
+# HELP http_requests_received_total Provides the count of HTTP requests that have been processed by the ASP.NET Core pipeline.
+# TYPE http_requests_received_total counter
+http_requests_received_total{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics"} 15
+http_requests_received_total{code="405",method="PUT",controller="",action="",endpoint=""} 1
+http_requests_received_total{code="405",method="HEAD",controller="",action="",endpoint=""} 1
+http_requests_received_total{code="405",method="DELETE",controller="",action="",endpoint=""} 1
+http_requests_received_total{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics"} 6
+http_requests_received_total{code="405",method="POST",controller="",action="",endpoint=""} 2
+http_requests_received_total{code="405",method="OPTIONS",controller="",action="",endpoint=""} 1
+http_requests_received_total{code="404",method="POST",controller="",action="",endpoint=""} 1
+http_requests_received_total{code="415",method="GET",controller="",action="",endpoint=""} 1
+# HELP dotnet_build_info Build information about prometheus-net.DotNetRuntime and the environment
+# TYPE dotnet_build_info gauge
+dotnet_build_info{version="4.3.0.0",target_framework=".NETCoreApp,Version=v6.0",runtime_version=".NET 6.0.36",os_version="Linux 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026",process_architecture="X64",gc_mode="Workstation"} 1
+# HELP ambientweather_api_winddirection_deg Gauge of WindDirection 0-360deg.
+# TYPE ambientweather_api_winddirection_deg gauge
+ambientweather_api_winddirection_deg{type="2mAvg",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 233
+ambientweather_api_winddirection_deg{type="wind",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 500
+ambientweather_api_winddirection_deg{type="10mAvg",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 230
+ambientweather_api_winddirection_deg{type="gust",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 255
+# HELP ambientweather_api_lowbattery_bool Gauge of Low Battery State
+# TYPE ambientweather_api_lowbattery_bool gauge
+ambientweather_api_lowbattery_bool{type="indoor",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 1
+ambientweather_api_lowbattery_bool{type="outdoor",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 0
+ambientweather_api_lowbattery_bool{type="co2",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 0
+# HELP ambientweather_api_dewpoint_f Gauge of Dew Point Temperature in Fahrenheit
+# TYPE ambientweather_api_dewpoint_f gauge
+ambientweather_api_dewpoint_f{type="outdoor",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 52
+# HELP dotnet_threadpool_timer_count The number of timers active
+# TYPE dotnet_threadpool_timer_count gauge
+dotnet_threadpool_timer_count 1
+# HELP ambientweather_api_solarradiation_wm2 Gauge of Solar Radiation in w/m^2
+# TYPE ambientweather_api_solarradiation_wm2 gauge
+ambientweather_api_solarradiation_wm2{type="solarradiation",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 210.5
+# HELP process_private_memory_bytes Process private memory size
+# TYPE process_private_memory_bytes gauge
+process_private_memory_bytes 285433856
+# HELP http_request_duration_seconds The duration of HTTP requests processed by an ASP.NET Core application.
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_sum{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics"} 0.08768029999999999
+http_request_duration_seconds_count{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics"} 15
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.001"} 11
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.002"} 13
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.004"} 14
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.008"} 14
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.016"} 14
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.032"} 14
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.064"} 14
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.128"} 15
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.256"} 15
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.512"} 15
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="1.024"} 15
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="2.048"} 15
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="4.096"} 15
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="8.192"} 15
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="16.384"} 15
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="32.768"} 15
+http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="+Inf"} 15
+http_request_duration_seconds_sum{code="405",method="PUT",controller="",action="",endpoint=""} 0.0001612
+http_request_duration_seconds_count{code="405",method="PUT",controller="",action="",endpoint=""} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="0.001"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="0.002"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="0.004"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="0.008"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="0.016"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="0.032"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="0.064"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="0.128"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="0.256"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="0.512"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="1.024"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="2.048"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="4.096"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="8.192"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="16.384"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="32.768"} 1
+http_request_duration_seconds_bucket{code="405",method="PUT",controller="",action="",endpoint="",le="+Inf"} 1
+http_request_duration_seconds_sum{code="405",method="HEAD",controller="",action="",endpoint=""} 0.0001211
+http_request_duration_seconds_count{code="405",method="HEAD",controller="",action="",endpoint=""} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="0.001"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="0.002"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="0.004"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="0.008"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="0.016"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="0.032"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="0.064"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="0.128"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="0.256"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="0.512"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="1.024"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="2.048"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="4.096"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="8.192"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="16.384"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="32.768"} 1
+http_request_duration_seconds_bucket{code="405",method="HEAD",controller="",action="",endpoint="",le="+Inf"} 1
+http_request_duration_seconds_sum{code="405",method="DELETE",controller="",action="",endpoint=""} 0.0001412
+http_request_duration_seconds_count{code="405",method="DELETE",controller="",action="",endpoint=""} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="0.001"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="0.002"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="0.004"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="0.008"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="0.016"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="0.032"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="0.064"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="0.128"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="0.256"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="0.512"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="1.024"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="2.048"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="4.096"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="8.192"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="16.384"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="32.768"} 1
+http_request_duration_seconds_bucket{code="405",method="DELETE",controller="",action="",endpoint="",le="+Inf"} 1
+http_request_duration_seconds_sum{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics"} 0.0207021
+http_request_duration_seconds_count{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics"} 6
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.001"} 4
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.002"} 5
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.004"} 5
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.008"} 5
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.016"} 5
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.032"} 6
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.064"} 6
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.128"} 6
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.256"} 6
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="0.512"} 6
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="1.024"} 6
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="2.048"} 6
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="4.096"} 6
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="8.192"} 6
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="16.384"} 6
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="32.768"} 6
+http_request_duration_seconds_bucket{code="400",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="+Inf"} 6
+http_request_duration_seconds_sum{code="405",method="POST",controller="",action="",endpoint=""} 0.0002185
+http_request_duration_seconds_count{code="405",method="POST",controller="",action="",endpoint=""} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="0.001"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="0.002"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="0.004"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="0.008"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="0.016"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="0.032"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="0.064"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="0.128"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="0.256"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="0.512"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="1.024"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="2.048"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="4.096"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="8.192"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="16.384"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="32.768"} 2
+http_request_duration_seconds_bucket{code="405",method="POST",controller="",action="",endpoint="",le="+Inf"} 2
+http_request_duration_seconds_sum{code="405",method="OPTIONS",controller="",action="",endpoint=""} 0.0001218
+http_request_duration_seconds_count{code="405",method="OPTIONS",controller="",action="",endpoint=""} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="0.001"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="0.002"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="0.004"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="0.008"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="0.016"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="0.032"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="0.064"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="0.128"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="0.256"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="0.512"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="1.024"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="2.048"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="4.096"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="8.192"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="16.384"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="32.768"} 1
+http_request_duration_seconds_bucket{code="405",method="OPTIONS",controller="",action="",endpoint="",le="+Inf"} 1
+http_request_duration_seconds_sum{code="404",method="POST",controller="",action="",endpoint=""} 0.0001517
+http_request_duration_seconds_count{code="404",method="POST",controller="",action="",endpoint=""} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="0.001"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="0.002"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="0.004"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="0.008"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="0.016"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="0.032"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="0.064"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="0.128"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="0.256"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="0.512"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="1.024"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="2.048"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="4.096"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="8.192"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="16.384"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="32.768"} 1
+http_request_duration_seconds_bucket{code="404",method="POST",controller="",action="",endpoint="",le="+Inf"} 1
+http_request_duration_seconds_sum{code="415",method="GET",controller="",action="",endpoint=""} 0.0001129
+http_request_duration_seconds_count{code="415",method="GET",controller="",action="",endpoint=""} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="0.001"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="0.002"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="0.004"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="0.008"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="0.016"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="0.032"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="0.064"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="0.128"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="0.256"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="0.512"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="1.024"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="2.048"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="4.096"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="8.192"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="16.384"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="32.768"} 1
+http_request_duration_seconds_bucket{code="415",method="GET",controller="",action="",endpoint="",le="+Inf"} 1
+# HELP dotnet_gc_collection_count_total Counts the number of garbage collections that have occurred, broken down by generation number.
+# TYPE dotnet_gc_collection_count_total counter
+dotnet_gc_collection_count_total{gc_generation="2"} 0
+dotnet_gc_collection_count_total{gc_generation="0"} 0
+dotnet_gc_collection_count_total{gc_generation="1"} 0
+# HELP ambientweather_api_windspeed_mph Gauge of WindSpeed in MPH
+# TYPE ambientweather_api_windspeed_mph gauge
+ambientweather_api_windspeed_mph{type="2mAvg",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 3
+ambientweather_api_windspeed_mph{type="wind",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} -2
+ambientweather_api_windspeed_mph{type="maxDailyGust",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 15
+ambientweather_api_windspeed_mph{type="10mAvg",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 2
+ambientweather_api_windspeed_mph{type="gust",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 9.25
+# HELP ambientweather_api_baromrelin Gauge of Relative Barometric Pressure in in-Hg
+# TYPE ambientweather_api_baromrelin gauge
+ambientweather_api_baromrelin{type="baromrelin",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 30.020000457763672
+# HELP process_working_set_bytes Process working set
+# TYPE process_working_set_bytes gauge
+process_working_set_bytes 109637632
+# HELP process_cpu_count The number of processor cores available to this process.
+# TYPE process_cpu_count gauge
+process_cpu_count 24
+# HELP process_num_threads Total number of threads
+# TYPE process_num_threads gauge
+process_num_threads 30
+# HELP dotnet_exceptions_total Count of exceptions thrown, broken down by type
+# TYPE dotnet_exceptions_total counter
+dotnet_exceptions_total{type="System.ArgumentException"} 2
+dotnet_exceptions_total{type="System.OverflowException"} 1
+dotnet_exceptions_total{type="System.InvalidOperationException"} 17
+dotnet_exceptions_total{type="System.FormatException"} 4
+# HELP http_requests_in_progress The number of requests currently in progress in the ASP.NET Core pipeline. One series without controller/action label values counts all in-progress requests, with separate series existing for each controller-action pair.
+# TYPE http_requests_in_progress gauge
+http_requests_in_progress{method="POST",controller="",action="",endpoint=""} 0
+http_requests_in_progress{method="HEAD",controller="",action="",endpoint=""} 0
+http_requests_in_progress{method="GET",controller="",action="",endpoint=""} 0
+http_requests_in_progress{method="PUT",controller="",action="",endpoint=""} 0
+http_requests_in_progress{method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics"} 0
+http_requests_in_progress{method="OPTIONS",controller="",action="",endpoint=""} 0
+http_requests_in_progress{method="DELETE",controller="",action="",endpoint=""} 0
+# HELP dotnet_gc_heap_size_bytes The current size of all heaps (only updated after a garbage collection)
+# TYPE dotnet_gc_heap_size_bytes gauge
+dotnet_gc_heap_size_bytes{gc_generation="loh"} 0
+dotnet_gc_heap_size_bytes{gc_generation="2"} 0
+dotnet_gc_heap_size_bytes{gc_generation="0"} 0
+dotnet_gc_heap_size_bytes{gc_generation="1"} 0
+# HELP ambientweather_api_baromabsin Gauge of Absolute Barometric Pressure in in-Hg
+# TYPE ambientweather_api_baromabsin gauge
+ambientweather_api_baromabsin{type="baromabsin",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 29.43000030517578
+# HELP process_cpu_seconds_total Total user and system CPU time spent in seconds.
+# TYPE process_cpu_seconds_total counter
+process_cpu_seconds_total 1.09
+# HELP dotnet_threadpool_num_threads The number of active threads in the thread pool
+# TYPE dotnet_threadpool_num_threads gauge
+dotnet_threadpool_num_threads 9
+# HELP ambientweather_api_build_info Build info for the running instance.
+# TYPE ambientweather_api_build_info gauge
+ambientweather_api_build_info{version="1.2.0",os="Unix",os_version="Unix 6.18.58.1",dotnet_runtime="6.0.36",is_docker="False"} 1
+# HELP dotnet_gc_allocated_bytes_total The total number of bytes allocated on the managed heap
+# TYPE dotnet_gc_allocated_bytes_total counter
+dotnet_gc_allocated_bytes_total 9626112
+# HELP dotnet_jit_il_bytes Total bytes of IL compiled by the JIT compiler
+# TYPE dotnet_jit_il_bytes gauge
+dotnet_jit_il_bytes 240304
+# HELP ambientweather_api_http_duration_seconds The histogram of http requests.
+# TYPE ambientweather_api_http_duration_seconds histogram
+ambientweather_api_http_duration_seconds_sum{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK"} 0.61834
+ambientweather_api_http_duration_seconds_count{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK"} 1
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="0.005"} 0
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="0.01"} 0
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="0.025"} 0
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="0.05"} 0
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="0.075"} 0
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="0.1"} 0
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="0.25"} 0
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="0.5"} 0
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="0.75"} 1
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="1"} 1
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="2.5"} 1
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="5"} 1
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="7.5"} 1
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="10"} 1
+ambientweather_api_http_duration_seconds_bucket{http_method="GET",http_host="api.github.com",http_request_path="/repos/philosowaffle/ambientweather-local-server/releases/latest",http_request_query="",http_status_code="200",http_message="OK",le="+Inf"} 1
+# HELP dotnet_gc_memory_total_available_bytes The upper limit on the amount of physical memory .NET can allocate to
+# TYPE dotnet_gc_memory_total_available_bytes gauge
+dotnet_gc_memory_total_available_bytes 16717410304
+# HELP dotnet_threadpool_queue_length Measures the queue length of the thread pool. Values greater than 0 indicate a backlog of work for the threadpool to process.
+# TYPE dotnet_threadpool_queue_length histogram
+dotnet_threadpool_queue_length_sum 0
+dotnet_threadpool_queue_length_count 1
+dotnet_threadpool_queue_length_bucket{le="0"} 1
+dotnet_threadpool_queue_length_bucket{le="1"} 1
+dotnet_threadpool_queue_length_bucket{le="10"} 1
+dotnet_threadpool_queue_length_bucket{le="100"} 1
+dotnet_threadpool_queue_length_bucket{le="1000"} 1
+dotnet_threadpool_queue_length_bucket{le="+Inf"} 1
+# HELP ambientweather_api_dateutc Gauge of Date and Time UTC
+# TYPE ambientweather_api_dateutc gauge
+ambientweather_api_dateutc{type="dateutc",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 1704067200000
+# HELP ambientweather_api_humidity_percent Gauge of Humidity Percentage
+# TYPE ambientweather_api_humidity_percent gauge
+ambientweather_api_humidity_percent{type="indoor",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 41
+ambientweather_api_humidity_percent{type="outdoor",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 150
+ambientweather_api_humidity_percent{type="hum01",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 53
+# HELP process_start_time_seconds Start time of the process since unix epoch in seconds.
+# TYPE process_start_time_seconds gauge
+process_start_time_seconds 1798065044.8289645
+# HELP ambientweather_api_soilhum Gauge of Soil Moisture in %
+# TYPE ambientweather_api_soilhum gauge
+ambientweather_api_soilhum{type="soilhum4",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 48
+ambientweather_api_soilhum{type="soilhum1",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 66
+# HELP dotnet_total_memory_bytes Total known allocated memory
+# TYPE dotnet_total_memory_bytes gauge
+dotnet_total_memory_bytes 15754584
