@@ -37,7 +37,7 @@ See [Phase 1 modernization](docs/PHASE1_MODERNIZATION.md) for dependency version
 - [x] Phase 2.1 — Accept nullable numeric lightning distances in local and cloud contracts. [Regression results](docs/PHASE2_1_LIGHTNING.md)
 - [ ] Verify local lightning distance units and detector battery polarity independently.
 - [ ] Normalize timestamps to UTC with source-specific formats. Preserve historical lightning event time independently of packet freshness.
-- [ ] Correct soil moisture channel 4 defect.
+- [x] Phase 2.2 — Correct soil moisture channel 4 and verify independent reporting across all ten channels. [Regression results](docs/PHASE2_2_SOIL_MOISTURE.md)
 - [ ] Prevent credential exposure in logs and metrics.
 - [ ] Improve station identification and authorization.
 - [ ] Improve background service cancellation and error handling.

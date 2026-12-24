@@ -59,10 +59,36 @@ def replay(request):
 
     cases = json.loads((FIXTURES / "synthetic/requests-responses.json").read_text())["groups"]["online"]
     for case in cases:
-        expected = 200 if case["case"] in ("fraction", "distance") else case["status"]
+        expected = 200 if case["case"] in ("fraction", "distance", "soil1") else case["status"]
         status, _ = request(case["method"], case["path"], case["requestBody"], case["requestHeaders"])
         assert status == expected, (case["case"], status, expected)
     print(len(cases), "synthetic online statuses passed")
+    check_soil(request)
+
+
+def check_soil(request):
+    # A distinct station per case prevents old gauge values from masking missing samples.
+    cases = [{i: i * 7} for i in range(1, 11)]
+    cases.extend([{}, {1: 21, 4: 48}, {i: 0 for i in range(1, 11)}])
+    for index, readings in enumerate(cases):
+        station = f"SYNTH-SOIL-{index}"
+        path = ROUTE + f"?mac={station}&stationtype=SYNTHETIC"
+        path += "".join(f"&soilhum{i}={value}" for i, value in readings.items())
+        assert request("GET", path) == (200, b""), index
+        status, data = request("GET", "/metrics")
+        assert status == 200
+        lines = data.decode().splitlines()
+        assert "# TYPE ambientweather_api_soilhum gauge" in lines
+        assert "# HELP ambientweather_api_soilhum Gauge of Soil Moisture in %" in lines
+        actual = {line for line in lines if line.startswith("ambientweather_api_soilhum{")
+                  and f'macAddress="{station}"' in line}
+        expected = {
+            f'ambientweather_api_soilhum{{type="soilhum{i}",macAddress="{station}",'
+            f'stationType="SYNTHETIC",source="local"}} {value}'
+            for i, value in readings.items()
+        }
+        assert actual == expected, (index, actual, expected)
+    print(len(cases), "soil moisture requests and scrapes passed")
 
 
 def main():

@@ -730,7 +730,7 @@ public void ProcessSoilMoist(IAmbientWeatherMetrics metrics)
 				.WithLabels("soilhum3", metrics)
 				.Set(metrics.SoilHum3.Value);
 		}
-  		if (metrics.SoilHum1.HasValue)
+		if (metrics.SoilHum4.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
 				.SoilHum

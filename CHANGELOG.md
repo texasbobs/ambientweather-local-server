@@ -8,6 +8,7 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Fixed
 
+- Soil moisture channel 4 now updates independently. A channel 1 reading without channel 4 no longer causes HTTP 500. See the [soil moisture regression results](docs/PHASE2_2_SOIL_MOISTURE.md).
 - Local ingestion and cloud deserialization now accept numeric lightning distances, including zero and fractions. Missing distances remain null. All 16 [WS-5000 regression fixtures](docs/PHASE2_1_LIGHTNING.md) now return HTTP 200.
 
 ### Added
