@@ -3,12 +3,7 @@ using PromMetrics = Prometheus.Metrics;
 using Common.Observe;
 using Flurl.Http;
 using Flurl.Http.Newtonsoft;
-using System.Runtime.CompilerServices;
 using Serilog;
-using Serilog.Events;
-using System.Net;
-using Flurl;
-using System.Web;
 
 namespace Common;
 
@@ -28,242 +23,56 @@ public static class FlurlConfiguration
 	});
 
 	private static bool MetricsEnabled;
-	// Flurl 4 combines request and client handlers. Avoid logging a second, unfiltered copy.
-	private static readonly ConditionalWeakTable<IFlurlRequest, object> Filtered = new();
 
 	public static void Configure(Observability config, int defaultTimeoutSeconds = 10)
 	{
 		MetricsEnabled = config.Metrics.Enabled;
-
-		Func<FlurlCall, Task> beforeCallAsync = (call) =>
-		{
-			if (Log.IsEnabled(LogEventLevel.Verbose))
-				LogRequest(call, call.GetRawRequestBody());
-			return Task.CompletedTask;
-		};
-
-		Func<FlurlCall, Task> afterCallAsync = async (call) =>
-		{
-			if (Log.IsEnabled(LogEventLevel.Verbose))
-				LogResponse(call, await call.GetRawResponseBodyAsync());
-			TrackMetrics(call);
-		};
-
-		Func<FlurlCall, Task> onErrorAsync = async (call) => {
-			var request = call.GetRawRequestBody();
-			var response = await call.GetRawResponseBodyAsync();
-			LogError(call, request, response);
-		};
-
 		FlurlHttp.Clients.WithDefaults(client => client
 			.UseNewtonsoft()
-			.WithSettings(settings =>
+			.WithSettings(settings => settings.Timeout = TimeSpan.FromSeconds(defaultTimeoutSeconds))
+			.BeforeCall(call => LogRequest(call, string.Empty))
+			.AfterCall(call =>
 			{
-				settings.Timeout = TimeSpan.FromSeconds(defaultTimeoutSeconds);
-				settings.Redirects.ForwardHeaders = true;
+				LogResponse(call, string.Empty);
+				TrackMetrics(call);
 			})
-			.BeforeCall(call => Filtered.TryGetValue(call.Request, out _) ? Task.CompletedTask : beforeCallAsync(call))
-			.AfterCall(call => Filtered.TryGetValue(call.Request, out _) ? Task.CompletedTask : afterCallAsync(call))
-			.OnError(call => Filtered.TryGetValue(call.Request, out _) ? Task.CompletedTask : onErrorAsync(call)));
+			.OnError(call => LogError(call, string.Empty, string.Empty)));
 	}
 
-	public static void LogError(FlurlCall call, string requestPayload, string responsePayload)
-	{
-		try
-		{
-			if (call.Exception is FlurlParsingException fpe)
-			{
-				Log.Error(fpe, $"Http Failed to deserialize response to target type: {fpe.ExpectedFormat}");
-				Log.Information("Response: {@HttpStatusCode} - {@HttpMethod} - {@Uri} - {@Headers} - {@Content}",
-					call.HttpResponseMessage?.StatusCode ?? (HttpStatusCode)0,
-					call.HttpRequestMessage?.Method?.Method,
-					call.HttpRequestMessage?.RequestUri,
-					call.HttpResponseMessage?.Headers?.ToString() ?? string.Empty,
-					responsePayload);
-				return;
-			}
+	// Keep the existing entry points, but never inspect payloads, headers or exception text.
+	public static void LogError(FlurlCall call, string requestPayload, string responsePayload) =>
+		Log.Error("Outbound HTTP failure. Status {StatusCode}", (int?)call.HttpResponseMessage?.StatusCode);
 
-			if (call.Exception is FlurlHttpTimeoutException hte)
-			{
-				Log.Error(hte, $"Http Timeout: {hte.Message}");
-				return;
-			}
+	public static void LogRequest(FlurlCall call, string payload) =>
+		Log.Verbose("Sending outbound HTTP request");
 
-			if (call.Exception is object)
-			{
-				Log.Information("HTTP Request: {@HttpMethod} - {@Uri} - {@Headers} - {@Content}",
-					call.HttpRequestMessage.Method?.Method,
-					call.HttpRequestMessage.RequestUri,
-					call.HttpRequestMessage.Headers.ToString(),
-					requestPayload);
-				Log.Information("HTTP Response: {@HttpStatusCode} - {@HttpMethod} - {@Uri} - {@Headers} - {@Content}",
-					call.HttpResponseMessage?.StatusCode ?? (HttpStatusCode)0,
-					call.HttpRequestMessage?.Method?.Method,
-					call.HttpRequestMessage?.RequestUri,
-					call.HttpResponseMessage?.Headers?.ToString() ?? string.Empty,
-					responsePayload);
-				return;
-			}
-
-			Log.Information("HTTP Request: {@HttpMethod} - {@Uri} - {@Headers} - {@Content}",
-				call.HttpRequestMessage.Method?.Method,
-				call.HttpRequestMessage.RequestUri,
-				call.HttpRequestMessage.Headers.ToString(),
-				requestPayload);
-			Log.Information("HTTP Response: {@HttpStatusCode} - {@HttpMethod} - {@Uri} - {@Headers} - {@Content}",
-				call.HttpResponseMessage?.StatusCode ?? (HttpStatusCode)0,
-				call.HttpRequestMessage?.Method?.Method,
-				call.HttpRequestMessage?.RequestUri,
-				call.HttpResponseMessage?.Headers?.ToString() ?? string.Empty,
-				responsePayload);
-			return;
-		}
-		catch (Exception e)
-		{
-			Log.Information(e, "Error while trying to log http error details.");
-		}
-	}
-
-	public static void LogRequest(FlurlCall call, string payload)
-	{
-		try
-		{
-			Log.Verbose("HTTP Request: {@HttpMethod} - {@Uri} - {@Headers} - {@Content}",
-					call.HttpRequestMessage.Method?.Method,
-					call.HttpRequestMessage.RequestUri,
-					call.HttpRequestMessage.Headers.ToString(),
-					payload);
-		}
-		catch (Exception e)
-		{
-			Log.Information(e, "Error while trying to log verbose request details.");
-		}
-	}
-
-	public static void LogResponse(FlurlCall call, string payload)
-	{
-		try
-		{
-			Log.Verbose("HTTP Response: {@HttpStatusCode} - {@HttpMethod} - {@Uri} - {@Headers} - {@Content}",
-					call.HttpResponseMessage?.StatusCode ?? (HttpStatusCode)0,
-					call.HttpRequestMessage?.Method?.Method,
-					call.HttpRequestMessage?.RequestUri,
-					call.HttpResponseMessage?.Headers?.ToString() ?? string.Empty,
-					payload);
-		}
-		catch (Exception e)
-		{
-			Log.Information(e, "Error while trying to log verbose response details.");
-		}
-	}
+	public static void LogResponse(FlurlCall call, string payload) =>
+		Log.Verbose("Outbound HTTP response {StatusCode}", (int?)call.HttpResponseMessage?.StatusCode);
 
 	public static void TrackMetrics(FlurlCall call)
 	{
-		try
-		{
-			// Attempt to strip out dynamic values from the Metrics
-			if (MetricsEnabled)
-			{
-				var url = new Url(call.HttpRequestMessage.RequestUri);
-				var queryParamKeys = url.QueryParams
-										.Select(y => y.Name);
-				var queryParamMetric = string.Join('&', queryParamKeys);
+		if (!MetricsEnabled) return;
 
-				var pathSegments = url.PathSegments;
-				var metricsSegments = new List<string>(pathSegments.Count);
-				foreach (var segment in pathSegments)
-				{
-					if (segment.Any(char.IsNumber))
-						metricsSegments.Add("{dynamic}");
-					else
-						metricsSegments.Add(segment);
-				}
-				var cleansedUrl = new Url("http://temp")
-									.AppendPathSegments(metricsSegments);
-
-				TrackMetrics(call, HttpUtility.UrlDecode(cleansedUrl.Path), queryParamMetric);
-			}
-		}
-		catch (Exception e)
+		// Use fixed route templates. Even a query name or HTTP reason phrase can contain secrets.
+		var (host, path) = (call.HttpRequestMessage?.RequestUri?.Host, call.HttpRequestMessage?.RequestUri?.AbsolutePath) switch
 		{
-			Log.Information(e, "Error while attempting to track Http Metrics.");
-		}
+			("rt.ambientweather.net", "/v1/devices") => ("rt.ambientweather.net", "/{dynamic}/devices"),
+			("api.github.com", "/repos/philosowaffle/ambientweather-local-server/releases/latest") =>
+				("api.github.com", "/repos/philosowaffle/ambientweather-local-server/releases/latest"),
+			_ => ("other", "other")
+		};
+		var method = call.HttpRequestMessage?.Method.Method switch
+		{
+			"GET" => "GET",
+			"POST" => "POST",
+			_ => "other"
+		};
+		HttpRequestHistogram.WithLabels(method, host, path, string.Empty,
+			((int?)call.HttpResponseMessage?.StatusCode)?.ToString() ?? string.Empty, string.Empty)
+			.Observe(call.Duration.GetValueOrDefault().TotalSeconds);
 	}
 
-	private static void TrackMetrics(FlurlCall call, string path, string query)
-	{
-		if (MetricsEnabled)
-		{
-			HttpRequestHistogram
-			.WithLabels(
-				call.HttpRequestMessage.Method.ToString() ?? string.Empty,
-				call.HttpRequestMessage.RequestUri?.Host ?? string.Empty,
-				path ?? string.Empty,
-				query ?? string.Empty,
-				((int?)call.HttpResponseMessage?.StatusCode)?.ToString() ?? string.Empty,
-				call.HttpResponseMessage?.ReasonPhrase ?? string.Empty
-			).Observe(call.Duration.GetValueOrDefault().TotalSeconds);
-		}
-	}
-
-	public static IFlurlRequest StripSensitiveDataFromLogging(this IFlurlRequest request, string sensitiveField, string? sensitiveField2 = null)
-	{
-		Filtered.GetValue(request, _ => new object());
-		return request.BeforeCall((call) =>
-		{
-			if (Log.IsEnabled(LogEventLevel.Verbose))
-			{
-				var content = call.GetRawRequestBody()
-								?.Replace(sensitiveField, "<redacted1>")
-								?.Replace(sensitiveField2 ?? string.Empty, "<redacted2>") ?? string.Empty;
-
-				LogRequest(call, content);
-			}
-			return Task.CompletedTask;
-		}).AfterCall(async (call) =>
-		{
-			if (Log.IsEnabled(LogEventLevel.Verbose))
-			{
-				var content = (await call.GetRawResponseBodyAsync())
-								?.Replace(sensitiveField, "<redacted1>")
-								?.Replace(sensitiveField2 ?? string.Empty, "<redacted2>") ?? string.Empty;
-
-				LogResponse(call, content);
-			}
-
-			TrackMetrics(call);
-		}).OnError(async (call) =>
-		{
-			var requestContent = call.GetRawRequestBody()
-								?.ToString()
-								?.Replace(sensitiveField, "<redacted1>")
-								?.Replace(sensitiveField2 ?? string.Empty, "<redacted2>") ?? string.Empty;
-
-			var responseContent = (await call.GetRawResponseBodyAsync())
-							?.Replace(sensitiveField, "<redacted1>")
-							?.Replace(sensitiveField2 ?? string.Empty, "<redacted2>") ?? string.Empty;
-
-			LogError(call, requestContent, responseContent);
-		});
-	}
-
-	private static string GetRawRequestBody(this FlurlCall call)
-	{
-		var request = string.Empty;
-		if (call.HttpRequestMessage is object
-			&& call.HttpRequestMessage.Content is object)
-			request = call.HttpRequestMessage.Content.ToString() ?? string.Empty;
-
-		return request;
-	}
-
-	private static async Task<string> GetRawResponseBodyAsync(this FlurlCall call)
-	{
-		var responseBody = string.Empty;
-		if (call.HttpResponseMessage is object
-			&& call.HttpResponseMessage.Content is object)
-			responseBody = await call.HttpResponseMessage.Content.ReadAsStringAsync() ?? string.Empty;
-
-		return responseBody;
-	}
+	// All calls now receive the same protection without capturing credentials in callbacks.
+	public static IFlurlRequest StripSensitiveDataFromLogging(this IFlurlRequest request, string sensitiveField, string? sensitiveField2 = null) =>
+		request;
 }

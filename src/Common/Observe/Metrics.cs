@@ -33,7 +33,7 @@ public static class Metrics
 			.WithGcStats()
 			.WithExceptionStats(CaptureLevel.Errors)
 			.WithDebuggingMetrics(config.EnableDotNetRuntimeDebugMetrics)
-			.WithErrorHandler(ex => Log.Error(ex, "Unexpected exception occurred in prometheus-net.DotNetRuntime"))
+			.WithErrorHandler(_ => Log.Error("Unexpected exception occurred in prometheus-net.DotNetRuntime"))
 			.StartCollecting();
 	}
 }

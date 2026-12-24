@@ -16,20 +16,10 @@ public static class Tracing
 		if (!config.Enabled)
 			return;
 
-		services.AddOpenTelemetry().WithTracing(
-			(builder) =>
-			{
-				builder
-				.ConfigureDefaultBuilder(config)
-				.AddAspNetCoreInstrumentation(c =>
-				{
-					c.RecordException = true;
-					c.EnrichWithHttpRequest = (activity, request) => AspNetCoreEnricher(activity, "OnStartActivity", request);
-				});
-			});
-
-		Log.Information("Exporting OTLP traces to {Endpoint}", CollectorEndpoint(config));
-
+		// Only export ALS operations. Automatic HTTP instrumentation can include arbitrary
+		// query keys, request paths, user agents and exception events.
+		services.AddOpenTelemetry().WithTracing(builder => builder.ConfigureDefaultBuilder(config));
+		Log.Information("OTLP tracing enabled");
 	}
 
 	private static Uri CollectorEndpoint(Traces config)
@@ -45,7 +35,7 @@ public static class Tracing
 				.AddSource(Statics.TracingService)
 				.SetResourceBuilder(
 					ResourceBuilder
-					.CreateDefault()
+					.CreateEmpty()
 					.AddService(serviceName: Statics.TracingService, serviceVersion: Constants.AppVersion)
 					.AddAttributes(new List<KeyValuePair<string, object>>()
 					{
@@ -55,14 +45,6 @@ public static class Tracing
 					})
 				)
 				.SetSampler(new AlwaysOnSampler())
-				.SetErrorStatusOnException()
-				.AddHttpClientInstrumentation(h =>
-				{
-					h.RecordException = true;
-					h.EnrichWithHttpRequestMessage = (a, r) => HttpEnricher(a, "OnStartActivity", r);
-					h.EnrichWithHttpResponseMessage = (a, r) => HttpEnricher(a, "OnStopActivity", r);
-					h.EnrichWithException = (a, e) => HttpEnricher(a, "OnException", e);
-				})
 				.AddOtlpExporter(o =>
 				{
 					o.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
@@ -74,8 +56,10 @@ public static class Tracing
 	{
 		var activity = Source?.StartActivity(name, kind);
 
-		activity?
-		.SetTag("category", category)
+		// Null falls back to the parent's untrusted tracestate on .NET 10.
+		if (activity == null) return null;
+		activity.TraceStateString = string.Empty;
+		activity.SetTag("category", category)
 			.SetTag("SpanId", activity.SpanId)
 			.SetTag("TraceId", activity.TraceId);
 
@@ -105,50 +89,9 @@ public static class Tracing
 		}
 	}
 
-	public static void HttpEnricher(Activity activity, string name, object rawEventObject)
-	{
-		if (name.Equals("OnStartActivity"))
-		{
-			if (rawEventObject is HttpRequestMessage request)
-			{
-				activity.DisplayName = $"{request.Method} {request?.RequestUri?.AbsolutePath}";
-				activity.SetTag("http.request.path", request?.RequestUri?.AbsolutePath);
-				activity.SetTag("http.request.query", request?.RequestUri?.Query);
-				activity.SetTag("http.request.body", request?.Content?.ReadAsStringAsync().GetAwaiter().GetResult() ?? "no_content");
-			}
-		}
-		else if (name.Equals("OnStopActivity"))
-		{
-			if (rawEventObject is HttpResponseMessage response)
-			{
-				var content = response.Content?.ReadAsStringAsync().GetAwaiter().GetResult() ?? "no_content";
-				activity.SetTag("http.response.body", content);
-			}
-		}
-		else if (name.Equals("OnException"))
-		{
-			if (rawEventObject is Exception exception)
-			{
-				activity.SetTag("stackTrace", exception.StackTrace);
-			}
-		}
-	}
-
-	public static void AspNetCoreEnricher(Activity activity, string name, object rawEventObject)
-	{
-		if (name.Equals("OnStartActivity")
-			&& rawEventObject is HttpRequest httpRequest)
-		{
-			if (httpRequest.Headers.TryGetValue("TraceId", out var incomingTraceParent))
-				activity.SetParentId(incomingTraceParent.ToString());
-
-			if (httpRequest.Headers.TryGetValue("uber-trace-id", out incomingTraceParent))
-				activity.SetParentId(incomingTraceParent.ToString());
-
-			activity.SetTag("http.path", httpRequest.Path);
-			activity.SetTag("http.query", httpRequest.QueryString);
-		}
-	}
+	// Retained for callers of the former HTTP enrichment API. Raw events are untrusted.
+	public static void HttpEnricher(Activity activity, string name, object rawEventObject) { }
+	public static void AspNetCoreEnricher(Activity activity, string name, object rawEventObject) { }
 
 	public static void StartNewActiviy(string activityName)
 	{

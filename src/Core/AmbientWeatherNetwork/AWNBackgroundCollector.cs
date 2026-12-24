@@ -53,7 +53,7 @@ public class AWNBackgroundCollector : BackgroundService
 						{
 							if (device is null || device.LastData is null) continue;
 							var data = device.LastData;
-							if (string.IsNullOrWhiteSpace(data.Mac) && string.IsNullOrWhiteSpace(data.PassKey))
+							if (string.IsNullOrWhiteSpace(data.Mac))
 								data.Mac = device.MacAddress;
 							foreach (var handler in _metricsHandlers)
 								tasks.Add(handler.ProcessAsync(device.LastData));
@@ -61,9 +61,9 @@ public class AWNBackgroundCollector : BackgroundService
 
 						await Task.WhenAll(tasks);
 					}
-				} catch (Exception e)
+				} catch (Exception)
 				{
-					_logger.Error(e, "AWN Background Collector error.");
+					_logger.Error("AWN Background Collector error.");
 				}
 				finally
 				{
@@ -71,9 +71,9 @@ public class AWNBackgroundCollector : BackgroundService
 				}
 			}
 
-		} catch (Exception e)
+		} catch (Exception)
 		{
-			_logger.Fatal(e, "AWN Api error");
+			_logger.Fatal("AWN Api error");
 		}
 	}
 }

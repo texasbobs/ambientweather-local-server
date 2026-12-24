@@ -6,6 +6,10 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+### Security
+
+- Removed the station passkey fallback from Prometheus labels. Stations without a public MAC now use `none` and can share a time series. Outgoing HTTP labels, logs, validation errors and OTLP spans now omit sensitive request details. Review [Phase 2.3 compatibility and operator guidance](docs/PHASE2_3_SECURITY.md) before upgrading.
+
 ### Fixed
 
 - Soil moisture channel 4 now updates independently. A channel 1 reading without channel 4 no longer causes HTTP 500. See the [soil moisture regression results](docs/PHASE2_2_SOIL_MOISTURE.md).

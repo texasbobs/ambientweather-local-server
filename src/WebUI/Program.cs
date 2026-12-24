@@ -4,7 +4,6 @@ using MudBlazor.Services;
 using Prometheus;
 using Serilog;
 using Serilog.Enrichers.Span;
-using Serilog.Events;
 using WebUI;
 
 ///////////////////////////////////////////////////////////
@@ -37,7 +36,7 @@ builder.Host.UseSerilog((ctx, logConfig) =>
     logConfig
     .ReadFrom.Configuration(ctx.Configuration, new Serilog.Settings.Configuration.ConfigurationReaderOptions { SectionName = "Observability:Serilog" })
     .Enrich.WithSpan()
-    .Enrich.FromLogContext();
+    .Filter.ByIncludingOnly(Logging.IsSafeEvent);
 });
 
 ///////////////////////////////////////////////////////////
@@ -46,7 +45,7 @@ builder.Host.UseSerilog((ctx, logConfig) =>
 
 Log.Logger = new LoggerConfiguration()
                 .ReadFrom.Configuration(builder.Configuration, new Serilog.Settings.Configuration.ConfigurationReaderOptions { SectionName = "Observability:Serilog" })
-                .Enrich.FromLogContext()
+                .Filter.ByIncludingOnly(Logging.IsSafeEvent)
                 .CreateLogger();
 
 Tracing.EnableWebUITracing(builder.Services, config.Observability.Traces);
@@ -80,9 +79,6 @@ Log.Debug("DotNet Runtime: {@DotnetRuntime}", runtimeVersion);
 
 var app = builder.Build();
 
-if (Log.IsEnabled(LogEventLevel.Verbose))
-    app.UseSerilogRequestLogging();
-
 app.Use(async (context, next) =>
 {
     using var tracing = Tracing.Trace($"{nameof(Program)}.Entrypoint");
@@ -99,9 +95,9 @@ if (config.Observability.Metrics.Enabled)
 }
 
 // Configure the HTTP request pipeline.
+app.UseExceptionHandler("/Error");
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error");
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }

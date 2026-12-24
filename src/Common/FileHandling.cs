@@ -25,28 +25,23 @@ public class IoWrapper : IIoWrapper
 
 	public void MkDirIfNotExists(string path)
 	{
-		using var trace1 = Tracing.Trace(nameof(MkDirIfNotExists))
-									.WithTag("path", path);
+		using var trace1 = Tracing.Trace(nameof(MkDirIfNotExists));
 		if (!DirExists(path))
 		{
-			using var trace2 = Tracing.Trace("CreateDirectory")
-										.WithTag("path", path);
-			_logger.Debug("Creating directory {@Directory}", path);
+			using var trace2 = Tracing.Trace("CreateDirectory");
 			Directory.CreateDirectory(path);
 		}
 	}
 
 	public bool DirExists(string path)
 	{
-		using var trace1 = Tracing.Trace(nameof(DirExists))
-									.WithTag("path", path);
+		using var trace1 = Tracing.Trace(nameof(DirExists));
 		return Directory.Exists(path);
 	}
 
 	public string[] GetFiles(string path)
 	{
-		using var trace1 = Tracing.Trace(nameof(GetFiles))
-									.WithTag("path", path);
+		using var trace1 = Tracing.Trace(nameof(GetFiles));
 		var files = Directory.GetFiles(path);
 
 		trace1?.AddTag("numFiles", files.Length);
@@ -56,8 +51,7 @@ public class IoWrapper : IIoWrapper
 
 	public T? DeserializeJson<T>(string file)
 	{
-		using var trace1 = Tracing.Trace(nameof(DeserializeJson))
-									.WithTag("path", file);
+		using var trace1 = Tracing.Trace(nameof(DeserializeJson));
 
 		using (var reader = new StreamReader(file))
 		{
@@ -70,8 +64,7 @@ public class IoWrapper : IIoWrapper
 	{
 		result = new T();
 
-		using var trace = Tracing.Trace(nameof(TryDeserializeXml))
-									.WithTag("path", file);
+		using var trace = Tracing.Trace(nameof(TryDeserializeXml));
 		if (!File.Exists(file)) return false;
 
 		XmlSerializer serializer = new XmlSerializer(typeof(T), new XmlRootAttribute("Creator"));
@@ -82,11 +75,9 @@ public class IoWrapper : IIoWrapper
 				result = (T?)serializer.Deserialize(stream);
 				return true;
 			}
-			catch (Exception e)
+			catch (Exception)
 			{
-				_logger.Error(e, "Failed to deserialize {@File} from xml to type {@Type}.", file, typeof(T));
-				trace?.AddTag("exception.message", e.Message);
-				trace?.AddTag("exception.stacktrace", e.StackTrace);
+				_logger.Error("Failed to deserialize XML.");
 				return false;
 			}
 		}
@@ -94,73 +85,57 @@ public class IoWrapper : IIoWrapper
 
 	public void MoveFailedFile(string fromPath, string toPath)
 	{
-		using var trace = Tracing.Trace(nameof(MoveFailedFile))
-									.WithTag("path.from", fromPath)
-									.WithTag("path.to", toPath);
+		using var trace = Tracing.Trace(nameof(MoveFailedFile));
 		try
 		{
 			MkDirIfNotExists(toPath);
 			toPath = Path.Join(toPath, Path.GetFileName(fromPath));
-			_logger.Debug("Moving failed file from {@FromPath} to {@ToPath}", fromPath, toPath);
 			File.Copy(fromPath, toPath, overwrite: true);
 
 		}
-		catch (Exception e)
+		catch (Exception)
 		{
-			_logger.Error(e, "Failed to move file from {@FromPath} to {@ToPath}", fromPath, toPath);
-			trace?.AddTag("exception.message", e.Message);
-			trace?.AddTag("exception.stacktrace", e.StackTrace);
+			_logger.Error("Failed to move file.");
 		}
 	}
 
 	public void Copy(string from, string to, bool overwrite)
 	{
 		using var trace1 = Tracing.Trace(nameof(Copy))
-									.WithTag("path.from", from)
-									.WithTag("path.to", to)
 									.WithTag("overwrite", overwrite.ToString());
 		File.Copy(from, to, overwrite);
 	}
 
 	public bool WriteToFile(string path, string content)
 	{
-		using var trace = Tracing.Trace(nameof(WriteToFile))
-									.WithTag("path", path);
+		using var trace = Tracing.Trace(nameof(WriteToFile));
 		try
 		{
 			File.WriteAllText(path, content);
 			return true;
 		}
-		catch (Exception e)
+		catch (Exception)
 		{
-			_logger.Error(e, "Failed to write content to file {@Path}", path);
-			_logger.Verbose("Failed content: {@Content}", content);
-			trace?.AddTag("exception.message", e.Message);
-			trace?.AddTag("exception.stacktrace", e.StackTrace);
+			_logger.Error("Failed to write file.");
 			return false;
 		}
 	}
 
 	public void Cleanup(string dir)
 	{
-		using var trace = Tracing.Trace(nameof(Cleanup))
-									.WithTag("path", dir);
+		using var trace = Tracing.Trace(nameof(Cleanup));
 		if (!DirExists(dir))
 			return;
 
-		using var trace2 = Tracing.Trace("DeleteDir")
-										.WithTag("path", dir);
+		using var trace2 = Tracing.Trace("DeleteDir");
 
 		try
 		{
-			_logger.Debug("Deleting directory: {@Directory}", dir);
 			Directory.Delete(dir, recursive: true);
 		}
-		catch (Exception e)
+		catch (Exception)
 		{
-			_logger.Error(e, "Failed to clean up working directory: {@Directory}", dir);
-			trace2?.AddTag("exception.message", e.Message);
-			trace2?.AddTag("exception.stacktrace", e.StackTrace);
+			_logger.Error("Failed to clean up working directory.");
 		}
 	}
 }

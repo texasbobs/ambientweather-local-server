@@ -52,9 +52,9 @@
 
             if (updatedSettings is object)
                 _settings = updatedSettings;
-        } catch (Exception e)
+        } catch (Exception)
         {
-            Log.Error(e, "Failed to save settings.");
+            Log.Error( "Failed to save settings.");
             Toast("Failed to save settings", Severity.Error);
         }
     }

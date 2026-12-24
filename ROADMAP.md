@@ -38,7 +38,7 @@ See [Phase 1 modernization](docs/PHASE1_MODERNIZATION.md) for dependency version
 - [ ] Verify local lightning distance units and detector battery polarity independently.
 - [ ] Normalize timestamps to UTC with source-specific formats. Preserve historical lightning event time independently of packet freshness.
 - [x] Phase 2.2 — Correct soil moisture channel 4 and verify independent reporting across all ten channels. [Regression results](docs/PHASE2_2_SOIL_MOISTURE.md)
-- [ ] Prevent credential exposure in logs and metrics.
+- [x] Phase 2.3 — Remove credential-bearing diagnostics and passkey labels. [Security checks and limitations](docs/PHASE2_3_SECURITY.md)
 - [ ] Improve station identification and authorization.
 - [ ] Improve background service cancellation and error handling.
 - [ ] Correct Docker configuration and permission issues.

@@ -1,4 +1,4 @@
-﻿using OpenTelemetry.Trace;
+﻿using Serilog.Events;
 using Serilog;
 
 namespace Common.Observe;
@@ -11,6 +11,15 @@ public class LogContext
 
 public static class Logging
 {
+	// Framework events can carry raw targets, model values and request scopes at any level.
+	// Apply this filter before every configured sink, including Loki.
+	public static bool IsSafeEvent(LogEvent entry)
+	{
+		if (entry.Exception != null) return false;
+		return !entry.Properties.TryGetValue("SourceContext", out var source)
+			|| source is ScalarValue { Value: "AWNBackgroundCollector" or "IoWrapper" };
+	}
+
 	public static void LogSystemInformation()
 	{
 		Log.Information("*********************************************");

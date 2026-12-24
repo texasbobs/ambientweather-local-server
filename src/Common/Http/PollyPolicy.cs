@@ -20,6 +20,6 @@ public static class PollyPolicy
 		},
 		(result, timeSpan, retryCount, context) =>
 		{
-			Log.Information("Retry Policy - {@Url} - attempt {@Attempt}", result?.Result?.RequestMessage?.RequestUri, retryCount);
+			Log.Information("HTTP retry attempt {Attempt}", retryCount);
 		});
 }
