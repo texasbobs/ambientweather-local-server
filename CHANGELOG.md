@@ -6,6 +6,10 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+### Fixed
+
+- Local ingestion and cloud deserialization now accept numeric lightning distances, including zero and fractions. Missing distances remain null. All 16 [WS-5000 regression fixtures](docs/PHASE2_1_LIGHTNING.md) now return HTTP 200.
+
 ### Added
 
 - Original .NET 6 build, test, dependency and runtime baseline reports with separate synthetic HTTP fixtures.

@@ -350,9 +350,9 @@ public interface IAmbientWeatherMetrics
 	/// </summary>
 	public short? Lightning_Day { get; init; }
 	/// <summary>
-	/// Distance of last strike - km
+	/// Distance of last strike as reported by the source, without unit conversion.
 	/// </summary>
-	public BoolEnum? Lightning_Distance { get; init; }
+	public decimal? Lightning_Distance { get; init; }
 	public BoolEnum? LowBattery { get; init; }
 	public BoolEnum? NormalBattery { get; init; }
 	/// <summary>

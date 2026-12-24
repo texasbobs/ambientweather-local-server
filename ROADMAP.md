@@ -34,7 +34,8 @@ See [Phase 1 modernization](docs/PHASE1_MODERNIZATION.md) for dependency version
 
 ## Phase 2: Core Reliability and Security
 
-- [ ] Model lightning distance as a nullable numeric measurement and verify the local unit.
+- [x] Phase 2.1 — Accept nullable numeric lightning distances in local and cloud contracts. [Regression results](docs/PHASE2_1_LIGHTNING.md)
+- [ ] Verify local lightning distance units and detector battery polarity independently.
 - [ ] Normalize timestamps to UTC with source-specific formats. Preserve historical lightning event time independently of packet freshness.
 - [ ] Correct soil moisture channel 4 defect.
 - [ ] Prevent credential exposure in logs and metrics.

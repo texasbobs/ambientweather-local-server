@@ -104,7 +104,7 @@ public record AmbientWeatherMetricsPostRequest : IAmbientWeatherMetrics
 	public LeakSensorState? Leak4 { get; init; }
 	public ulong? Lightning_Time { get; init; }
 	public short? Lightning_Day { get; init; }
-	public BoolEnum? Lightning_Distance { get; init; }
+	public decimal? Lightning_Distance { get; init; }
 	public BoolEnum? LowBattery { get; init; }
 	public BoolEnum? NormalBattery { get; init; }
 	public BoolEnum? BattOut { get; init; }
