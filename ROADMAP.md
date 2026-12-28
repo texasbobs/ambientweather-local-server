@@ -34,15 +34,15 @@ See [Phase 1 modernization](docs/PHASE1_MODERNIZATION.md) for dependency version
 
 ## Phase 2: Core Reliability and Security
 
-- [x] Phase 2.1 — Accept nullable numeric lightning distances in local and cloud contracts. [Regression results](docs/PHASE2_1_LIGHTNING.md)
-- [ ] Verify local lightning distance units and detector battery polarity independently.
-- [ ] Normalize timestamps to UTC with source-specific formats. Preserve historical lightning event time independently of packet freshness.
-- [x] Phase 2.2 — Correct soil moisture channel 4 and verify independent reporting across all ten channels. [Regression results](docs/PHASE2_2_SOIL_MOISTURE.md)
-- [x] Phase 2.3 — Remove credential-bearing diagnostics and passkey labels. [Security checks and limitations](docs/PHASE2_3_SECURITY.md)
-- [ ] Improve station identification and authorization.
-- [ ] Improve background service cancellation and error handling.
-- [ ] Correct Docker configuration and permission issues.
-- [ ] Expand automated regression tests.
+- [x] Phase 2.1 — Lightning distance parsing. [Regression results](docs/PHASE2_1_LIGHTNING.md)
+- [x] Phase 2.2 — Soil moisture channel defect. [Regression results](docs/PHASE2_2_SOIL_MOISTURE.md)
+- [x] Phase 2.3 — Credential exposure protection. [Security checks and limitations](docs/PHASE2_3_SECURITY.md)
+- [ ] Phase 2.4 — Offline startup and polling reliability.
+- [ ] Phase 2.5 — Measurement and timestamp validation.
+- [ ] Phase 2.6 — Atomic ingestion and partial update prevention.
+- [ ] Phase 2.7 — Review upstream issues and pull requests. Review all open and closed issues and pull requests in the original [upstream repository](https://github.com/philosowaffle/ambientweather-local-server), including relevant comments and proposed fixes. For each item, record its number, title, URL, upstream status, applicability to current ALS, whether completed ALS changes already resolve it, reproducibility, severity, compatibility implications, implementation effort, and recommended resolution or roadmap placement. Create [docs/UPSTREAM_ISSUE_REVIEW.md](docs/UPSTREAM_ISSUE_REVIEW.md) during this phase. Resolve approved defects with regression tests. Place feature requests in appropriate future phases. Do not automatically merge pull requests or close upstream issues.
+- [ ] Phase 2.8 — Final regression and security review.
+- [ ] Update public and internal documentation alongside implementation throughout every remaining phase. Clearly distinguish implemented, tested, experimental, planned and unsupported functionality. Do not advertise compatibility before it is verified.
 
 ## Phase 3: Weather Data Architecture
 
@@ -127,6 +127,43 @@ Preserve the original ALS defaults. Prometheus remains disabled unless explicitl
 - [ ] Perform endurance testing.
 - [ ] Perform network and power failure testing.
 - [ ] Complete installation and configuration documentation.
+- [ ] Phase 9.1: Public Documentation and Onboarding
+  - [ ] Modernize README.md for public distribution and new users with no prior ALS development context.
+  - [ ] Publish supported platform and weather station compatibility matrix.
+  - [ ] Create quick-start and installation guides.
+  - [ ] Document native Windows, Linux, ARM64 Raspberry Pi and Docker deployment.
+  - [ ] Document weather station custom server configuration.
+  - [ ] Publish complete configuration reference with defaults and examples.
+  - [ ] Document REST API endpoints and usage.
+  - [ ] Document ASCOM Alpaca device configuration and discovery.
+  - [ ] Provide NINA integration and observatory safety configuration examples.
+  - [ ] Publish Prometheus, InfluxDB and Grafana integration guides.
+  - [ ] Document security and network deployment guidance.
+  - [ ] Add troubleshooting guidance and frequently asked questions.
+  - [ ] Provide a migration guide for existing upstream ALS installations.
+  - [ ] Publish contribution guidelines.
+  - [ ] Preserve GPL-3.0 licensing and attribution to the original upstream project.
+  - [ ] Review existing documentation for obsolete instructions, broken links and inconsistencies before the first public release.
+  - [ ] Keep internal development reports separate from end-user documentation.
+- [ ] Phase 9.2: Contribution Governance and Pull Request Validation
+  - [ ] Validate .NET LTS compilation and the complete NUnit regression suite.
+  - [ ] Replay committed hardware packet fixtures and test HTTP endpoints.
+  - [ ] Check Prometheus metric compatibility and REST API contracts.
+  - [ ] Validate ASCOM Alpaca protocol compliance and SafetyMonitor fail-safe behavior.
+  - [ ] Test offline operation and Windows, Linux and ARM64 build compatibility.
+  - [ ] Validate Docker image builds.
+  - [ ] Scan dependencies for vulnerabilities and run static code security analysis.
+  - [ ] Detect secrets and run credential exposure sentinel tests.
+  - [ ] Assess credential exposure through logs, metrics, APIs and telemetry.
+  - [ ] Review new network endpoints, external dependencies and authentication or authorization implications.
+  - [ ] Review input validation, malformed requests, dependency and supply chain risks, resource exhaustion and denial-of-service risks, and observatory safety implications.
+  - [ ] Treat external pull request code as untrusted. Use least-privilege CI permissions, isolated runners and synthetic credentials. Never expose repository secrets to untrusted pull request workflows.
+  - [ ] Evaluate each proposed change for alignment with ALS goals, user benefit, architectural and backward compatibility, Raspberry Pi performance and resource use, maintenance, licensing, documentation completeness, and unnecessary complexity or dependencies.
+  - [ ] Establish or update CONTRIBUTING.md, SECURITY.md, pull request templates, issue templates and a maintainer review checklist.
+  - [ ] Document branch protection and required status checks where supported, vulnerability reporting and release acceptance criteria.
+  - [ ] Require appropriate regression tests for defect corrections and new functionality.
+  - [ ] Require explicit review of safety-critical changes and evidence of fail-safe behavior under failure conditions.
+  - [ ] Keep automated checks advisory. Final acceptance and merge authorization remain a maintainer decision.
 - [ ] Establish release packaging and versioning.
 - [ ] Publish a stable release.
 
