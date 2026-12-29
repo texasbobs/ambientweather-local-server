@@ -14,7 +14,6 @@ internal static class StartupConfiguration
 		// The binder fills these existing, get-only objects. Enabled is the operator's request.
 		(string Key, IntegrationSwitch Setting)[] future =
 		[
-			("Integrations:Alpaca:SafetyMonitor", integrations.Alpaca.SafetyMonitor),
 			("Integrations:InfluxDB", integrations.InfluxDB)
 		];
 
@@ -22,6 +21,8 @@ internal static class StartupConfiguration
 		RequireObject("Integrations:RestApi");
 		CheckBoolean("Integrations:RestApi:Enabled");
 		RequireObject("Integrations:Alpaca");
+		RequireObject("Integrations:Alpaca:SafetyMonitor");
+		CheckBoolean("Integrations:Alpaca:SafetyMonitor:Enabled");
 		RequireObject("Integrations:Alpaca:ObservingConditions");
 		CheckBoolean("Integrations:Alpaca:ObservingConditions:Enabled");
 		foreach (var (key, _) in future)

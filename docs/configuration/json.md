@@ -43,7 +43,7 @@ The GET receiver and in-memory weather store always run. They do not require clo
 | `AmbientWeather:EnrichFromAmbientWeatherNetwork` | Requests cloud polling. Both keys and a positive polling interval are required. Incomplete settings leave polling inactive with a startup warning. |
 | `Integrations:RestApi:Enabled` | Enables the [read-only REST API v1]({{ site.baseurl }}{% link REST_API.md %}) on the existing listener. No authentication is provided. Use a trusted network. |
 | `Integrations:Alpaca:ObservingConditions:Enabled` | Enables [ObservingConditions and UDP discovery]({{ site.baseurl }}{% link ALPACA.md %}) with a configured station, source and unique device GUID. |
-| `Integrations:Alpaca:SafetyMonitor:Enabled` | Reserved for Phase 7. No safety evaluation or device is available. |
+| `Integrations:Alpaca:SafetyMonitor:Enabled` | Enables the experimental [SafetyMonitor](../SAFETY_MONITOR.md). Requires its own identity, policy and offline commissioning. Lightning protection remains unavailable. |
 | `Integrations:InfluxDB:Enabled` | Reserved for Phase 8. No database connection or writer is available. |
 
 Each reserved switch set to true produces a separate warning on standard error and stays inactive. The two Alpaca switches are independent. There is no parent enable switch. Use only documented integration settings. Unknown settings in that new section, malformed boolean values and invalid upload paths cause startup to fail. Check standard error for corrective guidance. Never put credentials in a route or command line.

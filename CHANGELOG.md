@@ -8,10 +8,13 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Added
 
+- Experimental opt-in [Phase 7A SafetyMonitor](docs/SAFETY_MONITOR.md) with configurable weather rules, repeated native gust detection, restart holds and REST decision reasons. Lightning protection remains unavailable.
+- Calculated outdoor Magnus dew point with provenance in REST, ObservingConditions and safety evaluation.
+
 - Added optional [Alpaca ObservingConditions V2](docs/ALPACA.md) with IPv4 discovery, management, current outdoor readings and REST integration status. Configure a station, source and stable public device GUID before enabling it on a trusted network.
 - Added an optional [REST API v1](docs/REST_API.md) for integration status, station discovery, current weather and sensor health. Set `Integrations:RestApi:Enabled=true` on a trusted network. The API defaults to disabled and has no built-in authentication.
 - Added `Api:IngestionPath` for an additional literal station upload path via file, environment or command line. The existing `/api/ambientweather/metrics` endpoint remains available and is still the default. See the [configuration examples](docs/configuration/json.md#additional-upload-path).
-- Added independent, disabled configuration switches for REST, Alpaca ObservingConditions, Alpaca SafetyMonitor and InfluxDB. Requests to enable the still-unavailable Alpaca SafetyMonitor or InfluxDB produce startup warnings. Prometheus and Ambient Weather cloud retain their existing switches.
+- Added independent, disabled configuration switches for REST, Alpaca ObservingConditions, Alpaca SafetyMonitor and InfluxDB. Requests to enable the still-unavailable InfluxDB produce startup warnings. Prometheus and Ambient Weather cloud retain their existing switches.
 - Added sanitized startup diagnostics for invalid settings and incomplete cloud configuration.
 - Added in-memory, versioned station snapshots and typed change sets for local and cloud weather. Readings retain independent validity, observation time, freshness and strike history. Restart clears stored weather.
 - Original .NET 6 build, test, dependency and runtime baseline reports with separate synthetic HTTP fixtures.
@@ -37,6 +40,10 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 - Removed the station passkey fallback from Prometheus labels. Stations without a public MAC now use `none` and can share a time series. Outgoing HTTP labels, logs, validation errors and OTLP spans now omit sensitive request details. Review [Phase 2.3 compatibility and operator guidance](docs/PHASE2_3_SECURITY.md) before upgrading.
 
 ### Fixed
+
+- SafetyMonitor now checks the authoritative station head and revokes permission before a storage operation can stall. See the [software verification report](docs/PHASE7A_COMPLETION.md).
+- Documented [NINA last-known-true behavior on communication loss](docs/PHASE7A_ALPACA_VERIFICATION.md). The adapter alone cannot establish fresh authorization.
+- Alpaca discovery retries after UDP failures. Shared connection operations are serialized per device and aborted requests stop without a generic error reply.
 
 - The release check now shares a three-second deadline across response headers and body reads. Host shutdown still cancels an in-progress check.
 - Local uploads that supply the same property both bare and with `request.` (for example, `tempf` and `request.tempf`) now return a sanitized HTTP 400 with no weather writes, even when the values match.

@@ -123,7 +123,14 @@ public sealed class AlpacaSettings
 {
 	public string DiscoveryPort { get; set; } = "32227";
 	public ObservingConditionsSettings ObservingConditions { get; } = new();
-	public IntegrationSwitch SafetyMonitor { get; } = new();
+	public SafetyMonitorSettings SafetyMonitor { get; } = new();
+}
+
+public sealed class SafetyMonitorSettings : IntegrationSwitch
+{
+	public string? UniqueId { get; set; }
+	public string DeviceNumber { get; set; } = "0";
+	public string Name { get; set; } = "ALS Safety Monitor";
 }
 
 public sealed class ObservingConditionsSettings : IntegrationSwitch

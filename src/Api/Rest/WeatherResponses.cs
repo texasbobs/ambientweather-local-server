@@ -90,6 +90,6 @@ internal static class WeatherResponses
 			key => select(Field(stream, key, source)), StringComparer.Ordinal);
 		return new(id, Name(view.Identity), view.Version, view.EvaluatedUtc.UtcDateTime, Name(source),
 			new(Stamp(stream.Contact), stream.ContactAge?.TotalSeconds, OptionalStamp(stream.LastObservation)),
-			Lightning(stream), fields);
+			Lightning(stream), fields, OutdoorDewPoint.Calculate(stream));
 	}
 }

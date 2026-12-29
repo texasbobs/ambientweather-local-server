@@ -12,6 +12,7 @@ internal static class WeatherServices
 		var options = new WeatherOptions();
 		config.GetSection("Weather").Bind(options, binder => binder.ErrorOnUnknownConfiguration = true);
 		var store = new WeatherStore(options, TimeProvider.System, pollSeconds);
+		services.AddSingleton(store);
 		services.AddSingleton<IWeatherIngestor>(store);
 		services.AddSingleton<IWeatherReader>(store);
 		if (metricsEnabled)

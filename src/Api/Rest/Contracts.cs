@@ -6,7 +6,7 @@ public sealed record IntegrationDto(bool Implemented, bool Requested, string Sta
 public sealed record IntegrationsDto(IntegrationDto RestApi, IntegrationDto Prometheus,
 	IntegrationDto AmbientWeather, IntegrationDto ObservingConditions, IntegrationDto SafetyMonitor,
 	IntegrationDto InfluxDB);
-public sealed record StatusDto(string ApiVersion, IntegrationsDto Integrations, string SafetyEvaluation);
+public sealed record StatusDto(string ApiVersion, IntegrationsDto Integrations, string SafetyEvaluation, Core.Safety.Decision Safety);
 
 public sealed record StationsDto(string[] StationIds);
 public sealed record StationDto(string Id, string IdentityQuality, long? Version, DateTime? EvaluatedUtc,
@@ -15,7 +15,8 @@ public sealed record StationDto(string Id, string IdentityQuality, long? Version
 public sealed record StampDto(DateTime? ObservedUtc, DateTime ReceivedUtc, string TimeQuality, string TimeIssue);
 public sealed record ContactDto(StampDto LastPacket, double? AgeSeconds, StampDto? LastObservation);
 public sealed record WeatherDto<T>(string StationId, string IdentityQuality, long Version, DateTime EvaluatedUtc,
-	string Source, ContactDto Contact, LightningDto Lightning, IReadOnlyDictionary<string, T> Fields);
+	string Source, ContactDto Contact, LightningDto Lightning, IReadOnlyDictionary<string, T> Fields,
+	Core.Weather.OutdoorDewPoint? CalculatedDewPoint = null);
 
 public sealed record SensorDto(string Validity, string Reason, string Freshness, double? AgeSeconds,
 	string Availability, string Health, bool PresentInLastPacket, bool HasCurrent, bool TrustedTiming,

@@ -39,6 +39,23 @@ public class AlpacaWeatherTests
 		((List<StateValue>)Get(_local, "devicestate").Value!).ToDictionary(v => v.Name, v => v.Value);
 
 	[Test]
+	public void MagnusRequiresOneFreshTrustedOutdoorPair()
+	{
+		Publish(new() { TempF = 68, Humidity = 50 });
+		Assert.That(Get(_local, "dewpoint").Value, Is.EqualTo(9.255).Within(.01));
+		Assert.That(Get(_local, "sensordescription", "dewpoint").Value, Does.Contain("Magnus"));
+		_clock.Advance(1);
+		Publish(new() { Humidity = 60 });
+		Assert.That(Get(_local, "dewpoint").ErrorNumber, Is.EqualTo(0x500));
+		Publish(new() { TempF = 68 });
+		Assert.That(Get(_local, "dewpoint").ErrorNumber, Is.Zero);
+		_clock.Advance(180);
+		Assert.That(Get(_local, "dewpoint").ErrorNumber, Is.EqualTo(0x500));
+		Publish(new() { TempF = 68, Humidity = 0 });
+		Assert.That(Get(_local, "dewpoint").ErrorNumber, Is.EqualTo(0x500));
+	}
+
+	[Test]
 	public void UnitsChannelsAndSources()
 	{
 		Publish(new()

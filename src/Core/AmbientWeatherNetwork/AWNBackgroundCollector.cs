@@ -42,7 +42,11 @@ public class AWNBackgroundCollector : BackgroundService
 		foreach (var device in devices)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			if (device?.LastData is not { } data) continue;
+			if (device?.LastData is not { } data)
+			{
+				_pipeline.ReportLoss(Common.Contracts.Source.Cloud, device?.MacAddress);
+				continue;
+			}
 			try
 			{
 				if (string.IsNullOrWhiteSpace(data.Mac))
@@ -87,6 +91,9 @@ public class AWNBackgroundCollector : BackgroundService
 					{
 						var deviceData = await _client.GetLatestFromDevicesAsync(apiKey, applicationKey, cancellationToken);
 
+						_pipeline.CheckCloudResponse(deviceData.Select(device => device?.LastData is { } data
+							? string.IsNullOrWhiteSpace(data.Mac) ? device.MacAddress : data.Mac
+							: null));
 						await ProcessDevicesAsync(deviceData, cancellationToken);
 					}
 				} catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -95,6 +102,7 @@ public class AWNBackgroundCollector : BackgroundService
 				}
 				catch (Exception)
 				{
+					_pipeline.ReportLoss(Common.Contracts.Source.Cloud);
 					_logger.Error("AWN Background Collector error.");
 				}
 

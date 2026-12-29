@@ -6,11 +6,11 @@ using System.Text.Json.Serialization;
 
 namespace Api.Alpaca;
 
-internal sealed class AlpacaProtocol(Registration registration, Func<string, string, Arguments, Reply> invoke)
+internal sealed class AlpacaProtocol(Device[] devices)
 {
 	private const string ServerName = "Ambient Weather Local Server";
 	private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
-	private readonly string _devicePath = $"/api/v1/{registration.DeviceType.ToLowerInvariant()}/";
+	private readonly Registration[] _registrations = devices.Select(d => d.Registration).ToArray();
 	private uint _transaction;
 
 	internal async Task<IResult> Handle(HttpContext http)
@@ -23,23 +23,24 @@ internal sealed class AlpacaProtocol(Registration registration, Func<string, str
 			if (path != path.ToLowerInvariant()) return BadRequest();
 			if (path.StartsWith("/setup", StringComparison.Ordinal))
 			{
-				var setup = $"/setup/v1/{registration.DeviceType.ToLowerInvariant()}/{registration.DeviceNumber}/setup";
-				if (request.Method != "GET" || path != "/setup" && path != setup)
+				if (request.Method != "GET" || path != "/setup" && !_registrations.Any(r => r.Setup == path))
 					return Results.StatusCode(403);
+				var links = string.Join(" ", _registrations.Select(r => $"<a href=\"{r.Setup}\">{WebUtility.HtmlEncode(r.DeviceName)}</a>"));
 				return Results.Content($"""
 					<!doctype html><title>{ServerName} setup</title>
-					<h1>{ServerName}</h1><p>Manufacturer ALS, ObservingConditions driver 1.0</p>
-					<a href="{setup}">{WebUtility.HtmlEncode(registration.DeviceName)}</a>
+					<h1>{ServerName}</h1><p>Manufacturer ALS, Alpaca driver 1.0</p>
+					{links}
 					<p>On the server edit configuration.local.json and restart ALS.
 					Set Api.HostUrl for HTTP and Integrations.Alpaca.DiscoveryPort for UDP.
 					Under Integrations.Alpaca.ObservingConditions set Name, DeviceNumber, UniqueId,
-					StationId and Source (Local or Cloud). Keep the GUID stable.</p>
+					StationId and Source (Local or Cloud). Keep the GUID stable. SafetyMonitor requires separate Safety policy and offline commissioning. No lightning protection.</p>
 					""", "text/html");
 			}
 
 			if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
 				limit.MaxRequestBodySize = Math.Min(limit.MaxRequestBodySize ?? long.MaxValue, 16384);
 			var args = await Arguments.Read(request);
+			http.RequestAborted.ThrowIfCancellationRequested();
 			var client = args.Id("ClientTransactionID");
 			_ = args.Id("ClientID");
 			Reply result;
@@ -49,16 +50,16 @@ internal sealed class AlpacaProtocol(Registration registration, Func<string, str
 				{
 					"/management/apiversions" => new(new[] { 1 }),
 					"/management/v1/description" => new(new { ServerName, Manufacturer = "ALS", ManufacturerVersion = "1.0", Location = "Local network" }),
-					"/management/v1/configureddevices" => new(new[] { registration }),
+					"/management/v1/configureddevices" => new(_registrations),
 					_ => throw new InvalidDataException()
 				};
 			}
 			else
 			{
-				if (!path.StartsWith(_devicePath, StringComparison.Ordinal) ||
-					path[_devicePath.Length..].Split('/') is not [var number, var member] ||
-					Arguments.UInt(number) != registration.DeviceNumber) return BadRequest();
-				result = invoke(request.Method, member, args);
+				var device = devices.FirstOrDefault(d => path.StartsWith(d.Registration.Path, StringComparison.Ordinal));
+				if (device == null || path[device.Registration.Path.Length..].Split('/') is not [var number, var member] ||
+					Arguments.UInt(number) != device.Registration.DeviceNumber) return BadRequest();
+				result = device.Invoke(request.Method, member, args);
 			}
 			return Results.Json(new
 			{
@@ -67,6 +68,7 @@ internal sealed class AlpacaProtocol(Registration registration, Func<string, str
 				result.ErrorNumber, result.ErrorMessage, result.Value
 			}, Json);
 		}
+		catch (Exception) when (http.RequestAborted.IsCancellationRequested) { throw new OperationCanceledException(http.RequestAborted); }
 		catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException or FormatException)
 		{
 			return BadRequest();

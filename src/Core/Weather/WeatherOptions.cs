@@ -91,7 +91,7 @@ internal sealed class WeatherPolicy
 
 	private static bool Allowed(string? id) => !string.IsNullOrWhiteSpace(id) && id.Length <= 64 && !id.Any(char.IsControl);
 
-	private static string? Normalize(string? mac)
+	internal static string? Normalize(string? mac)
 	{
 		if (mac is null) return null;
 		if (mac.Length == 12 && mac.All(char.IsAsciiHexDigit)) return mac.ToUpperInvariant();

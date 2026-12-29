@@ -6,7 +6,7 @@ nav_order: 5
 
 # Alpaca ObservingConditions
 
-ALS can publish one ASCOM ObservingConditions V2 device over Alpaca v1. It reads the outdoor channels of one explicitly bound station and source. It works with REST and Prometheus disabled. It never starts cloud polling or evaluates safety.
+ALS can publish one ASCOM ObservingConditions V2 device over Alpaca v1. It reads the outdoor channels of one explicitly bound station and source. It works with REST and Prometheus disabled. It never starts cloud polling or evaluates safety. The independent [Phase 7A SafetyMonitor](SAFETY_MONITOR.md) shares management and discovery.
 
 ## Configure the device
 
@@ -41,9 +41,11 @@ The device is **off by default**. With it off, ALS registers no Alpaca routes or
 - `Source` must be `Local` or `Cloud`, case-insensitive. ALS never switches sources or selects another channel when a reading is missing. A valid device can connect with no observations, including when cloud polling is off.
 - `UniqueId` is a required public nonzero hyphenated GUID. Keep it stable across restarts, network changes and renumbering. Give distinct devices different GUIDs. `Name` defaults to `ALS Observing Conditions` and accepts 1–64 printable ASCII characters. `DeviceNumber` defaults to 0 and accepts unsigned 32-bit integers. Some clients have smaller ranges. Use 0 for widest compatibility.
 - `Integrations:Alpaca:DiscoveryPort` defaults to UDP 32227 and accepts 1–65535. Keep the default unless clients use another port. For example, override the enable switch with `AmbientWeather_Integrations__Alpaca__ObservingConditions__Enabled=true` or `--Integrations:Alpaca:ObservingConditions:Enabled=true`. Command line takes precedence over prefixed environment variables and then the file.
-- Invalid bindings, identity, port or upload route conflicts disable Alpaca with a startup warning. Keep ingestion outside `/management`, `/setup` and `/api/v1/observingconditions`. As elsewhere in ALS, unknown integration keys or malformed enable switches fail startup. If UDP fails, use direct HTTP and check the warning. When REST is enabled, `GET /api/v1/status` reports registration and discovery status independently of weather freshness.
+- Invalid bindings, identity, port or upload route conflicts disable the affected device with a startup warning. Keep ingestion outside `/management`, `/setup` and `/api/v1/observingconditions`. As elsewhere in ALS, unknown integration keys or malformed enable switches fail startup. On UDP failure ALS retries with delays from one to thirty seconds. Direct HTTP remains available. When REST is enabled, `GET /api/v1/status` reports registration and discovery status independently of weather freshness.
 
 ## Network access and NINA
+
+**SafetyMonitor client warning.** [The installed NINA adapter retained a previous true during communication failure](PHASE7A_ALPACA_VERIFICATION.md). Phase 9 must verify how the NINA GUI, SafetyMonitor Hub and Advanced Sequencer respond to loss of ALS. Connections are shared within each direct device. Reconnection cannot clear a safety veto.
 
 **Use only on a trusted network.** The default ALS HTTP listener exposes every interface on TCP 8080. There is no built-in authentication or encryption on HTTP. Anyone with access can read weather and device metadata, change the shared connection state and potentially inject station uploads. Station binding cannot authenticate a sender. Keep public names and IDs free of secrets. Restrict TCP and UDP to trusted hosts with a firewall. Never forward these ports to the public internet.
 
@@ -86,7 +88,7 @@ GET the lower-case property name for an individual reading. All values use the s
 | Property | Source field and meaning | Output |
 |---|---|---|
 | Temperature | Outdoor tempf | °C from (°F − 32) × 5/9 |
-| DewPoint | Supplied outdoor dewpoint only | °C from °F |
+| DewPoint | Trusted supplied outdoor dew point when available, otherwise calculated Magnus from matching TempF and Humidity. SensorDescription identifies provenance | °C |
 | Humidity | Outdoor humidity | % |
 | Pressure | baromabsin, absolute station pressure only | hPa from inHg × 33.86389 |
 | WindSpeed | windspeedmph | m/s from mph × 0.44704 |

@@ -52,7 +52,7 @@ public class IntegrationConfigurationTests
 			["Prometheus"] = config.Observability.Metrics
 		};
 		Assert.That(switches.Where(p => p.Value.Enabled).Select(p => p.Key), Is.EqualTo(new[] { name }));
-		if (name is "RestApi" or "Alpaca:ObservingConditions")
+		if (name != "InfluxDB")
 			Assert.That(diagnostics.ToString(), Is.Empty);
 		else
 			Assert.That(diagnostics.ToString(), Does.Contain($"Integrations:{name} is not implemented"));
@@ -199,8 +199,7 @@ public class IntegrationConfigurationTests
 		}
 		var errors = await host.Stop();
 		Assert.That(errors, Does.Contain("ObservingConditions is inactive"));
-		foreach (var name in new[] { "Alpaca:SafetyMonitor", "InfluxDB" })
-			Assert.That(errors, Does.Contain($"Integrations:{name} is not implemented"));
+		Assert.That(errors, Does.Contain("SafetyMonitor is inactive").And.Contain("Integrations:InfluxDB is not implemented"));
 		Assert.That(errors, Does.Contain("AmbientWeather polling is inactive").And.Not.Contain("PRIVATE_SENTINEL"));
 	}
 }

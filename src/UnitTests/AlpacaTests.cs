@@ -26,6 +26,111 @@ public class AlpacaTests
 		Key + "StationId=garden", Key + "DeviceNumber=3", Key + "Name=Roof & garden"
 	];
 
+	private const string Monitor = "/api/v1/safetymonitor/3/";
+	private const string MonitorKey = "--Integrations:Alpaca:SafetyMonitor:";
+
+	[Test]
+	public async Task ConcurrentClientsShareOneConnectionPerDeviceAndOneTransactionCounter()
+	{
+		await using var host = new EndpointHost(arguments: [.. Settings(FreePort()), "--Integrations:RestApi:Enabled=true",
+			MonitorKey + "Enabled=true", MonitorKey + "DeviceNumber=3", MonitorKey + "UniqueId=" + Guid.NewGuid()]);
+		await host.WaitUntilReady();
+		var client = host.Client;
+		using var second = new HttpClient { BaseAddress = client.BaseAddress };
+		var devices = (await Request(client, "/management/v1/configureddevices")).GetProperty("Value");
+		Assert.That(devices.GetArrayLength(), Is.EqualTo(2));
+		Assert.That(devices[1].GetProperty("DeviceType").GetString(), Is.EqualTo("SafetyMonitor"));
+		Assert.That(await client.GetStringAsync("/setup/v1/safetymonitor/3/setup"), Does.Contain("No lightning"));
+		await Request(client, Monitor + "issafe", error: 0x407);
+		Assert.That((await Request(client, Monitor + "devicestate")).GetProperty("Value").GetArrayLength(), Is.Zero);
+		await Request(client, Monitor + "connect", "ClientID=1");
+		var replies = await Task.WhenAll(Enumerable.Range(0, 48).Select(i => (i % 3) switch
+		{
+			0 => Request(second, Device + "disconnect", "ClientID=2"),
+			1 => Request(client, Device + "connect", "ClientID=1"),
+			_ => Request(second, Monitor + "issafe?ClientID=2")
+		}));
+		Assert.That(replies.Select(r => r.GetProperty("ServerTransactionID").GetUInt32()), Is.Unique);
+		Assert.That(replies.Where((_, i) => i % 3 == 2).All(r => !r.GetProperty("Value").GetBoolean()), Is.True);
+		await Request(client, Device + "connect", "ClientID=1");
+		await Request(second, Monitor + "disconnect", "ClientID=2");
+		await Request(client, Monitor + "issafe?ClientID=1", error: 0x407);
+		Assert.That((await Request(client, Device + "connected")).GetProperty("Value").GetBoolean(), Is.True);
+		Assert.That(await client.GetStringAsync("/api/v1/status"), Does.Contain("configuration_invalid"));
+	}
+
+	[TestCase(true)]
+	[TestCase(false)]
+	public async Task MonitorCannotDisplaceWeatherOrReceiver(bool duplicateGuid)
+	{
+		var path = duplicateGuid ? Upload : Monitor + "issafe";
+		await using var host = new EndpointHost(arguments: [.. Settings(FreePort()), "--Api:IngestionPath=" + path,
+			MonitorKey + "Enabled=true", MonitorKey + "DeviceNumber=3", MonitorKey + "UniqueId=" + (duplicateGuid ? Id : Guid.NewGuid().ToString())]);
+		await host.WaitUntilReady();
+		var registrations = await Request(host.Client, "/management/v1/configureddevices");
+		Assert.That(registrations.GetProperty("Value").GetArrayLength(), Is.EqualTo(1));
+		Assert.That(registrations.GetProperty("Value")[0].GetProperty("DeviceType").GetString(), Is.EqualTo("ObservingConditions"));
+		Assert.That(await host.Client.GetStringAsync(path + "?humidity=50"), Is.Empty);
+		Assert.That((await host.Client.GetAsync(Monitor + "name")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+	}
+
+	[TestCase(false, true)]
+	[TestCase(true, false)]
+	public async Task LightningRequestCannotAuthorizeEvenWithAValidDevice(bool rest, bool observing)
+	{
+		var json = """
+			{
+			  "Safety": {
+			    "StationId": "garden", "Source": "Local",
+			    "State": {"Directory": "/PRIVATE", "InstallationId": "758452ba-9d8c-4afd-94c6-8057edb0e971", "Revision": 1},
+			    "Timing": {"SilenceSeconds":60,"EvaluationGapSeconds":5,"DeliverySeconds":5,"ClockToleranceSeconds":2,
+			      "RecoverySeconds":1,"ClearObservations":2,"StorageCheckSeconds":5,"StorageTimeoutSeconds":2},
+			    "RequiredSensors": {"Humidity":{"MaxAgeSeconds":20}},
+			    "Rules": {
+			      "Humidity":{"Enabled":true,"Trip":80,"Clear":70,"MinUnsafeSeconds":2,"RecoverySeconds":1,"ClearObservations":2},
+			      "Wind":{"Enabled":false},"Gust":{"Enabled":false},"Rain":{"Enabled":false},
+			      "DewSpread":{"Enabled":false},"Lightning":{"Enabled":false}
+			    }
+			  }
+			}
+			""";
+		await using var host = new EndpointHost(json, arguments: [.. Settings(FreePort()), Key + "Enabled=" + observing,
+			MonitorKey + "Enabled=true", MonitorKey + "DeviceNumber=3", MonitorKey + "UniqueId=" + Guid.NewGuid(),
+			"--Integrations:RestApi:Enabled=" + rest, "--Safety:State:Directory=" + Path.GetTempPath(),
+			"--Safety:Rules:Lightning:Enabled=true"]);
+		await host.WaitUntilReady();
+		var client = host.Client;
+		await Request(client, Monitor + "connect", "");
+		Assert.That((await Request(client, Monitor + "issafe")).GetProperty("Value").GetBoolean(), Is.False);
+		var registrations = (await Request(client, "/management/v1/configureddevices")).GetProperty("Value");
+		Assert.That(registrations.GetArrayLength(), Is.EqualTo(observing ? 2 : 1));
+		if (rest)
+		{
+			var status = JsonSerializer.Deserialize<JsonElement>(await client.GetStringAsync("/api/v1/status")).GetProperty("safety");
+			Assert.That(status.GetProperty("isSafe").GetBoolean(), Is.False);
+			Assert.That(status.GetProperty("lightningAvailable").GetBoolean(), Is.False);
+			Assert.That(status.ToString(), Does.Contain("configuration_invalid").And.Not.Contain("PRIVATE"));
+		}
+		else Assert.That((await client.GetAsync("/api/v1/status")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+		Assert.That(await host.Stop(), Does.Contain("SafetyMonitor is unsafe").And.Not.Contain("PRIVATE"));
+	}
+
+	[Test]
+	public async Task MonitorAlonePublishesVetoWithoutRestOrWeatherDevice()
+	{
+		await using var host = new EndpointHost(arguments: [MonitorKey + "Enabled=true", MonitorKey + "DeviceNumber=3",
+			MonitorKey + "UniqueId=" + Id, "--Integrations:Alpaca:DiscoveryPort=" + FreePort()]);
+		await host.WaitUntilReady();
+		var client = host.Client;
+		await Request(client, Monitor + "connected", "Connected=true");
+		Assert.That((await Request(client, Monitor + "interfaceversion")).GetProperty("Value").GetInt32(), Is.EqualTo(3));
+		var state = (await Request(client, Monitor + "devicestate")).GetProperty("Value");
+		Assert.That(state[0].GetProperty("Name").GetString(), Is.EqualTo("IsSafe"));
+		Assert.That(state[0].GetProperty("Value").GetBoolean(), Is.False);
+		Assert.That((await client.GetAsync(Device + "name")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+		Assert.That((await client.GetAsync("/api/v1/status")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+	}
+
 	private static UdpClient Socket() => new(new IPEndPoint(IPAddress.Loopback, 0));
 	private static int Port(UdpClient socket) => ((IPEndPoint)socket.Client.LocalEndPoint!).Port;
 	private static int FreePort()
@@ -128,6 +233,82 @@ public class AlpacaTests
 	}
 
 	[Test]
+	public async Task DiscoveryReopensAfterReceiveFaultAndRespondsToNewClients()
+	{
+		var port = (ushort)FreePort();
+		var rebound = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		Socket? failed = null;
+		using var service = new Discovery(port, (socket, buffer, token) =>
+		{
+			if (failed == null)
+			{
+				failed = socket;
+				throw new SocketException((int)SocketError.TimedOut);
+			}
+			if (!ReferenceEquals(failed, socket)) rebound.TrySetResult();
+			return socket.ReceiveMessageFromAsync(buffer, SocketFlags.None, new IPEndPoint(IPAddress.Any, 0), token);
+		});
+		using var timeout = new CancellationTokenSource(6000);
+		await service.StartAsync(timeout.Token);
+		service.StartListening(["http://127.0.0.1:9123"]);
+		await rebound.Task.WaitAsync(timeout.Token);
+		Assert.That(service.State, Is.EqualTo("active"));
+		using var client = Socket();
+		await client.SendAsync("alpacadiscovery1"u8.ToArray(), new IPEndPoint(IPAddress.Loopback, port));
+		var packet = await client.ReceiveAsync(timeout.Token);
+		Assert.That(JsonSerializer.Deserialize<JsonElement>(packet.Buffer).GetProperty("AlpacaPort").GetInt32(), Is.EqualTo(9123));
+		await service.StopAsync(timeout.Token);
+	}
+
+	[Test]
+	public async Task CancellationDuringActiveFormReadDoesNotDispatchOrWrite()
+	{
+		using var abort = new CancellationTokenSource();
+		var pipe = new System.IO.Pipelines.Pipe(new(pauseWriterThreshold: 1, resumeWriterThreshold: 1));
+		await using var body = pipe.Reader.AsStream();
+		var consumed = pipe.Writer.WriteAsync("Connected=t"u8.ToArray()).AsTask();
+		Assert.That(consumed.IsCompleted, Is.False);
+		var http = new DefaultHttpContext { RequestAborted = abort.Token };
+		http.Request.Method = "PUT";
+		http.Request.Path = "/api/v1/safetymonitor/0/connected";
+		http.Request.ContentType = "application/x-www-form-urlencoded";
+		http.Request.ContentLength = "Connected=true".Length;
+		http.Request.Body = body;
+		var invoked = false;
+		var protocol = new AlpacaProtocol([new(new("Device", "SafetyMonitor", 0, Guid.NewGuid()),
+			(_, _, _) => { invoked = true; return new(); })]);
+		var request = protocol.Handle(http);
+		// A partial form is already buffered. ReadFormAsync must consume it
+		// and wait for the remainder without running the device command.
+		await consumed.WaitAsync(TimeSpan.FromSeconds(3));
+		Assert.That(request.IsCompleted, Is.False);
+		abort.Cancel();
+		Assert.CatchAsync<OperationCanceledException>(async () => await request.WaitAsync(TimeSpan.FromSeconds(3)));
+		await pipe.Writer.CompleteAsync();
+		Assert.That(invoked, Is.False);
+		Assert.That(http.Response.HasStarted, Is.False);
+	}
+
+	[Test]
+	public async Task CancelledRequestsDoNotMutateOrReturnDriverErrors()
+	{
+		var http = new DefaultHttpContext();
+		http.Request.Path = "/api/v1/safetymonitor/0/connect";
+		http.Request.Method = "PUT";
+		http.Request.ContentLength = 0;
+		http.RequestAborted = new CancellationToken(true);
+		var protocol = new AlpacaProtocol([new(new("Device", "SafetyMonitor", 0, Guid.NewGuid()),
+			(_, _, _) => throw new InvalidOperationException())]);
+		try
+		{
+			await protocol.Handle(http);
+			Assert.Fail("An aborted request cannot return a response.");
+		}
+		catch (OperationCanceledException) { }
+		Assert.That(http.Response.HasStarted, Is.False);
+	}
+
+	[Test]
 	public async Task DiscoveryBindFailureIsIsolated()
 	{
 		using var busy = new UdpClient();
@@ -137,6 +318,16 @@ public class AlpacaTests
 		await host.WaitUntilReady();
 		await Request(host.Client, Device + "name");
 		Assert.That(await host.Client.GetStringAsync("/api/v1/status"), Does.Contain("discoveryFailed"));
+		var destination = new IPEndPoint(IPAddress.Loopback, Port(busy));
+		busy.Dispose();
+		using var client = Socket();
+		using var limit = new CancellationTokenSource(5000);
+		while ((await host.Client.GetStringAsync("/api/v1/status", limit.Token)).Contains("discoveryFailed"))
+			await Task.Delay(50, limit.Token);
+		await client.SendAsync("alpacadiscovery1"u8.ToArray(), destination);
+		var reply = await client.ReceiveAsync(limit.Token);
+		Assert.That(JsonSerializer.Deserialize<JsonElement>(reply.Buffer).GetProperty("AlpacaPort").GetInt32(),
+			Is.EqualTo(host.Client.BaseAddress!.Port));
 		Assert.That(await host.Stop(), Does.Contain("DiscoveryPort"));
 	}
 

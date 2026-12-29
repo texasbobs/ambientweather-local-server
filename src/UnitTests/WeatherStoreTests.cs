@@ -9,7 +9,7 @@ using Local = Common.Contracts.AmbientWeatherMetricsPostRequest;
 
 namespace UnitTests;
 
-internal sealed class WeatherClock : TimeProvider
+internal class WeatherClock : TimeProvider
 {
 	internal DateTimeOffset Now = new(2026, 12, 28, 12, 0, 0, TimeSpan.Zero);
 	internal long Ticks;

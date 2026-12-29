@@ -36,6 +36,24 @@ public class RestApiTests
 	}
 
 	[Test]
+	public async Task ReportedAndCalculatedDewRemainSeparateWithDisabledMonitor()
+	{
+		await using var host = new EndpointHost(arguments: [Enable, "--Weather:Stations:0:Id=garden",
+			"--Weather:Stations:0:SingleSenderLocal=true"]);
+		await host.WaitUntilReady();
+		var date = Uri.EscapeDataString(DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+		await host.Client.GetStringAsync($"{Upload}?dateutc={date}&tempf=68&humidity=50&dewpoint=32");
+		var current = await Get(host.Client, Site + "/current" + LocalSource);
+		var calculated = current.GetProperty("calculatedDewPoint");
+		Assert.That(calculated.GetProperty("celsius").GetDouble(), Is.EqualTo(9.255).Within(.01));
+		Assert.That(calculated.GetProperty("method").GetString(), Is.EqualTo("magnusWater"));
+		Assert.That(current.GetProperty("fields").GetProperty("DewPoint").GetProperty("current").GetDouble(), Is.Zero);
+		var status = await Get(host.Client, Status);
+		Assert.That(status.GetProperty("safetyEvaluation").GetString(), Is.EqualTo("unavailable"));
+		Assert.That(status.GetProperty("safety").GetProperty("isSafe").ValueKind, Is.EqualTo(JsonValueKind.Null));
+	}
+
+	[Test]
 	public async Task DisabledDoesNotRegisterRoutesOrSwaggerOperations()
 	{
 		await using var host = new EndpointHost();
@@ -63,8 +81,8 @@ public class RestApiTests
 		Assert.That(response.Headers.Contains("Access-Control-Allow-Origin"), Is.False);
 		var status = await Get(client, Status);
 		Assert.That(status.GetProperty("apiVersion").GetString(), Is.EqualTo("v1"));
-		Assert.That(status.GetProperty("safetyEvaluation").GetString(), Is.EqualTo("unavailable"));
-		Assert.That(status.ToString(), Does.Not.Contain("isSafe").And.Not.Contain("userApiKey").And.Not.Contain("hostUrl"));
+		Assert.That(status.GetProperty("safetyEvaluation").GetString(), Is.EqualTo("unsafe"));
+		Assert.That(status.ToString(), Does.Contain("configuration_invalid").And.Not.Contain("userApiKey").And.Not.Contain("hostUrl"));
 		var integrations = status.GetProperty("integrations");
 		void Check(string key, bool requested, string state)
 		{
@@ -76,7 +94,7 @@ public class RestApiTests
 		Check("prometheus", true, "active");
 		Check("ambientWeather", true, "invalidConfiguration");
 		Check("observingConditions", false, "disabled");
-		Check("safetyMonitor", true, "notImplemented");
+		Check("safetyMonitor", true, "invalidConfiguration");
 		Check("influxDB", true, "notImplemented");
 
 		var station = await Get(client, Site);

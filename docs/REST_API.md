@@ -88,7 +88,7 @@ A station that has received a local packet can return the following detail.
 - A configured station awaiting its first report has null version and evaluation time and an empty source list. Available sources have reported at least once. They can be stale. Metadata alone gives no reading.
 - Version is station-wide, advances on publication including contact-only changes and starts over after restart. Each weather response uses a single immutable version and evaluation instant. Separate requests may see different versions. There is no transaction across stations.
 
-Status returns `apiVersion` equal to `v1`, `safetyEvaluation` equal to `unavailable` and an `integrations` object. Each member has boolean `implemented`, boolean `requested` and string `state`.
+Status returns `apiVersion` equal to `v1`, `safetyEvaluation` equal to `unavailable`, `unsafe` or `safe`, a `safety` object and an `integrations` object. Each member has boolean `implemented`, boolean `requested` and string `state`.
 
 | Member | Possible states |
 |---|---|
@@ -96,9 +96,12 @@ Status returns `apiVersion` equal to `v1`, `safetyEvaluation` equal to `unavaila
 | `prometheus` | `disabled`, `active`, `initializationFailed` |
 | `ambientWeather` | `disabled`, `invalidConfiguration`, `registered` |
 | `observingConditions` | `disabled`, `invalidConfiguration`, `starting`, `active` or `discoveryFailed` (HTTP remains available) |
-| `safetyMonitor`, `influxDB` | `notImplemented`, even if requested |
+| `safetyMonitor` | `disabled`, `invalidConfiguration`, `starting`, `active` or `discoveryFailed` |
+| `influxDB` | `notImplemented`, even if requested |
 
-Status reports host registration and initialization. A registered collector may have failed a poll. Check the selected source's contact and individual readings. ALS has no safety evaluator in this version. No response establishes safe conditions.
+Status reports host registration and initialization. A registered collector may have failed a poll. Check the selected source's contact and individual readings. [SafetyMonitor](SAFETY_MONITOR.md) returns null safety.isSafe when disabled and false on a veto. Inspect reasons and excluded rules. Lightning protection is unavailable.
+
+Both current and health include nullable calculatedDewPoint with celsius, observedUtc, ageSeconds, method magnusWater and inputs TempF and Humidity. The [Magnus calculation](PHASE7_ARCHITECTURE.md#phase-7a-amendments) requires fresh trusted outdoor values with matching observation time. The reported DewPoint field remains independent.
 
 ## Current and health schemas
 

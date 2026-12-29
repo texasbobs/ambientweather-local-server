@@ -46,7 +46,7 @@ internal sealed record StreamSnapshot(PacketStamp Contact, PacketStamp? LastObse
 internal sealed record StationSnapshot(Target Target, long Version, StreamSnapshot? Local, StreamSnapshot? Cloud);
 internal sealed record Entry(StationSnapshot Snapshot, CommittedChangeSet Commit);
 
-internal sealed class WeatherStore : IWeatherReader, IWeatherIngestor
+internal sealed class WeatherStore : IWeatherReader, IWeatherIngestor, IStationFeedSource
 {
 	private readonly Lock _gate = new();
 	private readonly WeatherPolicy _policy;
@@ -56,13 +56,54 @@ internal sealed class WeatherStore : IWeatherReader, IWeatherIngestor
 	private long _sequence;
 	private long _lastTicks = long.MinValue;
 	private long _invalidThrough;
+	private StationFeed? _feed;
+
+	public void Attach(StationFeed feed)
+	{
+		lock (_gate)
+		{
+			if (_feed != null || _entries.ContainsKey(feed.Station)) throw new InvalidOperationException();
+			_feed = feed;
+		}
+	}
+
+	internal void ReportLoss(Source source, string? mac = null)
+	{
+		if (_feed is not { } feed || feed.Source != source) return;
+		if (!string.IsNullOrWhiteSpace(mac) && _policy.Configured(new(source, WeatherPolicy.Normalize(mac))) is { } known
+			&& known.Station != feed.Station) return;
+		feed.Invalidate();
+		feed.Signal();
+	}
+
+	private Instant Now() => new(_clock.GetUtcNow(), SampleTicks(), _clock.TimestampFrequency, _invalidThrough);
+
+	public Cursor Capture(bool dequeue)
+	{
+		if (!_gate.TryEnter(50)) throw new TimeoutException();
+		try
+		{
+			// Compare against the authoritative head, even if the handoff failed
+			// before recording the last version and no further packet arrives.
+			var feed = _feed!;
+			var head = _entries.GetValueOrDefault(feed.Station)?.Snapshot.Version ?? 0;
+			return feed.Capture(Now(), head, dequeue);
+		}
+		finally { _gate.Exit(); }
+	}
+
+	public StationView Project(Entry entry, Instant now) =>
+		new(entry, now.Utc, new(now.Ticks, now.Frequency, now.InvalidThrough), _policy);
+
+	internal bool WatchesCloud => _feed?.Source == Source.Cloud;
+	internal bool MatchesCloud(string? mac) => _feed != null && _policy.Configured(new(Source.Cloud, WeatherPolicy.Normalize(mac)))?.Station == _feed.Station;
 
 	// Called only under the gate. Once the monotonic clock goes backwards,
 	// samples from the previous clock epoch must not become fresh again.
 	private long SampleTicks()
 	{
 		var ticks = _clock.GetTimestamp();
-		if (ticks < _lastTicks) _invalidThrough = _sequence;
+		if (ticks < _lastTicks) { _invalidThrough = _sequence; _feed?.Invalidate(); }
 		_lastTicks = ticks;
 		return ticks;
 	}
@@ -113,6 +154,7 @@ internal sealed class WeatherStore : IWeatherReader, IWeatherIngestor
 		if (identity.Source != packet.Source || packet.Reports.Length > Fields.For(packet.Source).Length)
 			throw new InvalidOperationException("Invalid weather packet.");
 		var configured = _policy.Configured(identity);
+		IngestResult result;
 		if (configured == null && !_policy.Reserved.IsEmpty) return new(Disposition.Unassigned);
 		lock (_gate)
 		{
@@ -140,7 +182,11 @@ internal sealed class WeatherStore : IWeatherReader, IWeatherIngestor
 				{
 					case Outcome.Advanced: advanced++; break;
 					case Outcome.Duplicate: duplicate++; break;
-					case Outcome.Older: older++; break;
+					case Outcome.Older:
+						older++;
+						if (_feed is { } feed && feed.Station == target.Station && packet.Source == feed.Source && feed.Requires(report.Key))
+							feed.Invalidate();
+						break;
 					case Outcome.Conflicted: conflicted++; break;
 					case Outcome.Untimed: untimed++; break;
 				}
@@ -165,11 +211,16 @@ internal sealed class WeatherStore : IWeatherReader, IWeatherIngestor
 			var next = new StationSnapshot(target, version, local ? stream : station?.Local, local ? station?.Cloud : stream);
 			var commit = new CommittedChangeSet(target.Station, packet.Source, version, packet.Stamp,
 				changes.ToImmutable(), contact, eventChange);
-			var result = new IngestResult(Disposition.Published, commit, advanced, duplicate, older, conflicted, untimed);
+			result = new IngestResult(Disposition.Published, commit, advanced, duplicate, older, conflicted, untimed);
 			// All allocations, including admission, finish before either reference becomes visible.
-			_entries = _entries.SetItem(target.Station, new(next, commit));
+			var entry = new Entry(next, commit);
+			_entries = _entries.SetItem(target.Station, entry);
 			_automatic = identities;
-			return result;
+			if (_feed?.Station != target.Station) return result;
+			try { _feed.Publish(entry, Now()); }
+			catch (Exception) { _feed.Invalidate(); }
 		}
+		_feed.Signal();
+		return result;
 	}
 }

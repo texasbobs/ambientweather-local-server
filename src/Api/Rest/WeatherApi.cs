@@ -20,18 +20,21 @@ internal static class WeatherApi
 			or ["api", "v1", "weather", "stations", _, "current" or "health"];
 	}
 
-	internal static StatusDto Status(AppConfiguration config, bool cloudRegistered, bool metricsReady, string observingState)
+	internal static StatusDto Status(AppConfiguration config, bool cloudRegistered, bool metricsReady, string observingState,
+		string monitorState = "disabled", Core.Safety.Decision? safety = null)
 	{
 		static IntegrationDto State(bool requested, string enabled) => new(true, requested, requested ? enabled : "disabled");
 		static IntegrationDto Future(IntegrationSwitch setting) => new(false, setting.Enabled, "notImplemented");
 		var integrations = config.Integrations;
+		safety ??= integrations.Alpaca.SafetyMonitor.Enabled ? Core.Safety.Decision.Fault("configuration_invalid") : new(null, [new("disabled")]);
+		if (safety.StationId is { } station) safety = safety with { StationId = PublicId(new(station)) };
 		return new("v1", new(new(true, true, "active"),
 			State(config.Observability.Metrics.Enabled, metricsReady ? "active" : "initializationFailed"),
 			State(config.AmbientWeatherSettings.EnrichFromAmbientWeatherNetwork,
 				cloudRegistered ? "registered" : "invalidConfiguration"),
 			State(integrations.Alpaca.ObservingConditions.Enabled, observingState),
-			Future(integrations.Alpaca.SafetyMonitor),
-			Future(integrations.InfluxDB)), "unavailable");
+			State(integrations.Alpaca.SafetyMonitor.Enabled, monitorState),
+			Future(integrations.InfluxDB)), safety.IsSafe switch { true => "safe", false => "unsafe", null => "unavailable" }, safety);
 	}
 
 	internal static void MapWeatherApi(this WebApplication app, Func<StatusDto> status)

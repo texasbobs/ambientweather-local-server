@@ -39,6 +39,8 @@ catch (Exception)
 
 static async Task RunServerAsync(string[] args)
 {
+	var commission = args.Contains("--commission-safety", StringComparer.Ordinal);
+	if (commission) args = args.Where(a => a != "--commission-safety").ToArray();
 	var builder = WebApplication.CreateBuilder(args);
 
 	builder.Configuration
@@ -83,6 +85,13 @@ static async Task RunServerAsync(string[] args)
 		var validationResponse = options.InvalidModelStateResponseFactory;
 		options.InvalidModelStateResponseFactory = context =>
 		{
+			if (context.ActionDescriptor is Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor action &&
+				action.ControllerTypeInfo.AsType() == typeof(Api.Controllers.AmbientWeatherMetricsController))
+			{
+				var query = context.HttpContext.Request.Query;
+				context.HttpContext.RequestServices.GetRequiredService<WeatherPipeline>().ReportLoss(Common.Contracts.Source.Local,
+					(query["mac"].Count + query["request.mac"].Count) == 1 ? query["mac"].FirstOrDefault() ?? query["request.mac"].FirstOrDefault() : null);
+			}
 			foreach (var entry in context.ModelState.Values.Where(entry => entry.Errors.Count > 0))
 			{
 				entry.Errors.Clear();
@@ -154,7 +163,12 @@ static async Task RunServerAsync(string[] args)
 	/// APP
 	///////////////////////////////////////////////////////////
 
-	var alpaca = Api.Alpaca.AlpacaServer.Register(builder.Services, config, weather);
+	var alpaca = Api.Alpaca.AlpacaServer.Register(builder.Services, config, weather, builder.Configuration, cloudRegistered);
+	if (commission)
+	{
+		alpaca.Commission(builder.Configuration["PreviousGuardSeconds"]);
+		return;
+	}
 	var app = builder.Build();
 	app.Lifetime.ApplicationStarted.Register(() => Log.Information("ALS started"));
 	app.Lifetime.ApplicationStopping.Register(() => Log.Information("ALS stopping"));
@@ -215,7 +229,7 @@ static async Task RunServerAsync(string[] args)
 		if (WeatherApi.ConflictsWithUpload(config.Api.IngestionPath))
 			Console.Error.WriteLine("ALS warning. REST API inactive. Choose an Api:IngestionPath outside the REST routes.");
 		else
-			app.MapWeatherApi(() => WeatherApi.Status(config, cloudRegistered, metricsReady, alpaca.State));
+			app.MapWeatherApi(() => WeatherApi.Status(config, cloudRegistered, metricsReady, alpaca.State, alpaca.MonitorState, alpaca.ReadSafety()));
 	}
 
 	await app.RunAsync();

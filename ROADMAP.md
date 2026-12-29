@@ -107,21 +107,32 @@ See the [REST API v1 reference](docs/REST_API.md) and [Phase 5 implementation an
 
 See the [ObservingConditions reference](docs/ALPACA.md) and [Phase 6 verification report](docs/PHASE6_COMPLETION.md). NINA GUI selection and physical LAN discovery remain unverified. Accepted by the maintainer.
 
-## Phase 7: ASCOM Alpaca SafetyMonitor
+## Phase 7A: ASCOM Alpaca SafetyMonitor without lightning
 
-- [ ] Implement configurable safety evaluation.
-- [ ] Implement required sensor validation.
-- [ ] Implement stale-data protection.
-- [ ] Implement wind and gust thresholds.
-- [ ] Implement rain detection rules.
-- [ ] Physically verify lightning units and detector behavior before implementing lightning-based safety evaluation.
-- [ ] Implement lightning safety rules.
-- [ ] Implement humidity and dew point spread rules.
-- [ ] Implement configurable hysteresis and recovery periods.
-- [ ] Implement persistent safety holds.
-- [ ] Implement machine-readable safety reasons.
-- [ ] Implement Alpaca SafetyMonitor device.
-- [ ] Validate failure scenarios and NINA interoperability.
+See the [architecture](docs/PHASE7_ARCHITECTURE.md), [configuration and commissioning guide](docs/SAFETY_MONITOR.md) and [software results](docs/PHASE7A_COMPLETION.md). Operational policy is site-configured. Integrity protections remain mandatory.
+
+- [x] Expose matched outdoor Magnus dew point and provenance through REST, ObservingConditions and safety evaluation.
+- [x] Count repeated native gust exceedances within a configurable rolling window and support optional immediate severe trips.
+- [x] Recover UDP discovery and verify concurrent device connections.
+- [x] Implement configurable safety evaluation.
+- [x] Implement required sensor validation.
+- [x] Implement stale-data protection.
+- [x] Implement wind and gust thresholds.
+- [x] Implement rain detection rules.
+- [x] Implement humidity and dew point spread rules.
+- [x] Implement configurable hysteresis and recovery periods.
+- [x] Implement persistent safety holds.
+- [x] Implement machine-readable safety reasons.
+- [x] Implement Alpaca SafetyMonitor device.
+- [x] Exercise software failure injection, independent reference replay and Alpaca conformance.
+- [x] Characterize [NINA adapter failure and reconnection behavior](docs/PHASE7A_ALPACA_VERIFICATION.md).
+  - The adapter returned cached true during faults. Effective NINA safety status remains unverified until Phase 9. Unattended operation remains unapproved.
+- [ ] Obtain maintainer software acceptance separately from deployment authorization.
+
+## Phase 7B: Lightning protection (unavailable)
+
+- [ ] Physically verify detector reporting, units, loss and reset behavior and obtain approval before implementation.
+- [ ] Implement and validate lightning protection separately.
 
 ## Phase 8: InfluxDB Integration
 
@@ -144,6 +155,7 @@ See the [ObservingConditions reference](docs/ALPACA.md) and [Phase 6 verificatio
 - [ ] Validate multi-architecture Docker images.
 - [ ] Perform 24-hour native Raspberry Pi 4 endurance testing and formal deployment performance qualification against a same-device baseline. See the [approved criteria](docs/PHASE3_ARCHITECTURE.md#phase-9-deployment-qualification).
 - [ ] Perform network and power failure testing.
+- [ ] Qualify [ALS communication loss](docs/PHASE7A_ALPACA_VERIFICATION.md#phase-9-deployment-qualification) in the NINA GUI, SafetyMonitor Hub and Advanced Sequencer. Compare the maintainer’s observed rapid unsafe transitions after All Sky camera and UPS disconnections. Measure time to unsafe and commanded actions while idle and sequencing, verify recovery and reconnection, and confirm reopening stays inhibited.
 - [ ] Complete installation and configuration documentation.
 - [ ] Phase 9.1: Public Documentation and Onboarding
   - [ ] Modernize README.md for public distribution and new users with no prior ALS development context.
@@ -164,7 +176,7 @@ See the [ObservingConditions reference](docs/ALPACA.md) and [Phase 6 verificatio
   - [ ] Review existing documentation for obsolete instructions, broken links and inconsistencies before the first public release.
   - [ ] Keep internal development reports separate from end-user documentation.
 - [ ] Phase 9.2: Contribution Governance and Pull Request Validation
-  - [x] Early deliverable: add a manually dispatched Docker regression workflow and reusable local scripts that build the current image and check read-only configuration, mount integrity, output writes, effective identity, both entrypoint modes, local ingestion, bundled configuration location and expected data directory. The workflow intentionally reports existing defects as failures and is not yet a required pull request check.
+  - [ ] Reconcile draft workflow location with the documentation and verify manual Docker regression execution for read-only mounts, effective identity, both startup paths and output permissions.
   - [ ] Resolve the documentation-only REXML lockfile exposure with a supported patched version and verify the Pages build. Upstream #42 alone is insufficient.
   - [ ] Use Dependabot to propose automated dependency upgrade pull requests.
   - [ ] Use GitHub Actions to run reproducible regression testing on every pull request from a clean, isolated workspace.
@@ -203,6 +215,14 @@ See the [ObservingConditions reference](docs/ALPACA.md) and [Phase 6 verificatio
   - [ ] Verify graceful host shutdown during active network requests.
   - [ ] Include these integration tests in automated pull request validation.
   - [ ] Require all deferred integration tests to pass before the first public production release.
+### Phase 9.4 Independent audit remediation
+
+- [ ] Close the [independent audit remediation register](docs/INDEPENDENT_AUDIT_REMEDIATION.md) before final production qualification. Reconcile every finding and verify each fix or retained behavior against its acceptance criteria.
+- [ ] Record release-candidate evidence for hosting, networking, cleanup, dependencies, documentation, workflows, Docker, cloud compatibility and sustained resource limits. Require explicit maintainer decisions on unresolved risk.
+
+### Phase 9.5 Final production qualification
+
+- [ ] Confirm Phase 9.4 closure, complete target hardware, storage and power-loss qualification and verify deployment procedures before seeking release approval.
 - [ ] Publish a stable release.
 
 ## Future Considerations

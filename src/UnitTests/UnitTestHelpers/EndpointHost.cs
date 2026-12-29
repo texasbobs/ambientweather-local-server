@@ -32,6 +32,7 @@ internal sealed class EndpointHost : IAsyncDisposable
 			key.StartsWith("Api__", StringComparison.OrdinalIgnoreCase) ||
 			key.StartsWith("Integrations__", StringComparison.OrdinalIgnoreCase) ||
 			key.StartsWith("Observability__", StringComparison.OrdinalIgnoreCase) ||
+			key.StartsWith("Safety__", StringComparison.OrdinalIgnoreCase) ||
 			key.StartsWith("Weather__", StringComparison.OrdinalIgnoreCase)).ToArray())
 			start.Environment.Remove(key);
 		if (environment != null)

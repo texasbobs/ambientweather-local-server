@@ -16,12 +16,35 @@ public sealed class WeatherPipeline
 	internal static WeatherPipeline Standalone(IEnumerable<IMetricsHandler> outputs)
 		=> new(new WeatherStore(new(), TimeProvider.System), outputs);
 
+	internal void CheckCloudResponse(IEnumerable<string?> addresses)
+	{
+		if (_store is WeatherStore { WatchesCloud: true } store &&
+			!addresses.Any(store.MatchesCloud))
+			store.ReportLoss(Source.Cloud);
+	}
+
+	internal void ReportLoss(Source source, string? mac = null)
+	{
+		if (_store is WeatherStore store) store.ReportLoss(source, mac);
+	}
+
 	public async Task<IngestResult> ProcessAsync(IAmbientWeatherMetrics dto, string? rawDate,
 		CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		var packet = _store.Prepare(dto, rawDate);
-		var result = _store.Ingest(packet);
+		WeatherObservation packet;
+		IngestResult result;
+		try
+		{
+			packet = _store.Prepare(dto, rawDate);
+			result = _store.Ingest(packet);
+			if (result.Disposition == Disposition.Unassigned && packet.Identity == null) ReportLoss(dto.Source);
+		}
+		catch
+		{
+			ReportLoss(dto.Source, dto.Mac);
+			throw;
+		}
 		if (result.Disposition == Disposition.CapacityExceeded)
 			Log.Warning("Weather station capacity reached.");
 		foreach (var output in _outputs)

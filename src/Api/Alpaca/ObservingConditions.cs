@@ -10,7 +10,8 @@ internal sealed class ObservingConditions(DeviceBinding binding, IWeatherReader 
 	private static readonly Reply Disconnected = new(null, 0x407, "Connect to the device first.");
 	private static readonly Reply Unavailable = new(null, 0x500, "No usable current observation. Check reporting, validity and freshness.");
 	// A shared logical connection to an in-process reader completes immediately.
-	private volatile bool _connected;
+	private readonly Lock _gate = new();
+	private bool _connected;
 
 	private readonly record struct Reading(double? Value, double? Age, DateTimeOffset? Observation);
 	private sealed record Sensor(string Name, string Description, Func<StreamView, Reading> Read);
@@ -37,7 +38,14 @@ internal sealed class ObservingConditions(DeviceBinding binding, IWeatherReader 
 	private static readonly Sensor[] Sensors =
 	[
 		Map("Temperature", "outdoor temperature", Fields.TempF, x => x.Value),
-		Map("DewPoint", "reported outdoor dew point", Fields.DewPoint, x => x.Value),
+		new("DewPoint", "outdoor dew point (reported when available, otherwise calculated by Magnus from temperature and humidity)", stream =>
+		{
+			var reported = stream.Get(Fields.DewPoint);
+			if (!reported.TrustedTiming && OutdoorDewPoint.Calculate(stream) is { } dew)
+				return new(dew.Celsius, dew.AgeSeconds, dew.ObservedUtc);
+			return new(reported.TrustedTiming ? reported.Current?.Value : null, reported.Age?.TotalSeconds,
+				reported.LatestDated?.Stamp.ObservedUtc);
+		}),
 		Map("Humidity", "outdoor relative humidity", Fields.Humidity, x => x.Value),
 		Map("Pressure", "absolute station pressure", Fields.BaromAbsIn, x => x.Value),
 		Map("WindSpeed", "wind speed", Fields.WindSpeedMph, x => x.Value),
@@ -46,6 +54,11 @@ internal sealed class ObservingConditions(DeviceBinding binding, IWeatherReader 
 	];
 
 	internal Reply Invoke(string method, string member, Arguments args)
+	{
+		lock (_gate) return Dispatch(method, member, args);
+	}
+
+	private Reply Dispatch(string method, string member, Arguments args)
 	{
 		if (method == "PUT") return Write(member, args);
 		if (method != "GET") throw new InvalidDataException();
@@ -118,7 +131,16 @@ internal sealed class ObservingConditions(DeviceBinding binding, IWeatherReader 
 			throw new InvalidDataException();
 		}
 		if (!Supported(sensor)) return Unsupported;
-		if (member == "sensordescription") return new($"Ambient Weather {binding.Source} {sensor.Description}");
+		if (member == "sensordescription")
+		{
+			if (sensor.Name == "DewPoint" && Select(reader.Read(binding.Station)) is { } current)
+			{
+				if (current.Get(Fields.DewPoint).TrustedTiming) return new($"Ambient Weather {binding.Source} reported outdoor dew point");
+				if (OutdoorDewPoint.Calculate(current) != null)
+					return new($"Ambient Weather {binding.Source} outdoor dew point calculated by Magnus from temperature and humidity");
+			}
+			return new($"Ambient Weather {binding.Source} {sensor.Description}");
+		}
 		if (!_connected) return Disconnected;
 		var reading = Select(reader.Read(binding.Station)) is { } stream ? sensor.Read(stream) : default;
 		if (member == "timesincelastupdate") return new(reading.Age ?? -1d);

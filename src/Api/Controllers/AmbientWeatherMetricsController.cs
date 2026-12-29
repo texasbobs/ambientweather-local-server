@@ -34,10 +34,13 @@ public class AmbientWeatherMetricsController : ControllerBase
 	public async Task<IActionResult> GetAsync([FromQuery] AmbientWeatherMetricsPostRequest request)
 	{
 		if (HasDuplicateRecognizedQueryParameter(Request.Query))
+		{
+			_pipeline.ReportLoss(Source.Local, Request.Query["mac"].Count + Request.Query["request.mac"].Count == 1 ? request.Mac : null);
 			return BadRequest(new ValidationProblemDetails(new Dictionary<string, string[]>
 			{
 				["query"] = new[] { "Duplicate recognized parameter." }
 			}));
+		}
 
 		try
 		{
