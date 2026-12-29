@@ -11,6 +11,7 @@ A self-hosted server for receiving metrics directly from the AmbientWeather Cons
 * Stays local on your network
 * Optionally exposes AmbientWeather Console data as Prometheus metrics
 * Provides an optional [REST API v1]({{ site.baseurl }}{% link REST_API.md %}) for current conditions and sensor health
+* Offers [ASCOM Alpaca ObservingConditions]({{ site.baseurl }}{% link ALPACA.md %}) for weather clients such as NINA
 * Optionally enriches additional data from [AmbientWeather Network cloud]({{ site.baseurl }}{% link metrics.md %})
 
 Head on over to the [Install]({{ site.baseurl }}{% link install/index.md %}) page to get started!

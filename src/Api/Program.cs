@@ -115,9 +115,10 @@ static async Task RunServerAsync(string[] args)
 	builder.Services.AddHostedService<ReleaseCheckService>();
 
 	// Authoritative state is independent of optional outputs.
+	WeatherOptions weather;
 	try
 	{
-		builder.Services.AddWeather(builder.Configuration, config.AmbientWeatherSettings.PollingFrequencySeconds,
+		weather = builder.Services.AddWeather(builder.Configuration, config.AmbientWeatherSettings.PollingFrequencySeconds,
 			config.Observability.Metrics.Enabled);
 	}
 	catch (Exception error) when (error is ArgumentException or InvalidOperationException)
@@ -153,6 +154,7 @@ static async Task RunServerAsync(string[] args)
 	/// APP
 	///////////////////////////////////////////////////////////
 
+	var alpaca = Api.Alpaca.AlpacaServer.Register(builder.Services, config, weather);
 	var app = builder.Build();
 	app.Lifetime.ApplicationStarted.Register(() => Log.Information("ALS started"));
 	app.Lifetime.ApplicationStopping.Register(() => Log.Information("ALS stopping"));
@@ -206,13 +208,14 @@ static async Task RunServerAsync(string[] args)
 
 	app.UseAuthorization();
 	app.MapControllers();
+	alpaca.Map(app);
 
 	if (config.Integrations.RestApi.Enabled)
 	{
 		if (WeatherApi.ConflictsWithUpload(config.Api.IngestionPath))
 			Console.Error.WriteLine("ALS warning. REST API inactive. Choose an Api:IngestionPath outside the REST routes.");
 		else
-			app.MapWeatherApi(WeatherApi.Status(config, cloudRegistered, metricsReady));
+			app.MapWeatherApi(() => WeatherApi.Status(config, cloudRegistered, metricsReady, alpaca.State));
 	}
 
 	await app.RunAsync();

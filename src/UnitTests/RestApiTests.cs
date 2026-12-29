@@ -75,7 +75,7 @@ public class RestApiTests
 		Check("restApi", true, "active");
 		Check("prometheus", true, "active");
 		Check("ambientWeather", true, "invalidConfiguration");
-		Check("observingConditions", false, "notImplemented");
+		Check("observingConditions", false, "disabled");
 		Check("safetyMonitor", true, "notImplemented");
 		Check("influxDB", true, "notImplemented");
 
@@ -192,12 +192,12 @@ public class RestApiTests
 	{
 		var config = new AppConfiguration();
 		config.Integrations.RestApi.Enabled = true;
-		var defaults = WeatherApi.Status(config, false, false);
+		var defaults = WeatherApi.Status(config, false, false, "disabled");
 		Assert.That(defaults.Integrations.Prometheus.State, Is.EqualTo("disabled"));
 		Assert.That(defaults.Integrations.AmbientWeather.State, Is.EqualTo("disabled"));
 		config.Observability.Metrics.Enabled = true;
 		config.AmbientWeatherSettings.EnrichFromAmbientWeatherNetwork = true;
-		var status = WeatherApi.Status(config, true, false);
+		var status = WeatherApi.Status(config, true, false, "disabled");
 		Assert.That(status.Integrations.AmbientWeather.State, Is.EqualTo("registered"));
 		Assert.That(status.Integrations.Prometheus.State, Is.EqualTo("initializationFailed"));
 	}

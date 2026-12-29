@@ -96,14 +96,16 @@ See the [REST API v1 reference](docs/REST_API.md) and [Phase 5 implementation an
 
 ## Phase 6: ASCOM Alpaca ObservingConditions
 
-- [ ] Implement Alpaca discovery.
-- [ ] Implement Alpaca management endpoints.
-- [ ] Implement ObservingConditions device.
-- [ ] Implement ASCOM measurement conversions.
-- [ ] Implement sensor descriptions and update times.
-- [ ] Implement averaging and unsupported-property behavior.
-- [ ] Validate ASCOM conformance.
-- [ ] Validate NINA interoperability.
+- [x] Implement Alpaca discovery.
+- [x] Implement Alpaca management endpoints.
+- [x] Implement ObservingConditions device.
+- [x] Implement ASCOM measurement conversions.
+- [x] Implement sensor descriptions and update times.
+- [x] Implement averaging and unsupported-property behavior.
+- [x] Validate ASCOM conformance.
+- [x] Validate NINA interoperability with the installed weather adapter.
+
+See the [ObservingConditions reference](docs/ALPACA.md) and [Phase 6 verification report](docs/PHASE6_COMPLETION.md). NINA GUI selection and physical LAN discovery remain unverified. Accepted by the maintainer.
 
 ## Phase 7: ASCOM Alpaca SafetyMonitor
 

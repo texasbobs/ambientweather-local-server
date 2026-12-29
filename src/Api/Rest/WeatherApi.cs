@@ -20,7 +20,7 @@ internal static class WeatherApi
 			or ["api", "v1", "weather", "stations", _, "current" or "health"];
 	}
 
-	internal static StatusDto Status(AppConfiguration config, bool cloudRegistered, bool metricsReady)
+	internal static StatusDto Status(AppConfiguration config, bool cloudRegistered, bool metricsReady, string observingState)
 	{
 		static IntegrationDto State(bool requested, string enabled) => new(true, requested, requested ? enabled : "disabled");
 		static IntegrationDto Future(IntegrationSwitch setting) => new(false, setting.Enabled, "notImplemented");
@@ -29,12 +29,12 @@ internal static class WeatherApi
 			State(config.Observability.Metrics.Enabled, metricsReady ? "active" : "initializationFailed"),
 			State(config.AmbientWeatherSettings.EnrichFromAmbientWeatherNetwork,
 				cloudRegistered ? "registered" : "invalidConfiguration"),
-			Future(integrations.Alpaca.ObservingConditions),
+			State(integrations.Alpaca.ObservingConditions.Enabled, observingState),
 			Future(integrations.Alpaca.SafetyMonitor),
 			Future(integrations.InfluxDB)), "unavailable");
 	}
 
-	internal static void MapWeatherApi(this WebApplication app, StatusDto status)
+	internal static void MapWeatherApi(this WebApplication app, Func<StatusDto> status)
 	{
 		var api = app.MapGroup("/api/v1").WithMetadata(new DisableCorsAttribute());
 		api.AddEndpointFilter(async (context, next) =>
@@ -56,7 +56,7 @@ internal static class WeatherApi
 			}
 		});
 
-		api.MapGet("/status", () => status);
+		api.MapGet("/status", status);
 		api.MapGet(StationsPath, (IWeatherReader reader) =>
 			new StationsDto(reader.Stations.Select(PublicId).Order(StringComparer.Ordinal).ToArray()));
 		api.MapGet(StationPath, Station).Produces<StationDto>().Produces<ErrorDto>(404);

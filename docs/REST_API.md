@@ -95,7 +95,8 @@ Status returns `apiVersion` equal to `v1`, `safetyEvaluation` equal to `unavaila
 | `restApi` | `active` when the status route is reachable |
 | `prometheus` | `disabled`, `active`, `initializationFailed` |
 | `ambientWeather` | `disabled`, `invalidConfiguration`, `registered` |
-| `observingConditions`, `safetyMonitor`, `influxDB` | `notImplemented`, even if requested |
+| `observingConditions` | `disabled`, `invalidConfiguration`, `starting`, `active` or `discoveryFailed` (HTTP remains available) |
+| `safetyMonitor`, `influxDB` | `notImplemented`, even if requested |
 
 Status reports host registration and initialization. A registered collector may have failed a poll. Check the selected source's contact and individual readings. ALS has no safety evaluator in this version. No response establishes safe conditions.
 

@@ -6,7 +6,7 @@ namespace Api;
 
 internal static class WeatherServices
 {
-	internal static void AddWeather(this IServiceCollection services, IConfiguration config,
+	internal static WeatherOptions AddWeather(this IServiceCollection services, IConfiguration config,
 		ushort pollSeconds, bool metricsEnabled)
 	{
 		var options = new WeatherOptions();
@@ -18,5 +18,6 @@ internal static class WeatherServices
 			services.AddSingleton<IMetricsHandler>(_ => new PrometheusHandler(options.MetricIdentityLimit));
 		services.AddSingleton(provider => new WeatherPipeline(provider.GetRequiredService<IWeatherIngestor>(),
 			provider.GetServices<IMetricsHandler>()));
+		return options;
 	}
 }

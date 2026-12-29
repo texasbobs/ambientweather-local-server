@@ -14,7 +14,6 @@ internal static class StartupConfiguration
 		// The binder fills these existing, get-only objects. Enabled is the operator's request.
 		(string Key, IntegrationSwitch Setting)[] future =
 		[
-			("Integrations:Alpaca:ObservingConditions", integrations.Alpaca.ObservingConditions),
 			("Integrations:Alpaca:SafetyMonitor", integrations.Alpaca.SafetyMonitor),
 			("Integrations:InfluxDB", integrations.InfluxDB)
 		];
@@ -23,6 +22,8 @@ internal static class StartupConfiguration
 		RequireObject("Integrations:RestApi");
 		CheckBoolean("Integrations:RestApi:Enabled");
 		RequireObject("Integrations:Alpaca");
+		RequireObject("Integrations:Alpaca:ObservingConditions");
+		CheckBoolean("Integrations:Alpaca:ObservingConditions:Enabled");
 		foreach (var (key, _) in future)
 		{
 			RequireObject(key);
@@ -40,7 +41,7 @@ internal static class StartupConfiguration
 		{
 			// Binding exceptions may contain an unknown key, a supplied value or both.
 			throw new ConfigurationProblem("Check AmbientWeather:PollingFrequencySeconds and Observability:Traces:AgentPort for unsigned 16-bit integers. " +
-				"Use only documented Enabled switches under Integrations. Prometheus uses Observability:Metrics:Enabled.");
+				"Use only documented settings under Integrations. Prometheus uses Observability:Metrics:Enabled.");
 		}
 
 		if (!IngestionRoute.IsValid(config.Api.IngestionPath) || provider.GetSection("Api:IngestionPath").GetChildren().Any())
