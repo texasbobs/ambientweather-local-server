@@ -1,12 +1,11 @@
-﻿using Common;
+﻿using Api;
+using Common;
 using Common.Observe;
 using Core.AmbientWeatherNetwork;
-using Core.GitHub;
 using Core.MetricsHandlers;
 using Core.MetricsHandlers.PrometheusMetrics;
 using Core.Settings;
 using Microsoft.Extensions.Caching.Memory;
-using Philosowaffle.Capability.ReleaseChecks;
 using Prometheus;
 using Serilog;
 using Serilog.Enrichers.Span;
@@ -103,7 +102,7 @@ static async Task RunServerAsync(string[] args)
 	builder.Services.AddSingleton<IMemoryCache, MemoryCache>();
 
 	// RELEASE CHECKS
-	builder.Services.AddGitHubReleaseChecker();
+	builder.Services.AddHostedService<ReleaseCheckService>();
 
 	// HANDLERS
 	builder.Services.AddTransient<IMetricsHandler, PrometheusHandler>();
@@ -182,14 +181,6 @@ static async Task RunServerAsync(string[] args)
 	app.UseAuthorization();
 	app.MapControllers();
 
-	var githubService = app.Services.GetService<IGitHubReleaseCheckService>();
-	var latestVersionInformation = await githubService!.GetLatestReleaseInformationAsync("philosowaffle", "ambientweather-local-server", Constants.AppVersion);
-	if (latestVersionInformation.IsReleaseNewerThanInstalledVersion)
-	{
-		Log.Information("*********************************************");
-		Log.Information("A new version is available.");
-		Log.Information("*********************************************");
-	}
-
 	await app.RunAsync();
 }
+public partial class Program { }

@@ -32,7 +32,9 @@ AmbientWeather Local Server can also enrich additional data from the AmbientWeat
 | EnrichFromAmbientWeatherNetwork | no | `false` | Whether or not to scrape the cloud and enrich additional metrics. [Learn more]({{ site.baseurl }}{% link metrics.md %}). |
 | UserApiKey | yes (if enrichment is enabled) | `null` | Your AmbientWeather [User API key](#user-api-key). |
 | ApplicationKey | yes (if enrichment is enabled) | `null` | Your AmbientWeather [Application key](#application-key). |
-| PollingFrequencySeconds | no | `60` | How frequently, in seconds, to scrape data from the AmbientWeather Network. |
+| PollingFrequencySeconds | no | `60` | Delay after each cloud polling attempt, in seconds. Failures wait for the same interval before retrying. Requests have a fixed 10-second timeout. Local weather ingestion does not wait for cloud polling. |
+
+Cloud polling uses the existing HTTPS Ambient Weather endpoint. Cancellation during application shutdown stops an active request or polling delay. Release availability checks are optional background work after the API starts. They wait 15 seconds before attempting GitHub and have a 3-second HTTP timeout. DNS, connection, timeout and response failures do not block local ingestion.
 
 ### User Api Key
 

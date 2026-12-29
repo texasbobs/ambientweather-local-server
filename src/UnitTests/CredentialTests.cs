@@ -1,6 +1,6 @@
 using Core.AmbientWeatherNetwork;
-using Flurl.Http.Testing;
 using NUnit.Framework;
+using System.Net;
 
 namespace UnitTests;
 
@@ -12,11 +12,16 @@ public class CredentialTests
 	[TestCase(200)] // Invalid JSON in a successful response.
 	public void FailedCloudCallsDoNotExposeSecretsInExceptions(int status)
 	{
-		using var http = new HttpTest();
 		var sentinel = "SyntheticSecret" + Guid.NewGuid().ToString("N");
-		http.RespondWith(sentinel, status);
+		using var handler = new ResponseHandler(new HttpResponseMessage((HttpStatusCode)status)
+		{
+			Content = new StringContent(status == 200 ? sentinel : "failure")
+		});
 		var error = Assert.ThrowsAsync<HttpRequestException>(async () =>
-			await new ApiClient().GetLatestFromDevicesAsync(sentinel + "User", sentinel + "App"));
+		{
+			using var client = new ApiClient(handler);
+			await client.GetLatestFromDevicesAsync(sentinel + "User", sentinel + "App");
+		});
 		Assert.That(error!.InnerException, Is.Null);
 		Assert.That(error.ToString().Contains(sentinel), Is.False);
 	}
@@ -24,12 +29,22 @@ public class CredentialTests
 	[Test]
 	public async Task CloudStillSendsBothKeysAndReadsDevices()
 	{
-		using var http = new HttpTest();
-		http.RespondWith("[{\"macAddress\":\"SYNTHETIC\"}]");
-		var devices = await new ApiClient().GetLatestFromDevicesAsync("SyntheticUser", "SyntheticApp");
-		var url = http.CallLog.Single().Request.Url;
-		Assert.That(url.QueryParams.FirstOrDefault("apiKey")?.ToString() == "SyntheticUser", Is.True);
-		Assert.That(url.QueryParams.FirstOrDefault("applicationKey")?.ToString() == "SyntheticApp", Is.True);
+		using var handler = new ResponseHandler(new HttpResponseMessage(HttpStatusCode.OK)
+			{ Content = new StringContent("[{\"macAddress\":\"SYNTHETIC\"}]") });
+		using var client = new ApiClient(handler);
+		var devices = await client.GetLatestFromDevicesAsync("SyntheticUser", "SyntheticApp");
+		Assert.That(handler.Uri!.Query, Does.Contain("apiKey=SyntheticUser"));
+		Assert.That(handler.Uri.Query, Does.Contain("applicationKey=SyntheticApp"));
 		Assert.That(devices.Single().MacAddress, Is.EqualTo("SYNTHETIC"));
+	}
+
+	private sealed class ResponseHandler(HttpResponseMessage response) : HttpMessageHandler
+	{
+		public Uri? Uri;
+		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		{
+			Uri = request.RequestUri;
+			return Task.FromResult(response);
+		}
 	}
 }

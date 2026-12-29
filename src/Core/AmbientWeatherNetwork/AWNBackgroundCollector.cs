@@ -13,12 +13,20 @@ public class AWNBackgroundCollector : BackgroundService
 	private readonly ISettingsService _settingsService;
 	private readonly IApiClient _client;
 	private readonly IEnumerable<IMetricsHandler> _metricsHandlers;
+	private readonly Func<TimeSpan, CancellationToken, Task> _delay;
 
 	public AWNBackgroundCollector(ISettingsService settingsService, IApiClient client, IEnumerable<IMetricsHandler> metricsHandlers)
+		: this(settingsService, client, metricsHandlers, (duration, token) => Task.Delay(duration, token))
+	{
+	}
+
+	public AWNBackgroundCollector(ISettingsService settingsService, IApiClient client, IEnumerable<IMetricsHandler> metricsHandlers,
+		Func<TimeSpan, CancellationToken, Task> delay)
 	{
 		_settingsService = settingsService;
 		_client = client;
 		_metricsHandlers = metricsHandlers;
+		_delay = delay;
 	}
 
 	protected override Task ExecuteAsync(CancellationToken stoppingToken)
@@ -46,7 +54,7 @@ public class AWNBackgroundCollector : BackgroundService
 				{
 					using (Tracing.Trace($"{nameof(AWNBackgroundCollector)}.{nameof(RunAsync)}"))
 					{
-						var deviceData = await _client.GetLatestFromDevicesAsync(apiKey, applicationKey);
+						var deviceData = await _client.GetLatestFromDevicesAsync(apiKey, applicationKey, cancellationToken);
 
 						var tasks = new List<Task>(_metricsHandlers.Count());
 						foreach (var device in deviceData)
@@ -61,17 +69,32 @@ public class AWNBackgroundCollector : BackgroundService
 
 						await Task.WhenAll(tasks);
 					}
-				} catch (Exception)
+				} catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+				{
+					break;
+				}
+				catch (Exception)
 				{
 					_logger.Error("AWN Background Collector error.");
 				}
-				finally
+
+				if (cancellationToken.IsCancellationRequested)
+					break;
+				try
 				{
-					Thread.Sleep(frequency * 1000);
+					await _delay(TimeSpan.FromSeconds(frequency), cancellationToken);
+				}
+				catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+				{
+					break;
 				}
 			}
 
-		} catch (Exception)
+		} catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			_logger.Information("AWN collector stopped.");
+		}
+		catch (Exception)
 		{
 			_logger.Fatal("AWN Api error");
 		}
