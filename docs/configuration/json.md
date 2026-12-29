@@ -41,7 +41,7 @@ The GET receiver and in-memory weather store always run. They do not require clo
 |---|---|
 | `Observability:Metrics:Enabled` | Enables Prometheus weather output and the `/metrics` scrape endpoint. This remains the only Prometheus switch. |
 | `AmbientWeather:EnrichFromAmbientWeatherNetwork` | Requests cloud polling. Both keys and a positive polling interval are required. Incomplete settings leave polling inactive with a startup warning. |
-| `Integrations:RestApi:Enabled` | Reserved for Phase 5. No REST service is available. |
+| `Integrations:RestApi:Enabled` | Enables the [read-only REST API v1]({{ site.baseurl }}{% link REST_API.md %}) on the existing listener. No authentication is provided. Use a trusted network. |
 | `Integrations:Alpaca:ObservingConditions:Enabled` | Reserved for Phase 6. No device or discovery service is available. |
 | `Integrations:Alpaca:SafetyMonitor:Enabled` | Reserved for Phase 7. No safety evaluation or device is available. |
 | `Integrations:InfluxDB:Enabled` | Reserved for Phase 8. No database connection or writer is available. |
@@ -59,6 +59,8 @@ To accept the path pictured in the [WS-5000 manual, Customized screens](https://
 | Command line | `--Api:IngestionPath=/data/report/` |
 
 Enter only the absolute path starting with a single slash. Use letters A–Z or a–z, digits, hyphen, underscore, dot or tilde in each segment. A trailing slash is optional. Empty segments, dot segments, URL escapes, templates, queries and fragments are rejected. Keep `/metrics` and the `/swagger` subtree free. Leave the query separator out of ALS configuration.
+
+When REST is enabled, choose an upload path separate from its five routes. If paths collide, ALS warns and leaves REST inactive to preserve uploads.
 
 The receiver keeps `/api/ambientweather/metrics` available alongside the selected path. Both accept normal queries and a leading empty segment such as `?&tempf=67`. The recorded WS-5000 used a manually configured path. Confirm the factory path and query delimiter on your firmware before relying on its defaults.
 

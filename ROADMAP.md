@@ -82,15 +82,17 @@ Preserve the original ALS defaults. Prometheus remains disabled unless explicitl
 
 ## Phase 5: REST API
 
-- [ ] Implement an optional, versioned REST API.
-- [ ] Expose all available weather measurements.
-- [ ] Expose observation timestamps and data freshness.
-- [ ] Expose station and sensor health.
-- [ ] Expose lightning detector information.
-- [ ] Expose safety status when available.
-- [ ] Prevent exposure of credentials and secrets.
-- [ ] Document API endpoints and response schemas.
-- [ ] Add automated API tests.
+- [x] Implement an optional, versioned REST API.
+- [x] Expose all available weather measurements.
+- [x] Expose observation timestamps and data freshness.
+- [x] Expose station and sensor health.
+- [x] Expose lightning detector information.
+- [x] Report safety evaluation as unavailable pending Phase 7.
+- [x] Prevent exposure of credentials and secrets.
+- [x] Document API endpoints and response schemas.
+- [x] Add automated API tests.
+
+See the [REST API v1 reference](docs/REST_API.md) and [Phase 5 implementation and verification](docs/PHASE5_COMPLETION.md). Accepted by the maintainer.
 
 ## Phase 6: ASCOM Alpaca ObservingConditions
 

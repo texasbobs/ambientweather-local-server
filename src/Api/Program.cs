@@ -1,4 +1,5 @@
 ﻿using Api;
+using Api.Rest;
 using Common;
 using Common.Observe;
 using Core.AmbientWeatherNetwork;
@@ -57,8 +58,9 @@ static async Task RunServerAsync(string[] args)
 		.Filter.ByIncludingOnly(Logging.IsSafeEvent);
 	});
 
-	if (config.AmbientWeatherSettings.EnrichFromAmbientWeatherNetwork
-		&& config.AmbientWeatherSettings.IsValid())
+	var cloudRegistered = config.AmbientWeatherSettings.EnrichFromAmbientWeatherNetwork
+		&& config.AmbientWeatherSettings.IsValid();
+	if (cloudRegistered)
 	{
 		builder.Services.AddSingleton<IApiClient, Core.AmbientWeatherNetwork.ApiClient>();
 		builder.Services.AddHostedService(provider => new AWNBackgroundCollector(
@@ -184,6 +186,7 @@ static async Task RunServerAsync(string[] args)
 		Log.Verbose("HTTP request completed with status {StatusCode}", context.Response.StatusCode);
 	});
 
+	var metricsReady = false;
 	if (config.Observability.Metrics.Enabled)
 	{
 		try
@@ -192,6 +195,7 @@ static async Task RunServerAsync(string[] args)
 			Common.Observe.Metrics.EnableCollector(config.Observability.Metrics);
 			app.MapMetrics();
 			app.UseHttpMetrics();
+			metricsReady = true;
 			Log.Information("Metrics Enabled");
 		}
 		catch (Exception)
@@ -202,6 +206,14 @@ static async Task RunServerAsync(string[] args)
 
 	app.UseAuthorization();
 	app.MapControllers();
+
+	if (config.Integrations.RestApi.Enabled)
+	{
+		if (WeatherApi.ConflictsWithUpload(config.Api.IngestionPath))
+			Console.Error.WriteLine("ALS warning. REST API inactive. Choose an Api:IngestionPath outside the REST routes.");
+		else
+			app.MapWeatherApi(WeatherApi.Status(config, cloudRegistered, metricsReady));
+	}
 
 	await app.RunAsync();
 }
