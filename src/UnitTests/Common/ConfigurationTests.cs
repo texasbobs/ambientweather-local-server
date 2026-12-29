@@ -1,9 +1,30 @@
 ﻿using Common;
+using Core.Settings;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using NUnit.Framework;
 
 namespace UnitTests.Common;
 public class ConfigurationTests
 {
+	[Test]
+	public async Task FileSettingsReturnTheCachedConfigurationUntilEvicted()
+	{
+		using var cache = new MemoryCache(new MemoryCacheOptions());
+		var config = new ConfigurationBuilder().AddInMemoryCollection().Build();
+		config["AmbientWeather:PollingFrequencySeconds"] = "45";
+		var service = new FileBasedSettingsService(config, cache);
+
+		var first = await service.GetSettingsAsync();
+		Assert.That(first.AmbientWeatherSettings.PollingFrequencySeconds, Is.EqualTo(45));
+		config["AmbientWeather:PollingFrequencySeconds"] = "90";
+		Assert.That(await service.GetSettingsAsync(), Is.SameAs(first));
+
+		cache.Clear();
+		var refreshed = await service.GetSettingsAsync();
+		Assert.That(refreshed.AmbientWeatherSettings.PollingFrequencySeconds, Is.EqualTo(90));
+	}
+
 	[Test]
 	public void DefaultConfigInit_App_ShouldHaveDefaulValues()
 	{

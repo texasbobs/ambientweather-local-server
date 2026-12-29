@@ -112,6 +112,64 @@ public class IngestionEndpointTests
 		Assert.That(metrics, Does.Not.Contain(badDateMac));
 	}
 
+	[TestCase("tempf=81&request.tempf=82")]
+	[TestCase("request.tempf=82&tempf=81")]
+	[TestCase("TeMpF=81&ReQuEsT.TEMPF=81")]
+	[TestCase("tempf=81&request.tempf=82&REQUEST.TEMPF=83")]
+	[TestCase("mac=SYNTH-FIRST")]
+	[TestCase("PassKey=SYNTH-BARE-CREDENTIAL&request.PASSKEY=SYNTH-PREFIXED-CREDENTIAL")]
+	[TestCase("request.stationtype=SYNTH-FIRST&STATIONTYPE=SYNTH-SECOND")]
+	[TestCase("dateutc=2026-12-28%2012:00:00&REQUEST.DateUtc=2026-12-28%2012:01:00")]
+	public async Task MixedDuplicatesRejectWholePacketWithoutEchoingInputAndAllowRecovery(string duplicate)
+	{
+		var mac = $"SYNTH-{Guid.NewGuid():N}";
+		var rainSeries = $"ambientweather_api_rain_in{{type=\"hourly\",macAddress=\"{mac}\"";
+		using var seed = await Get($"?mac={mac}&tempf=64&humidity=40");
+		Assert.That(seed.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+		var before = await WeatherSamples();
+		Assert.That(before.Any(line => line.StartsWith(rainSeries, StringComparison.Ordinal)), Is.False);
+
+		using var rejected = await Get($"?{duplicate}&request.mac={mac}&request.humidity=55&request.hourlyrainin=0.25&unknown=SYNTH-SENTINEL");
+		Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+		var body = await rejected.Content.ReadAsStringAsync();
+		using var problem = JsonDocument.Parse(body);
+		var errors = problem.RootElement.GetProperty("errors");
+		Assert.That(errors.EnumerateObject().Count(), Is.EqualTo(1));
+		Assert.That(errors.GetProperty("query").Deserialize<string[]>(), Is.EqualTo(new[] { "Duplicate recognized parameter." }));
+		Assert.That(body, Does.Not.Contain("SYNTH-").And.Not.Contain("request.").IgnoreCase);
+		var after = await WeatherSamples();
+		Assert.That(after.Any(line => line.StartsWith(rainSeries, StringComparison.Ordinal)), Is.False);
+		Assert.That(after, Is.EquivalentTo(before));
+
+		using var recovery = await Get($"?request.mac={mac}&request.tempf=73&request.hourlyrainin=0.25");
+		Assert.That(recovery.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+		Assert.That(await recovery.Content.ReadAsByteArrayAsync(), Is.Empty);
+		var recovered = await Scrape();
+		Assert.That(recovered, Does.Contain($"ambientweather_api_temperature_f{{type=\"outdoor\",macAddress=\"{mac}\",stationType=\"none\",source=\"local\"}} 73"));
+		Assert.That(recovered, Does.Contain(rainSeries + ",stationType=\"none\",source=\"local\"} 0.25"));
+	}
+
+	private async Task<string[]> WeatherSamples() => (await Scrape()).Split('\n')
+		.Where(line => line.StartsWith("ambientweather_api_", StringComparison.Ordinal)).ToArray();
+
+	[Test]
+	public async Task DistinctPropertiesAndUnknownPrefixesRemainAccepted()
+	{
+		const string unknown = "other.tempf=12&request.request.tempf=13&future=1&request.future=2&request.future=3";
+		using var mixed = await Get($"?request.tempf=71&humidity=45&{unknown}");
+		Assert.That(mixed.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+		Assert.That(await mixed.Content.ReadAsByteArrayAsync(), Is.Empty);
+		Assert.That(await Scrape(), Does.Contain("ambientweather_api_temperature_f{type=\"outdoor\",macAddress=\"none\",stationType=\"none\",source=\"local\"} 71"));
+
+		var mac = $"SYNTH-{Guid.NewGuid():N}";
+		using var response = await Get($"?request.mac={mac}&request.tempf=71&request.humidity=45&{unknown}");
+		Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+		Assert.That(await response.Content.ReadAsByteArrayAsync(), Is.Empty);
+		var metrics = await Scrape();
+		Assert.That(metrics, Does.Contain($"ambientweather_api_temperature_f{{type=\"outdoor\",macAddress=\"{mac}\",stationType=\"none\",source=\"local\"}} 71"));
+		Assert.That(metrics, Does.Contain($"ambientweather_api_humidity_percent{{type=\"outdoor\",macAddress=\"{mac}\",stationType=\"none\",source=\"local\"}} 45"));
+	}
+
 	[Test]
 	public async Task UnknownAndRepeatedUnknownParametersRemainIgnored()
 	{

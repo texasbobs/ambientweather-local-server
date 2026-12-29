@@ -22,13 +22,14 @@ public class FileBasedSettingsService : ISettingsService
 		_cache = cache;
 	}
 
-	public Task<AppConfiguration> GetSettingsAsync()
+	public async Task<AppConfiguration> GetSettingsAsync()
 	{
 		using var tracing = Tracing.Trace($"{nameof(FileBasedSettingsService)}.{nameof(GetSettingsAsync)}");
 
+		Task<AppConfiguration?> cachedSettings;
 		lock (_lock)
 		{
-			return _cache.GetOrCreateAsync(SettingsKey, (cacheEntry) =>
+			cachedSettings = _cache.GetOrCreateAsync(SettingsKey, (cacheEntry) =>
 			{
 				cacheEntry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(15);
 				var settings = new AppConfiguration();
@@ -37,5 +38,8 @@ public class FileBasedSettingsService : ISettingsService
 				return Task.FromResult(settings);
 			});
 		}
+
+		return await cachedSettings.ConfigureAwait(false)
+			?? throw new InvalidOperationException("Cached application settings are missing.");
 	}
 }

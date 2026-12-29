@@ -4,6 +4,12 @@ Status: **implemented and verified; review pending**
 Baseline: `d430a4a1312602f210010aca701a1e5512f520b0` (`develop`)
 Verified test baseline: .NET 10 NUnit, **74 passed, 0 failed, 0 skipped**
 
+## Phase 2.8 duplicate rule
+
+Check the full query key against the existing allowlist first. For a recognized key, remove one leading `request.` if present and count every supplied value by property name. Use `OrdinalIgnoreCase` for prefix and property comparisons. A second occurrence rejects the entire packet with a sanitized HTTP 400 before handlers run, even for identical values, station metadata or timestamps. Valid siblings produce no writes.
+
+Distinct properties do not collide. Unknown keys, including unsupported or nested prefixes such as `other.tempf` and `request.request.tempf`, remain ignored by duplicate detection. The historical results below predate this correction. See the [Phase 2.8 verification](PHASE2_8_INGESTION_AUDIT.md).
+
 ## Approved request and measurement behavior
 
 - Keep the existing typed MVC model binding. Do not replace it with a permissive raw parser.

@@ -12,6 +12,7 @@ namespace Api.Controllers;
 public class AmbientWeatherMetricsController : ControllerBase
 {
 	private readonly IEnumerable<IMetricsHandler> _metricsHandlers;
+	private const string RequestPrefix = "request.";
 	private static readonly HashSet<string> RecognizedQueryNames = CreateRecognizedQueryNames();
 	public AmbientWeatherMetricsController(IEnumerable<IMetricsHandler> metricsHandlers)
 	{
@@ -48,8 +49,11 @@ public class AmbientWeatherMetricsController : ControllerBase
 		{
 			if (!RecognizedQueryNames.Contains(pair.Key))
 				continue;
-			counts[pair.Key] = counts.GetValueOrDefault(pair.Key) + pair.Value.Count;
-			if (counts[pair.Key] > 1)
+			var propertyName = pair.Key.StartsWith(RequestPrefix, StringComparison.OrdinalIgnoreCase)
+				? pair.Key[RequestPrefix.Length..]
+				: pair.Key;
+			counts[propertyName] = counts.GetValueOrDefault(propertyName) + pair.Value.Count;
+			if (counts[propertyName] > 1)
 				return true;
 		}
 		return false;
@@ -60,7 +64,7 @@ public class AmbientWeatherMetricsController : ControllerBase
 		foreach (var pair in query)
 		{
 			if (!pair.Key.Equals(nameof(AmbientWeatherMetricsPostRequest.DateUtc), StringComparison.OrdinalIgnoreCase)
-				&& !pair.Key.Equals($"request.{nameof(AmbientWeatherMetricsPostRequest.DateUtc)}", StringComparison.OrdinalIgnoreCase))
+				&& !pair.Key.Equals(RequestPrefix + nameof(AmbientWeatherMetricsPostRequest.DateUtc), StringComparison.OrdinalIgnoreCase))
 				continue;
 			return pair.Value.Count > 0 ? pair.Value[0] : null;
 		}
@@ -74,7 +78,7 @@ public class AmbientWeatherMetricsController : ControllerBase
 			.Where(property => property.SetMethod is not null))
 		{
 			names.Add(property.Name);
-			names.Add($"request.{property.Name}");
+			names.Add(RequestPrefix + property.Name);
 		}
 		return names;
 	}

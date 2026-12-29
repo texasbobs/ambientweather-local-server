@@ -157,6 +157,11 @@ public class IngestionAtomicityTests
 
 	[TestCase("tempf", "TEMPf")]
 	[TestCase("request.TempF", "request.tempf")]
+	[TestCase("tempf", "request.tempf")]
+	[TestCase("ReQuEsT.TeMpF", "TEMPF")]
+	[TestCase("mac", "REQUEST.Mac")]
+	[TestCase("request.stationtype", "StationType")]
+	[TestCase("dateutc", "request.DateUtc")]
 	public void DuplicateRecognizedParametersAreFoundCaseInsensitively(string first, string second)
 	{
 		var values = new List<KeyValuePair<string, StringValues>>
@@ -164,6 +169,23 @@ public class IngestionAtomicityTests
 			new(first, new StringValues("1")), new(second, new StringValues("2"))
 		};
 		Assert.That(AmbientWeatherMetricsController.HasDuplicateRecognizedQueryParameter(values), Is.True);
+	}
+
+	[TestCase("tempf")]
+	[TestCase("REQUEST.tempf")]
+	public void MultipleValuesOnOneRecognizedKeyAreDuplicatesEvenWhenEqual(string key)
+	{
+		var values = new[] { new KeyValuePair<string, StringValues>(key, new StringValues(new[] { "81", "81" })) };
+		Assert.That(AmbientWeatherMetricsController.HasDuplicateRecognizedQueryParameter(values), Is.True);
+	}
+
+	[Test]
+	public void DistinctPropertiesAndUnsupportedNamesDoNotCollide()
+	{
+		var keys = new[] { "tempf", "request.humidity", "other.tempf", "request.request.tempf",
+			"request.request.humidity", "future", "request.future" };
+		var values = keys.Select(key => new KeyValuePair<string, StringValues>(key, "1"));
+		Assert.That(AmbientWeatherMetricsController.HasDuplicateRecognizedQueryParameter(values), Is.False);
 	}
 
 	[Test]
@@ -188,8 +210,9 @@ public class IngestionAtomicityTests
 		}), Is.Null);
 	}
 
-	[Test]
-	public async Task ControllerReturnsEmptySuccessForUnknownParametersAndRejectsDuplicateBeforeHandler()
+	[TestCase("?tempf=1&TEMPF=2")]
+	[TestCase("?tempf=81&request.tempf=82&request.humidity=55")]
+	public async Task ControllerReturnsEmptySuccessForUnknownParametersAndRejectsDuplicateBeforeHandler(string query)
 	{
 		var handler = new CountingHandler();
 		var controller = new AmbientWeatherMetricsController(new[] { handler });
@@ -202,7 +225,7 @@ public class IngestionAtomicityTests
 		Assert.That(success, Is.TypeOf<EmptyResult>());
 		Assert.That(handler.Calls, Is.EqualTo(1));
 
-		controller.HttpContext.Request.QueryString = new QueryString("?tempf=1&TEMPF=2");
+		controller.HttpContext.Request.QueryString = new QueryString(query);
 		var rejected = await controller.GetAsync(new AmbientWeatherMetricsPostRequest());
 		Assert.That(rejected, Is.TypeOf<BadRequestObjectResult>());
 		Assert.That(handler.Calls, Is.EqualTo(1));

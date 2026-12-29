@@ -143,6 +143,63 @@ public class ReliabilityTests
 		Assert.That(handler.Requests, Is.EqualTo(1));
 	}
 
+	[TestCase(false)]
+	[TestCase(true)]
+	public async Task ReleaseCheckCancelsStalledResponseBody(bool stopHost)
+	{
+		using var handler = new StalledBodyHandler();
+		using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(3) };
+		using var service = new ReleaseCheckService(client, (_, _) => Task.CompletedTask);
+		var timer = System.Diagnostics.Stopwatch.StartNew();
+		await service.StartAsync(CancellationToken.None);
+		try
+		{
+			await handler.Body.Reading.Task.WaitAsync(TimeSpan.FromSeconds(2));
+			if (stopHost)
+			{
+				using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+				await service.StopAsync(deadline.Token);
+				Assert.That(deadline.IsCancellationRequested, Is.False);
+			}
+			await service.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
+			if (!stopHost)
+				Assert.That(timer.Elapsed.TotalSeconds, Is.InRange(2.8, 4.5));
+			Assert.That(handler.Body.ReadToken.IsCancellationRequested, Is.True);
+			Assert.That(handler.Requests, Is.EqualTo(1));
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+			await service.StopAsync(cleanup.Token);
+		}
+	}
+
+	private sealed class StalledBodyHandler : HttpMessageHandler
+	{
+		public StalledBody Body { get; } = new();
+		public int Requests;
+
+		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		{
+			Interlocked.Increment(ref Requests);
+			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(Body) });
+		}
+	}
+
+	private sealed class StalledBody : MemoryStream
+	{
+		public TaskCompletionSource Reading { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		public CancellationToken ReadToken { get; private set; }
+
+		public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+		{
+			ReadToken = cancellationToken;
+			Reading.TrySetResult();
+			await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+			return 0;
+		}
+	}
+
 	private sealed class Settings : ISettingsService
 	{
 		public Task<AppConfiguration> GetSettingsAsync() => Task.FromResult(new AppConfiguration

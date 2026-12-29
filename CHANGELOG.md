@@ -14,6 +14,8 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Fixed
 
+- The release check now shares a three-second deadline across response headers and body reads. Host shutdown still cancels an in-progress check.
+- Local uploads that supply the same property both bare and with `request.` (for example, `tempf` and `request.tempf`) now return a sanitized HTTP 400 with no weather writes, even when the values match.
 - Duplicate recognized query parameters are rejected before metric writes. Invalid measurements are omitted, explicit valid zeroes are published, and unknown parameters remain ignored.
 - Prometheus packet writers now prepare a full accepted field write set before applying it and share one writer synchronization boundary. This serializes ALS writers without providing transactional scrape visibility or rollback.
 

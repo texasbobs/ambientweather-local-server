@@ -34,15 +34,18 @@ public sealed class ReleaseCheckService : BackgroundService
 		try
 		{
 			await _delay(InitialDelay, stoppingToken);
-			using var response = await _client.GetAsync(ReleaseUri, HttpCompletionOption.ResponseHeadersRead, stoppingToken);
+			// ResponseHeadersRead ends HttpClient's timeout before the body is read.
+			using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+			deadline.CancelAfter(RequestTimeout);
+			using var response = await _client.GetAsync(ReleaseUri, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
 			if (!response.IsSuccessStatusCode)
 			{
 				Log.Debug("Release check unavailable. HTTP status {StatusCode}", (int)response.StatusCode);
 				return;
 			}
 
-			await using var stream = await response.Content.ReadAsStreamAsync(stoppingToken);
-			using var json = await JsonDocument.ParseAsync(stream, cancellationToken: stoppingToken);
+			await using var stream = await response.Content.ReadAsStreamAsync(deadline.Token);
+			using var json = await JsonDocument.ParseAsync(stream, cancellationToken: deadline.Token);
 			if (!json.RootElement.TryGetProperty("tag_name", out var tag) || tag.ValueKind != JsonValueKind.String)
 				return;
 			Log.Debug("Release check completed.");

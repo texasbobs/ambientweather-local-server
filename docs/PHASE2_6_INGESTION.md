@@ -10,6 +10,12 @@ Local and Ambient Weather cloud measurements now pass through field-level semant
 
 The approved policy and evidence are in [PHASE2_6_INGESTION_POLICY.md](PHASE2_6_INGESTION_POLICY.md).
 
+## Phase 2.8 correction to duplicate detection
+
+The Phase 2.6 detector counted bare and prefixed keys separately. A request such as `tempf=81&request.tempf=82` returned HTTP 200 and changed the outdoor temperature gauge. The controller now counts both names against the same property before dispatching any handlers. Clients should send each recognized property once. MVC binding of distinct properties is unchanged.
+
+New tests cover mixed spellings, metadata, timestamps, sanitized errors, unchanged weather samples and recovery on the next valid request. [Phase 2.8 verification](PHASE2_8_INGESTION_AUDIT.md) passed. The results below describe Phase 2.6 only.
+
 ## Changed files
 
 - `CHANGELOG.md` — records field-level validation, duplicate handling, and serialized writer behavior.

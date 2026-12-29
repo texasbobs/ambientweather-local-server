@@ -25,7 +25,7 @@ See [Phase 0 completion and limitations](docs/PHASE0_COMPLETION.md) and [WS-5000
 - [x] Target .NET 10 in the PR build and test workflow. Hosted execution remains unverified.
 - [x] Update Docker SDK and runtime definitions for .NET 10. Image builds remain unverified.
 - [x] Remove unused dependencies and replace the deprecated Jaeger exporter.
-- [ ] Eliminate external dependencies during application startup.
+- [x] Remove the external release lookup from the startup path (Phase 2.4).
 - [x] Validate Windows x64 solution build and API publish. Application Control blocked runtime verification.
 - [x] Validate Linux x64 solution build, tests, API publish and runtime replay.
 - [x] Validate Linux ARM64 cross-publish and ELF architecture. Hardware execution is pending.
@@ -38,10 +38,10 @@ See [Phase 1 modernization](docs/PHASE1_MODERNIZATION.md) for dependency version
 - [x] Phase 2.2 — Soil moisture channel defect. [Regression results](docs/PHASE2_2_SOIL_MOISTURE.md)
 - [x] Phase 2.3 — Credential exposure protection. [Security checks and limitations](docs/PHASE2_3_SECURITY.md)
 - [x] Phase 2.4 — Offline startup and polling reliability. [Implementation and regression results](docs/PHASE2_4_RELIABILITY.md)
-- [x] Phase 2.5 — Measurement and timestamp classification helpers. Packet integration and atomic mixed-field handling remain in Phase 2.6. [Policy](docs/PHASE2_5_VALIDATION_POLICY.md), [results](docs/PHASE2_5_VALIDATION.md).
+- [x] Phase 2.5 — Measurement and timestamp classification helpers. Phase 2.6 integrated field validation and serialized metric application. [Policy](docs/PHASE2_5_VALIDATION_POLICY.md), [results](docs/PHASE2_5_VALIDATION.md).
 - [x] Phase 2.6 — Field-level measurement and timestamp validation, duplicate query rejection, prepared Prometheus packet updates, and serialized ALS metric writers. Prometheus scrapes are not transactionally synchronized, and unexpected apply failures are not rolled back. Cloud `dateutc` is consumed as UTC Unix milliseconds; the separate ISO `date` field is not an implicit fallback. [Policy and implementation results](docs/PHASE2_6_INGESTION.md).
 - [x] Phase 2.7 — Complete upstream issue and pull request investigation. [Inventory and remediation decisions](docs/UPSTREAM_ISSUE_REVIEW.md). Remediation is deferred. Cloud issues #29/#43 and MAC fallback issue #23 remain unresolved pending dedicated cloud integration testing in Phase 9 before the first public production release. Docker issue #41, its configuration-path and permission concerns, and completion and approval of the draft Docker regression infrastructure are deferred to Phase 9; see [Phase 2.7.2 review](docs/PHASE2_7_2_DOCKER_REVIEW.md).
-- [ ] Phase 2.8 — Final regression and security review.
+- [x] Phase 2.8 — Final regression and security review. [Phase 2 results and remaining limits](docs/PHASE2_COMPLETION.md).
 - [ ] Update public and internal documentation alongside implementation throughout every remaining phase. Clearly distinguish implemented, tested, experimental, planned and unsupported functionality. Do not advertise compatibility before it is verified.
 
 ## Phase 3: Weather Data Architecture
@@ -151,6 +151,7 @@ Preserve the original ALS defaults. Prometheus remains disabled unless explicitl
   - [ ] Keep internal development reports separate from end-user documentation.
 - [ ] Phase 9.2: Contribution Governance and Pull Request Validation
   - [x] Early deliverable: add a manually dispatched Docker regression workflow and reusable local scripts that build the current image and check read-only configuration, mount integrity, output writes, effective identity, both entrypoint modes, local ingestion, bundled configuration location and expected data directory. The workflow intentionally reports existing defects as failures and is not yet a required pull request check.
+  - [ ] Resolve the documentation-only REXML lockfile exposure with a supported patched version and verify the Pages build. Upstream #42 alone is insufficient.
   - [ ] Use Dependabot to propose automated dependency upgrade pull requests.
   - [ ] Use GitHub Actions to run reproducible regression testing on every pull request from a clean, isolated workspace.
   - [ ] Configure branch protection and required pull request status checks, where supported.
@@ -181,6 +182,8 @@ Preserve the original ALS defaults. Prometheus remains disabled unless explicitl
   - [ ] Refactor startup to expose a testable application builder.
   - [ ] Support dependency injection overrides for external HTTP transports in tests.
   - [ ] Integration test actual hosted services.
+  - [ ] R1 — Observe one delayed offline release failure with successful local ingestion before and after it.
+  - [ ] R3 — Verify one-at-a-time polling at a nondefault interval, populated recovery, handler completion and collector shutdown during an active request.
   - [ ] Verify local ingestion while external requests are pending.
   - [ ] Verify cloud polling failure and recovery over HTTP.
   - [ ] Verify graceful host shutdown during active network requests.
