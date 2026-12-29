@@ -1,6 +1,8 @@
 ﻿using Common;
 using Common.Observe;
 using Core.MetricsHandlers;
+using Core.Weather;
+using Core.AmbientWeatherNetwork.Dto;
 using Core.Settings;
 using Microsoft.Extensions.Hosting;
 using Serilog;
@@ -12,7 +14,7 @@ public class AWNBackgroundCollector : BackgroundService
 
 	private readonly ISettingsService _settingsService;
 	private readonly IApiClient _client;
-	private readonly IEnumerable<IMetricsHandler> _metricsHandlers;
+	private readonly WeatherPipeline _pipeline;
 	private readonly Func<TimeSpan, CancellationToken, Task> _delay;
 
 	public AWNBackgroundCollector(ISettingsService settingsService, IApiClient client, IEnumerable<IMetricsHandler> metricsHandlers)
@@ -22,11 +24,40 @@ public class AWNBackgroundCollector : BackgroundService
 
 	public AWNBackgroundCollector(ISettingsService settingsService, IApiClient client, IEnumerable<IMetricsHandler> metricsHandlers,
 		Func<TimeSpan, CancellationToken, Task> delay)
+		: this(settingsService, client, WeatherPipeline.Standalone(metricsHandlers), delay)
+	{
+	}
+
+	internal AWNBackgroundCollector(ISettingsService settingsService, IApiClient client,
+		WeatherPipeline pipeline, Func<TimeSpan, CancellationToken, Task> delay)
 	{
 		_settingsService = settingsService;
 		_client = client;
-		_metricsHandlers = metricsHandlers;
+		_pipeline = pipeline;
 		_delay = delay;
+	}
+
+	internal async Task ProcessDevicesAsync(IEnumerable<UserDevice> devices, CancellationToken cancellationToken)
+	{
+		foreach (var device in devices)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			if (device?.LastData is not { } data) continue;
+			try
+			{
+				if (string.IsNullOrWhiteSpace(data.Mac))
+					data = data with { Mac = device.MacAddress };
+				await _pipeline.ProcessAsync(data, null, cancellationToken);
+			}
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+			{
+				throw;
+			}
+			catch (Exception)
+			{
+				_logger.Error("Cloud device ingestion failed.");
+			}
+		}
 	}
 
 	protected override Task ExecuteAsync(CancellationToken stoppingToken)
@@ -56,19 +87,7 @@ public class AWNBackgroundCollector : BackgroundService
 					{
 						var deviceData = await _client.GetLatestFromDevicesAsync(apiKey, applicationKey, cancellationToken);
 
-						var tasks = new List<Task>(_metricsHandlers.Count());
-						foreach (var device in deviceData)
-						{
-							if (device is null || device.LastData is null) continue;
-							var data = device.LastData;
-							var receiptUtc = DateTimeOffset.UtcNow;
-							if (string.IsNullOrWhiteSpace(data.Mac))
-								data.Mac = device.MacAddress;
-							foreach (var handler in _metricsHandlers)
-								tasks.Add(handler.ProcessAsync(data, receiptUtc));
-						}
-
-						await Task.WhenAll(tasks);
+						await ProcessDevicesAsync(deviceData, cancellationToken);
 					}
 				} catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 				{

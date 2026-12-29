@@ -2,9 +2,8 @@
 using Common;
 using Common.Observe;
 using Core.AmbientWeatherNetwork;
-using Core.MetricsHandlers;
-using Core.MetricsHandlers.PrometheusMetrics;
 using Core.Settings;
+using Core.Weather;
 using Microsoft.Extensions.Caching.Memory;
 using Prometheus;
 using Serilog;
@@ -57,7 +56,9 @@ static async Task RunServerAsync(string[] args)
 	if (config.AmbientWeatherSettings.EnrichFromAmbientWeatherNetwork
 		&& config.AmbientWeatherSettings.IsValid())
 	{
-		builder.Services.AddHostedService<AWNBackgroundCollector>();
+		builder.Services.AddHostedService(provider => new AWNBackgroundCollector(
+			provider.GetRequiredService<ISettingsService>(), provider.GetRequiredService<IApiClient>(),
+			provider.GetRequiredService<WeatherPipeline>(), Task.Delay));
 	}
 
 
@@ -104,8 +105,9 @@ static async Task RunServerAsync(string[] args)
 	// RELEASE CHECKS
 	builder.Services.AddHostedService<ReleaseCheckService>();
 
-	// HANDLERS
-	builder.Services.AddTransient<IMetricsHandler, PrometheusHandler>();
+	// Authoritative state is independent of optional outputs.
+	builder.Services.AddWeather(builder.Configuration, config.AmbientWeatherSettings.PollingFrequencySeconds,
+		config.Observability.Metrics.Enabled);
 
 	// IO & CONFIG
 	builder.Services.AddSingleton<IIoWrapper, IoWrapper>();

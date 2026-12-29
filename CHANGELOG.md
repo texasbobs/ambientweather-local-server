@@ -6,6 +6,15 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+### Added
+
+- Added in-memory, versioned station snapshots and typed change sets for local and cloud weather. Readings retain independent validity, observation time, freshness and strike history. Restart clears stored weather.
+
+### Changed
+
+- Added optional station bindings, freshness overrides and bounded station and Prometheus identity admission. Defaults are 16 stations and 64 public metric tuples. Existing identities continue updating at capacity. See [Phase 3 configuration and compatibility](docs/PHASE3_COMPLETION.md#configuration-and-compatibility).
+- Disabled Prometheus now skips weather output entirely. Enabled gauges retain packet order and original units, so they can differ from ordered snapshots. Output failures leave published state intact.
+
 ### Security
 
 - Integrated reusable measurement and source-specific timestamp validation into local and cloud Prometheus ingestion. Semantically invalid fields are omitted while valid siblings are retained. Invalid cloud timestamps no longer receive a receipt-time substitute.

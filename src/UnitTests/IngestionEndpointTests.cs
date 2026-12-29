@@ -233,6 +233,11 @@ public class IngestionEndpointTests
 			Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), "A sanitized WS-5000 fixture was rejected.");
 			Assert.That(await response.Content.ReadAsByteArrayAsync(), Is.Empty);
 		}
+		var scrape = await Scrape();
+		const string labels = "macAddress=\"none\",stationType=\"MODEL-REDACTED\",source=\"local\"";
+		Assert.That(scrape, Does.Contain($"ambientweather_api_humidity_percent{{type=\"outdoor\",{labels}}} 40"));
+		Assert.That(scrape, Does.Contain($"ambientweather_api_temperature_f{{type=\"temp2\",{labels}}} 46"));
+		Assert.That(scrape, Does.Not.Contain("FIXTURE-ONLY"));
 	}
 
 	[Test]
@@ -286,6 +291,17 @@ public class IngestionEndpointTests
 		Assert.That(actual, Does.Contain("macAddress=\""));
 		Assert.That(actual, Does.Contain("stationType=\""));
 		Assert.That(actual, Does.Contain("source=\""));
+	}
+
+	[Test]
+	public async Task LocalDecimalUvFailsBindingAndUnknownAliasesRemainIgnored()
+	{
+		using var fractional = await Get("?uv=3.75");
+		Assert.That(fractional.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+		using var aliases = await Get("?24hourrainin=bad&totalrainin=bad&pm10_in_aqin=bad");
+		Assert.That(aliases.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+		using var recognized = await Get("?twentyfourhourrainin=bad&totalrain=bad&pm10_in=bad");
+		Assert.That(recognized.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 	}
 
 	private Task<HttpResponseMessage> Get(string query) => _client!.GetAsync($"{_baseUrl}/api/ambientweather/metrics{query}");

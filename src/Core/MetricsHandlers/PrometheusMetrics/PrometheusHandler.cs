@@ -5,6 +5,29 @@ namespace Core.MetricsHandlers.PrometheusMetrics;
 
 public class PrometheusHandler : IMetricsHandler
 {
+	private readonly HashSet<(string Mac, string Type, string Source)> _identities = [];
+	private readonly int _limit;
+
+	public PrometheusHandler() : this(64) { }
+
+	internal PrometheusHandler(int limit)
+	{
+		_limit = limit is >= 1 and <= 256 ? limit : throw new ArgumentOutOfRangeException(nameof(limit));
+	}
+
+	internal int IdentityCount { get { lock (_identities) return _identities.Count; } }
+
+	private bool Admit(string[] labels)
+	{
+		var identity = (labels[1], labels[2], labels[3]);
+		if (labels[1].Length > 64 || labels[2].Length > 64) return false;
+		lock (_identities)
+		{
+			if (_identities.Contains(identity)) return true;
+			return _identities.Count < _limit && _identities.Add(identity);
+		}
+	}
+
 	public Task ProcessAsync(IAmbientWeatherMetrics metrics)
 	{
 		return ProcessAsync(metrics, DateTimeOffset.UtcNow);
@@ -20,12 +43,16 @@ public class PrometheusHandler : IMetricsHandler
 		var writes = PrometheusPacketWriter.Prepare(metrics, receiptUtc, localDateUtcRaw, invalidMeasurements: count => invalidCount = count);
 		if (invalidCount > 0)
 			Serilog.Log.Warning("Ignored {InvalidMeasurementCount} invalid measurements from {MeasurementSource} packet.", invalidCount, metrics.Source);
-		PrometheusPacketWriter.Apply(writes);
+		if (writes.Count > 0 && Admit(writes[0].Labels))
+			PrometheusPacketWriter.Apply(writes);
+		else if (writes.Count > 0)
+			Serilog.Log.Warning("Weather metric identity limit exceeded.");
 		return Task.CompletedTask;
 	}
 
 	public void ProcessHumditiy(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.Humidity.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
@@ -126,6 +153,7 @@ public class PrometheusHandler : IMetricsHandler
 
 	public void ProcessLowBattery(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.BattIn.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
@@ -153,6 +181,7 @@ public class PrometheusHandler : IMetricsHandler
 
 	public void ProcessRain(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.EventRainIn.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
@@ -204,6 +233,7 @@ public class PrometheusHandler : IMetricsHandler
 
 	public void ProcessSolarRadiation(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.SolarRadiation.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
@@ -215,6 +245,7 @@ public class PrometheusHandler : IMetricsHandler
 
 	public void ProcessTemperature(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.TempF.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
@@ -402,6 +433,7 @@ public class PrometheusHandler : IMetricsHandler
 
 	public void ProcessUVIndex(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.UV.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
@@ -413,6 +445,7 @@ public class PrometheusHandler : IMetricsHandler
 
 	public void ProcessWindDirection(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.WindDir.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
@@ -448,6 +481,7 @@ public class PrometheusHandler : IMetricsHandler
 
 	public void ProcessWindSpeed(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.WindSpeedMph.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
@@ -491,6 +525,7 @@ public class PrometheusHandler : IMetricsHandler
 
 	public void ProcessFeelsLike(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.FeelsLike.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
@@ -590,6 +625,7 @@ public class PrometheusHandler : IMetricsHandler
 
 	public void ProcessDewPoint(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.DewPoint.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
@@ -689,6 +725,7 @@ public class PrometheusHandler : IMetricsHandler
 
 	public void ProcessPressure(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.BaromRelIn.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
@@ -707,6 +744,7 @@ public class PrometheusHandler : IMetricsHandler
 	}
 public void ProcessSoilMoist(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.SoilHum1.HasValue)
 		{
 			AmbientWeatherPrometheusMetrics
@@ -780,6 +818,7 @@ public void ProcessSoilMoist(IAmbientWeatherMetrics metrics)
 
 	public void ProcessDateUTC(IAmbientWeatherMetrics metrics)
 	{
+		if (!Admit(AmbientWeatherPrometheusMetrics.GetLabels("", metrics))) return;
 		if (metrics.DateUtc.HasValue)
 		{
 			// Write UTC timestamp as UNIX time in milliseconds, as that's how Grafana wants it.

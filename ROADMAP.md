@@ -46,22 +46,24 @@ See [Phase 1 modernization](docs/PHASE1_MODERNIZATION.md) for dependency version
 
 ## Phase 3: Weather Data Architecture
 
-- [x] Approve [Phase 3 architecture and decisions A–F](docs/PHASE3_ARCHITECTURE.md). Implementation remains pending.
-- [ ] Inventory all 155 measurement, event and status slots, including the 64 unmapped properties. Preserve UV wire contracts while supporting fractional normalized UV.
-- [ ] Establish a normalized weather data model and immutable authoritative weather snapshots.
-- [ ] Publish authoritative snapshots atomically and provide consistent snapshot reads to downstream integrations.
-- [ ] Expose an immutable committed change set for each successful publication, paired with its snapshot version. Leave queues and delivery infrastructure to future integrations.
-- [ ] Track validity and freshness per measurement using independent observation, event and receipt times. Use the approved display defaults of 180 seconds locally and three poll intervals plus 60 seconds for cloud. Exclude ClockSkew observations from trusted safety evidence.
-- [ ] Prevent out-of-order observations from overwriting newer authoritative measurements.
-- [ ] Test that failed snapshot preparation cannot partially modify authoritative weather state.
-- [ ] Implement sensor health and availability tracking.
-- [ ] Handle invalid and missing measurements.
-- [ ] Handle duplicate and out-of-order observations.
-- [ ] Maintain independent local and cloud data sources.
-- [ ] Support explicit single-sender local binding for MAC-less installations as administrative identity only. Preserve the provisional unbound behavior.
-- [ ] Verify WS-5000 compatibility and lightning reporting with captured fixtures and synthetic cases. Record documented distance units as source-specific metadata (local km, cloud miles). Physical transitions and live cloud access are not required for Phase 3.
-- [ ] Automate concurrency, resource bounds and short controlled workload checks. Enforce approved station limits (16 default, 64 maximum), two streams per station, 64-character identifiers and Prometheus identity tuple limits (64 default, 256 maximum).
-- [ ] Preserve existing Prometheus functionality and its disabled default. Keep explicit opt-in configurations working.
+- [x] Approve [Phase 3 architecture and decisions A–F](docs/PHASE3_ARCHITECTURE.md).
+- [x] Inventory all 155 measurement, event and status slots, including the 64 unmapped properties. Preserve UV wire contracts while supporting fractional normalized UV.
+- [x] Establish a normalized weather data model and immutable authoritative weather snapshots.
+- [x] Publish authoritative snapshots atomically and provide consistent snapshot reads to downstream integrations.
+- [x] Expose an immutable committed change set for each successful publication, paired with its snapshot version. Leave queues and delivery infrastructure to future integrations.
+- [x] Track validity and freshness per measurement using independent observation, event and receipt times. Use the approved display defaults of 180 seconds locally and three poll intervals plus 60 seconds for cloud. Exclude ClockSkew observations from trusted safety evidence.
+- [x] Prevent out-of-order observations from overwriting newer authoritative measurements.
+- [x] Test that failed snapshot preparation cannot partially modify authoritative weather state.
+- [x] Implement sensor health and availability tracking.
+- [x] Handle invalid and missing measurements.
+- [x] Handle duplicate and out-of-order observations.
+- [x] Maintain independent local and cloud data sources.
+- [x] Support explicit single-sender local binding for MAC-less installations as administrative identity only. Preserve the provisional unbound behavior.
+- [x] Verify WS-5000 compatibility and lightning reporting with captured fixtures and synthetic cases. Record documented distance units as source-specific metadata (local km, cloud miles). Physical transitions and live cloud access are not required for Phase 3.
+- [x] Automate concurrency, resource bounds and short controlled workload checks. Enforce approved station limits (16 default, 64 maximum), two streams per station, 64-character identifiers and Prometheus identity tuple limits (64 default, 256 maximum).
+- [x] Preserve existing Prometheus functionality and its disabled default. Keep explicit opt-in configurations working.
+
+See [Phase 3 completion, configuration and verification](docs/PHASE3_COMPLETION.md). Maintainer acceptance is pending.
 
 ## Phase 4: Integration Configuration
 

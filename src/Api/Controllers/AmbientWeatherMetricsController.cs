@@ -1,5 +1,6 @@
 ﻿using Common.Contracts;
 using Core.MetricsHandlers;
+using Core.Weather;
 using Microsoft.AspNetCore.Mvc;
 using System.Reflection;
 
@@ -11,12 +12,18 @@ namespace Api.Controllers;
 [Consumes("application/x-www-form-urlencoded")]
 public class AmbientWeatherMetricsController : ControllerBase
 {
-	private readonly IEnumerable<IMetricsHandler> _metricsHandlers;
+	private readonly WeatherPipeline _pipeline;
 	private const string RequestPrefix = "request.";
 	private static readonly HashSet<string> RecognizedQueryNames = CreateRecognizedQueryNames();
 	public AmbientWeatherMetricsController(IEnumerable<IMetricsHandler> metricsHandlers)
 	{
-		_metricsHandlers = metricsHandlers;
+		_pipeline = WeatherPipeline.Standalone(metricsHandlers);
+	}
+
+	[ActivatorUtilitiesConstructor]
+	public AmbientWeatherMetricsController(WeatherPipeline pipeline)
+	{
+		_pipeline = pipeline;
 	}
 
 	/// <summary>
@@ -32,13 +39,19 @@ public class AmbientWeatherMetricsController : ControllerBase
 				["query"] = new[] { "Duplicate recognized parameter." }
 			}));
 
-		var receiptUtc = DateTimeOffset.UtcNow;
-		var localDateUtcRaw = GetRawDateUtc(Request.Query);
-		var tasks = new List<Task>(_metricsHandlers.Count());
-		foreach (var handler in _metricsHandlers)
-			tasks.Add(handler.ProcessAsync(request, receiptUtc, localDateUtcRaw));
-
-		await Task.WhenAll(tasks);
+		try
+		{
+			await _pipeline.ProcessAsync(request, GetRawDateUtc(Request.Query), HttpContext.RequestAborted);
+		}
+		catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
+		{
+			throw;
+		}
+		catch (Exception)
+		{
+			Serilog.Log.Error("Weather ingestion failed.");
+			return StatusCode(StatusCodes.Status500InternalServerError);
+		}
 		return new EmptyResult();
 	}
 
