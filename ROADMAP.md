@@ -39,16 +39,18 @@ See [Phase 1 modernization](docs/PHASE1_MODERNIZATION.md) for dependency version
 - [x] Phase 2.3 — Credential exposure protection. [Security checks and limitations](docs/PHASE2_3_SECURITY.md)
 - [x] Phase 2.4 — Offline startup and polling reliability. [Implementation and regression results](docs/PHASE2_4_RELIABILITY.md)
 - [x] Phase 2.5 — Measurement and timestamp classification helpers. Packet integration and atomic mixed-field handling remain in Phase 2.6. [Policy](docs/PHASE2_5_VALIDATION_POLICY.md), [results](docs/PHASE2_5_VALIDATION.md).
-- [ ] Phase 2.6 — Atomic ingestion and partial update prevention. Enforce source-specific timestamp formats and protocol evidence before invoking the Phase 2.5 timestamp helper, which assumes UTC for timezone-less text.
+- [x] Phase 2.6 — Field-level measurement and timestamp validation, duplicate query rejection, prepared Prometheus packet updates, and serialized ALS metric writers. Prometheus scrapes are not transactionally synchronized, and unexpected apply failures are not rolled back. Cloud `dateutc` is consumed as UTC Unix milliseconds; the separate ISO `date` field is not an implicit fallback. [Policy and implementation results](docs/PHASE2_6_INGESTION.md).
 - [ ] Phase 2.7 — Review upstream issues and pull requests. Review all open and closed issues and pull requests in the original [upstream repository](https://github.com/philosowaffle/ambientweather-local-server), including relevant comments and proposed fixes. For each item, record its number, title, URL, upstream status, applicability to current ALS, whether completed ALS changes already resolve it, reproducibility, severity, compatibility implications, implementation effort, and recommended resolution or roadmap placement. Create [docs/UPSTREAM_ISSUE_REVIEW.md](docs/UPSTREAM_ISSUE_REVIEW.md) during this phase. Resolve approved defects with regression tests. Place feature requests in appropriate future phases. Do not automatically merge pull requests or close upstream issues.
 - [ ] Phase 2.8 — Final regression and security review.
 - [ ] Update public and internal documentation alongside implementation throughout every remaining phase. Clearly distinguish implemented, tested, experimental, planned and unsupported functionality. Do not advertise compatibility before it is verified.
 
 ## Phase 3: Weather Data Architecture
 
-- [ ] Establish a normalized weather data model.
-- [ ] Implement authoritative weather snapshots.
-- [ ] Implement per-sensor timestamps and freshness tracking.
+- [ ] Establish a normalized weather data model and immutable authoritative weather snapshots.
+- [ ] Publish authoritative snapshots atomically and provide consistent snapshot reads to downstream integrations.
+- [ ] Track validity and freshness per measurement, including independent source timestamps and receipt times.
+- [ ] Prevent out-of-order observations from overwriting newer authoritative measurements.
+- [ ] Test that failed snapshot preparation cannot partially modify authoritative weather state.
 - [ ] Implement sensor health and availability tracking.
 - [ ] Handle invalid and missing measurements.
 - [ ] Handle duplicate and out-of-order observations.

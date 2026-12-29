@@ -79,10 +79,15 @@ public static class AmbientWeatherPrometheusMetrics
 	public static TChild WithLabels<TChild>(this Collector<TChild> collector, string type, IAmbientWeatherMetrics metrics)
 		where TChild : Prometheus.ChildBase
 	{
+		return collector.WithLabels(GetLabels(type, metrics));
+	}
+
+	public static string[] GetLabels(string type, IAmbientWeatherMetrics metrics)
+	{
 		string PublicLabel(string? value) =>
 			string.IsNullOrWhiteSpace(value) || (!string.IsNullOrEmpty(metrics.PassKey)
 				&& value.Contains(metrics.PassKey, StringComparison.OrdinalIgnoreCase)) ? "none" : value;
 
-		return collector.WithLabels(type, PublicLabel(metrics.Mac), PublicLabel(metrics.StationType), Enum.GetName(metrics.Source)?.ToLower() ?? "Unknown");
+		return new[] { type, PublicLabel(metrics.Mac), PublicLabel(metrics.StationType), Enum.GetName(metrics.Source)?.ToLower() ?? "Unknown" };
 	}
 }

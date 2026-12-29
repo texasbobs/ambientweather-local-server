@@ -20,6 +20,8 @@
 	</ItemGroup>
 	<ItemGroup>
 	  <None Include="..\..\docs\fixtures\runtime\hardware\ws5000\observations.jsonl" Link="fixtures\ws5000.jsonl" CopyToOutputDirectory="PreserveNewest" />
+	  <None Include="..\..\docs\fixtures\runtime\synthetic\requests-responses.json" Link="fixtures\runtime-synthetic.json" CopyToOutputDirectory="PreserveNewest" />
+	  <None Include="..\..\docs\fixtures\runtime\synthetic\online-final.prom" Link="fixtures\online-final.prom" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 </Project>

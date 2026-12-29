@@ -61,10 +61,11 @@ public class AWNBackgroundCollector : BackgroundService
 						{
 							if (device is null || device.LastData is null) continue;
 							var data = device.LastData;
+							var receiptUtc = DateTimeOffset.UtcNow;
 							if (string.IsNullOrWhiteSpace(data.Mac))
 								data.Mac = device.MacAddress;
 							foreach (var handler in _metricsHandlers)
-								tasks.Add(handler.ProcessAsync(device.LastData));
+								tasks.Add(handler.ProcessAsync(data, receiptUtc));
 						}
 
 						await Task.WhenAll(tasks);

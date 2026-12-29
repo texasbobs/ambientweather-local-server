@@ -7,22 +7,20 @@ public class PrometheusHandler : IMetricsHandler
 {
 	public Task ProcessAsync(IAmbientWeatherMetrics metrics)
 	{
-		using var trace = Tracing.Trace($"{nameof(PrometheusHandler)}.{nameof(ProcessAsync)}");
-		
-		ProcessDewPoint(metrics);
-		ProcessFeelsLike(metrics);
-		ProcessHumditiy(metrics);
-		ProcessLowBattery(metrics);
-		ProcessRain(metrics);
-		ProcessSolarRadiation(metrics);
-		ProcessTemperature(metrics);
-		ProcessUVIndex(metrics);
-		ProcessWindDirection(metrics);
-		ProcessWindSpeed(metrics);
-		ProcessPressure(metrics);
-		ProcessDateUTC(metrics);
-  		ProcessSoilMoist(metrics);
+		return ProcessAsync(metrics, DateTimeOffset.UtcNow);
+	}
 
+	public Task ProcessAsync(IAmbientWeatherMetrics metrics, DateTimeOffset receiptUtc)
+		=> ProcessAsync(metrics, receiptUtc, null);
+
+	public Task ProcessAsync(IAmbientWeatherMetrics metrics, DateTimeOffset receiptUtc, string? localDateUtcRaw)
+	{
+		using var trace = Tracing.Trace($"{nameof(PrometheusHandler)}.{nameof(ProcessAsync)}");
+		var invalidCount = 0;
+		var writes = PrometheusPacketWriter.Prepare(metrics, receiptUtc, localDateUtcRaw, invalidMeasurements: count => invalidCount = count);
+		if (invalidCount > 0)
+			Serilog.Log.Warning("Ignored {InvalidMeasurementCount} invalid measurements from {MeasurementSource} packet.", invalidCount, metrics.Source);
+		PrometheusPacketWriter.Apply(writes);
 		return Task.CompletedTask;
 	}
 

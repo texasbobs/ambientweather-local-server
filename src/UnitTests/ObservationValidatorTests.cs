@@ -4,6 +4,7 @@ using System.Globalization;
 
 namespace UnitTests;
 
+[NonParallelizable]
 public class ObservationValidatorTests
 {
 	[TestCase("0", MeasurementKind.RelativeHumidityPercent, 0d)]
@@ -18,6 +19,8 @@ public class ObservationValidatorTests
 	[TestCase("10000", MeasurementKind.NonNegative, 10000d)]
 	[TestCase("1.5", MeasurementKind.UnboundedFinite, 1.5d)]
 	[TestCase("3", MeasurementKind.StrikeCount, 3d)]
+	[TestCase("0", MeasurementKind.BinaryIndicator, 0d)]
+	[TestCase("1", MeasurementKind.BinaryIndicator, 1d)]
 	public void ValidBoundariesFractionsAndExtremeWeatherArePreserved(string raw, MeasurementKind kind, double expected)
 	{
 		var result = ObservationValidator.Classify(raw, kind);
@@ -39,6 +42,7 @@ public class ObservationValidatorTests
 	[TestCase("360.01", MeasurementKind.WindDirectionDegrees)]
 	[TestCase("-1", MeasurementKind.StrikeCount)]
 	[TestCase("1.5", MeasurementKind.StrikeCount)]
+	[TestCase("2", MeasurementKind.BinaryIndicator)]
 	[TestCase("1e9999", MeasurementKind.UnboundedFinite)]
 	[TestCase("NaN", MeasurementKind.UnboundedFinite)]
 	[TestCase("Infinity", MeasurementKind.UnboundedFinite)]
@@ -92,6 +96,117 @@ public class ObservationValidatorTests
 		Assert.That(ObservationValidator.ClassifyTimestamp(receipt.AddMinutes(5).ToString("O"), receipt).State, Is.EqualTo(TimestampState.ClockSkew));
 		Assert.That(ObservationValidator.ClassifyTimestamp(receipt.AddMinutes(5).AddTicks(1).ToString("O"), receipt).State, Is.EqualTo(TimestampState.Invalid));
 		Assert.That(ObservationValidator.ClassifyTimestamp(receipt.ToString("O"), receipt).State, Is.EqualTo(TimestampState.Valid));
+	}
+
+	[Test]
+	public void LocalDocumentedTimestampUsesUtcAndExactReceiptTime()
+	{
+		var receipt = new DateTimeOffset(2026, 12, 28, 12, 0, 0, TimeSpan.Zero);
+		var source = new DateTime(2026, 12, 28, 12, 0, 0, DateTimeKind.Unspecified);
+		var prior = CultureInfo.CurrentCulture;
+		try
+		{
+			CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+			var result = ObservationValidator.ClassifyLocalTimestamp(source, receipt);
+			Assert.That(result.State, Is.EqualTo(TimestampState.Valid));
+			Assert.That(result.Value, Is.EqualTo(receipt));
+			Assert.That(result.Value!.Value.Offset, Is.EqualTo(TimeSpan.Zero));
+		}
+		finally { CultureInfo.CurrentCulture = prior; }
+	}
+
+	[Test]
+	public void LocalWireTimestampParserAcceptsOnlyDocumentedUtcFormatAcrossCulturesAndZones()
+	{
+		var receipt = new DateTimeOffset(2026, 12, 28, 12, 0, 0, TimeSpan.Zero);
+		var priorCulture = CultureInfo.CurrentCulture;
+		var priorZone = Environment.GetEnvironmentVariable("TZ");
+		try
+		{
+			CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+			foreach (var zone in new[] { "UTC", "America/Los_Angeles", "Pacific/Auckland" })
+			{
+				Environment.SetEnvironmentVariable("TZ", zone);
+				TimeZoneInfo.ClearCachedData();
+				var parsed = ObservationValidator.ParseLocalCustomServerTimestamp("2026-12-28 12:00:00", receipt);
+				Assert.That(parsed.State, Is.EqualTo(TimestampState.Valid));
+				Assert.That(parsed.Value, Is.EqualTo(receipt));
+			}
+			Assert.That(ObservationValidator.ParseLocalCustomServerTimestamp("2026-12-28T12:00:00Z", receipt).State, Is.EqualTo(TimestampState.Invalid));
+			Assert.That(ObservationValidator.ParseLocalCustomServerTimestamp("2026-12-28 12:00", receipt).State, Is.EqualTo(TimestampState.Invalid));
+			Assert.That(ObservationValidator.ParseLocalCustomServerTimestamp(" ", receipt).State, Is.EqualTo(TimestampState.Missing));
+		}
+		finally
+		{
+			CultureInfo.CurrentCulture = priorCulture;
+			Environment.SetEnvironmentVariable("TZ", priorZone);
+			TimeZoneInfo.ClearCachedData();
+		}
+	}
+
+	[Test]
+	public void LocalZoneLessTimestampResultDoesNotDependOnHostTimezone()
+	{
+		var receipt = new DateTimeOffset(2026, 12, 28, 12, 0, 0, TimeSpan.Zero);
+		var source = new DateTime(2026, 12, 28, 12, 0, 0, DateTimeKind.Unspecified);
+		var oldZone = Environment.GetEnvironmentVariable("TZ");
+		try
+		{
+			var values = new List<DateTimeOffset?>();
+			foreach (var zone in new[] { "UTC", "America/Los_Angeles", "Pacific/Auckland" })
+			{
+				Environment.SetEnvironmentVariable("TZ", zone);
+				TimeZoneInfo.ClearCachedData();
+				values.Add(ObservationValidator.ClassifyLocalTimestamp(source, receipt).Value);
+			}
+			Assert.That(values, Is.All.EqualTo(receipt));
+		}
+		finally
+		{
+			Environment.SetEnvironmentVariable("TZ", oldZone);
+			TimeZoneInfo.ClearCachedData();
+		}
+	}
+
+	[Test]
+	public void CloudUnixMillisecondsPreservesMillisecondsAndRejectsOverflow()
+	{
+		var receipt = new DateTimeOffset(2026, 12, 28, 12, 0, 0, TimeSpan.Zero);
+		var source = new DateTimeOffset(2026, 12, 28, 11, 59, 59, 875, TimeSpan.Zero);
+		var milliseconds = source.ToUnixTimeMilliseconds();
+		var parsed = ObservationValidator.ParseCloudUnixMilliseconds(milliseconds.ToString(CultureInfo.InvariantCulture));
+		Assert.That(parsed.State, Is.EqualTo(TimestampState.Valid));
+		Assert.That(parsed.Value, Is.EqualTo(source));
+		Assert.That(ObservationValidator.ClassifyUnixMilliseconds(milliseconds, receipt).Value, Is.EqualTo(source));
+		Assert.That(ObservationValidator.ParseCloudUnixMilliseconds(long.MaxValue.ToString(CultureInfo.InvariantCulture)).State, Is.EqualTo(TimestampState.Invalid));
+		Assert.That(ObservationValidator.ClassifyUnixMilliseconds(ulong.MaxValue, receipt).State, Is.EqualTo(TimestampState.Invalid));
+	}
+
+	[Test]
+	public void SourceSpecificFutureToleranceIsInclusiveAndRejectsFirstSecondBeyond()
+	{
+		var receipt = new DateTimeOffset(2026, 12, 28, 12, 0, 0, TimeSpan.Zero);
+		var cloudBase = receipt.ToUnixTimeMilliseconds();
+		Assert.That(ObservationValidator.ClassifyUnixMilliseconds(cloudBase + 300_000, receipt).State, Is.EqualTo(TimestampState.ClockSkew));
+		Assert.That(ObservationValidator.ClassifyUnixMilliseconds(cloudBase + 300_001, receipt).State, Is.EqualTo(TimestampState.Invalid));
+		Assert.That(ObservationValidator.ClassifyLocalTimestamp(receipt.AddMinutes(5).UtcDateTime, receipt).State, Is.EqualTo(TimestampState.ClockSkew));
+		Assert.That(ObservationValidator.ClassifyLocalTimestamp(receipt.AddMinutes(5).AddSeconds(1).UtcDateTime, receipt).State, Is.EqualTo(TimestampState.Invalid));
+	}
+
+	[Test]
+	public void CloudIsoDateIsInvariantAndNormalizedToUtc()
+	{
+		var prior = CultureInfo.CurrentCulture;
+		try
+		{
+			CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+			var receipt = new DateTimeOffset(2026, 12, 28, 12, 0, 0, TimeSpan.Zero);
+			var result = ObservationValidator.ClassifyCloudIsoDate("2026-12-28T11:59:59.875Z", receipt);
+			Assert.That(result.State, Is.EqualTo(TimestampState.Valid));
+			Assert.That(result.Value, Is.EqualTo(new DateTimeOffset(2026, 12, 28, 11, 59, 59, 875, TimeSpan.Zero)));
+			Assert.That(ObservationValidator.ClassifyCloudIsoDate("not-a-date", receipt).State, Is.EqualTo(TimestampState.Invalid));
+		}
+		finally { CultureInfo.CurrentCulture = prior; }
 	}
 
 	[Test]
