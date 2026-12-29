@@ -40,7 +40,7 @@ See [Phase 1 modernization](docs/PHASE1_MODERNIZATION.md) for dependency version
 - [x] Phase 2.4 — Offline startup and polling reliability. [Implementation and regression results](docs/PHASE2_4_RELIABILITY.md)
 - [x] Phase 2.5 — Measurement and timestamp classification helpers. Packet integration and atomic mixed-field handling remain in Phase 2.6. [Policy](docs/PHASE2_5_VALIDATION_POLICY.md), [results](docs/PHASE2_5_VALIDATION.md).
 - [x] Phase 2.6 — Field-level measurement and timestamp validation, duplicate query rejection, prepared Prometheus packet updates, and serialized ALS metric writers. Prometheus scrapes are not transactionally synchronized, and unexpected apply failures are not rolled back. Cloud `dateutc` is consumed as UTC Unix milliseconds; the separate ISO `date` field is not an implicit fallback. [Policy and implementation results](docs/PHASE2_6_INGESTION.md).
-- [x] Phase 2.7 — Review upstream issues and pull requests. [Inventory and remediation decisions](docs/UPSTREAM_ISSUE_REVIEW.md). Cloud issues #29/#43 and MAC fallback issue #23 are deferred, not resolved, pending dedicated cloud integration testing in Phase 9 before the first public production release. The read-only Docker issue remains scheduled for Phase 2.8/production readiness.
+- [x] Phase 2.7 — Complete upstream issue and pull request investigation. [Inventory and remediation decisions](docs/UPSTREAM_ISSUE_REVIEW.md). Remediation is deferred. Cloud issues #29/#43 and MAC fallback issue #23 remain unresolved pending dedicated cloud integration testing in Phase 9 before the first public production release. Docker issue #41, its configuration-path and permission concerns, and completion and approval of the draft Docker regression infrastructure are deferred to Phase 9; see [Phase 2.7.2 review](docs/PHASE2_7_2_DOCKER_REVIEW.md).
 - [ ] Phase 2.8 — Final regression and security review.
 - [ ] Update public and internal documentation alongside implementation throughout every remaining phase. Clearly distinguish implemented, tested, experimental, planned and unsupported functionality. Do not advertise compatibility before it is verified.
 
@@ -150,6 +150,7 @@ Preserve the original ALS defaults. Prometheus remains disabled unless explicitl
   - [ ] Review existing documentation for obsolete instructions, broken links and inconsistencies before the first public release.
   - [ ] Keep internal development reports separate from end-user documentation.
 - [ ] Phase 9.2: Contribution Governance and Pull Request Validation
+  - [x] Early deliverable: add a manually dispatched Docker regression workflow and reusable local scripts that build the current image and check read-only configuration, mount integrity, output writes, effective identity, both entrypoint modes, local ingestion, bundled configuration location and expected data directory. The workflow intentionally reports existing defects as failures and is not yet a required pull request check.
   - [ ] Use Dependabot to propose automated dependency upgrade pull requests.
   - [ ] Use GitHub Actions to run reproducible regression testing on every pull request from a clean, isolated workspace.
   - [ ] Configure branch protection and required pull request status checks, where supported.
