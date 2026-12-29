@@ -63,19 +63,22 @@ See [Phase 1 modernization](docs/PHASE1_MODERNIZATION.md) for dependency version
 - [x] Automate concurrency, resource bounds and short controlled workload checks. Enforce approved station limits (16 default, 64 maximum), two streams per station, 64-character identifiers and Prometheus identity tuple limits (64 default, 256 maximum).
 - [x] Preserve existing Prometheus functionality and its disabled default. Keep explicit opt-in configurations working.
 
-See [Phase 3 completion, configuration and verification](docs/PHASE3_COMPLETION.md). Maintainer acceptance is pending.
+See [Phase 3 completion, configuration and verification](docs/PHASE3_COMPLETION.md). Accepted by the maintainer.
 
 ## Phase 4: Integration Configuration
 
 Preserve the original ALS defaults. Prometheus remains disabled unless explicitly enabled through Observability:Metrics:Enabled. The example configuration opts in. Local ingestion remains independent of the scrape endpoint.
 
-- [ ] Establish independently configurable integrations.
-- [ ] Verify the native customized server path and delimiter on the WS-5000 before adopting it as the default. Keep the existing ALS route working.
-- [ ] Support ingestion path overrides by command-line flag, configuration file and environment variable while preserving all other defaults.
-- [ ] Preserve backward compatibility with existing configuration.
-- [ ] Implement integration-specific configuration validation.
-- [ ] Isolate optional integration failures.
-- [ ] Document configuration options and defaults.
+- [x] Bind independent integration switches. Report unimplemented services as inactive until their respective phases.
+- [x] Verify the documented WS-5000 path and support it as a configurable route alongside the existing ALS route.
+- [ ] Confirm the factory path and query delimiter on the target WS-5000 firmware before changing the default. The manual shows `/data/report/`. Existing captures use the manually configured legacy path.
+- [x] Support ingestion path overrides by command-line flag, configuration file and environment variable while preserving all other defaults.
+- [x] Preserve backward compatibility with existing configuration.
+- [x] Implement integration-specific configuration validation.
+- [x] Isolate optional integration failures.
+- [x] Document configuration options and defaults.
+
+**The maintainer accepted the Phase 4 software implementation.** See [Phase 4 implementation and verification](docs/PHASE4_COMPLETION.md) and the [configuration examples](docs/configuration/json.md#local-ingestion-and-integrations).
 
 ## Phase 5: REST API
 

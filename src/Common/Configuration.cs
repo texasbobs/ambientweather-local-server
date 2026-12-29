@@ -10,6 +10,8 @@ public static class ConfigurationSetup
 		provider.GetSection("Api").Bind(config.Api);
 		provider.GetSection("AmbientWeather").Bind(config.AmbientWeatherSettings);
 		provider.GetSection(nameof(Observability)).Bind(config.Observability);
+		provider.GetSection(nameof(AppConfiguration.Integrations)).Bind(config.Integrations,
+			options => options.ErrorOnUnknownConfiguration = true);
 		provider.GetSection(nameof(Developer)).Bind(config.Developer);
 	}
 
@@ -56,6 +58,7 @@ public class AppConfiguration
 	public AmbientWeatherSettings AmbientWeatherSettings { get; set; }
 	public Observability Observability { get; set; }
 	public Developer Developer { get; set; }
+	public IntegrationSettings Integrations { get; set; } = new();
 
 	public static string DataDirectory = Path.Join(Environment.CurrentDirectory, "data");
 }
@@ -67,6 +70,8 @@ public class ApiSettings
 		HostUrl = "http://*:8080";
 	}
 
+	public const string LegacyIngestionPath = "/api/ambientweather/metrics";
+	public string IngestionPath { get; set; } = LegacyIngestionPath;
 	public string HostUrl { get; set; }
 }
 
@@ -102,9 +107,26 @@ public class Traces
 	public ushort? AgentPort { get; set; }
 }
 
-public class Metrics
+public class IntegrationSwitch
 {
 	public bool Enabled { get; set; }
+}
+
+public sealed class IntegrationSettings
+{
+	public IntegrationSwitch RestApi { get; } = new();
+	public AlpacaSettings Alpaca { get; } = new();
+	public IntegrationSwitch InfluxDB { get; } = new();
+}
+
+public sealed class AlpacaSettings
+{
+	public IntegrationSwitch ObservingConditions { get; } = new();
+	public IntegrationSwitch SafetyMonitor { get; } = new();
+}
+
+public class Metrics : IntegrationSwitch
+{
 	public bool EnableDotNetRuntimeDebugMetrics { get; set; }
 }
 

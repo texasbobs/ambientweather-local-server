@@ -1,4 +1,17 @@
 {
+  "Api": {
+    "IngestionPath": "/api/ambientweather/metrics"
+  },
+
+  "Integrations": {
+    "RestApi": { "Enabled": false },
+    "Alpaca": {
+      "ObservingConditions": { "Enabled": false },
+      "SafetyMonitor": { "Enabled": false }
+    },
+    "InfluxDB": { "Enabled": false }
+  },
+
   "AmbientWeather": {
     "EnrichFromAmbientWeatherNetwork": true,
     "UserApiKey": "<your api key>",

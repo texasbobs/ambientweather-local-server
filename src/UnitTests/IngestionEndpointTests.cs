@@ -1,7 +1,6 @@
 using NUnit.Framework;
-using System.Diagnostics;
+using UnitTests.UnitTestHelpers;
 using System.Net;
-using System.Net.Sockets;
 using System.Text.Json;
 
 namespace UnitTests;
@@ -9,59 +8,20 @@ namespace UnitTests;
 [NonParallelizable]
 public class IngestionEndpointTests
 {
-	private Process? _server;
-	private HttpClient? _client;
-	private string _baseUrl = string.Empty;
+	private EndpointHost _host = null!;
+	private HttpClient Client => _host.Client;
 
 	[OneTimeSetUp]
 	public async Task StartApplicationHost()
 	{
-		var port = ReservePort();
-		_baseUrl = $"http://127.0.0.1:{port}";
-		var apiPath = Path.Combine(AppContext.BaseDirectory, "Api.dll");
-		Assert.That(File.Exists(apiPath), Is.True, $"Expected application assembly at {apiPath}");
-		var start = new ProcessStartInfo
-		{
-			FileName = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
-			WorkingDirectory = AppContext.BaseDirectory,
-			UseShellExecute = false,
-			RedirectStandardOutput = true,
-			RedirectStandardError = true,
-			CreateNoWindow = true
-		};
-		start.ArgumentList.Add(apiPath);
-		start.ArgumentList.Add($"--Api:HostUrl={_baseUrl}");
-		start.ArgumentList.Add("--Observability:Metrics:Enabled=true");
-		_server = Process.Start(start) ?? throw new InvalidOperationException("Could not start ALS test host.");
-		_server.OutputDataReceived += (_, _) => { };
-		_server.ErrorDataReceived += (_, _) => { };
-		_server.BeginOutputReadLine();
-		_server.BeginErrorReadLine();
-		_client = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
-		for (var attempt = 0; attempt < 100; attempt++)
-		{
-			try
-			{
-				using var response = await _client.GetAsync($"{_baseUrl}/api/ambientweather/metrics");
-				if (response.StatusCode == HttpStatusCode.OK) return;
-			}
-			catch (HttpRequestException) { }
-			await Task.Delay(50);
-		}
-		throw new TimeoutException("ALS test host did not start.");
+		_host = new EndpointHost(arguments: ["--Observability:Metrics:Enabled=true"]);
+		await _host.WaitUntilReady();
 	}
 
 	[OneTimeTearDown]
 	public async Task StopApplicationHost()
 	{
-		_client?.Dispose();
-		if (_server is null) return;
-		if (!_server.HasExited)
-		{
-			_server.Kill(entireProcessTree: true);
-			await _server.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
-		}
-		_server.Dispose();
+		if (_host != null) await _host.DisposeAsync();
 	}
 
 	[Test]
@@ -229,7 +189,7 @@ public class IngestionEndpointTests
 		{
 			using var document = JsonDocument.Parse(line);
 			var target = document.RootElement.GetProperty("target").GetString()!;
-			using var response = await _client!.GetAsync($"{_baseUrl}{target}");
+			using var response = await Client.GetAsync(target);
 			Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), "A sanitized WS-5000 fixture was rejected.");
 			Assert.That(await response.Content.ReadAsByteArrayAsync(), Is.Empty);
 		}
@@ -251,7 +211,7 @@ public class IngestionEndpointTests
 		{
 			var name = item.GetProperty("case").GetString()!;
 			var method = new HttpMethod(item.GetProperty("method").GetString()!);
-			using var request = new HttpRequestMessage(method, $"{_baseUrl}{item.GetProperty("path").GetString()}");
+			using var request = new HttpRequestMessage(method, item.GetProperty("path").GetString());
 			if (item.TryGetProperty("requestBody", out var body) && body.ValueKind == JsonValueKind.String)
 				request.Content = new StringContent(body.GetString()!);
 			if (item.TryGetProperty("requestHeaders", out var headers))
@@ -266,7 +226,7 @@ public class IngestionEndpointTests
 					else request.Headers.TryAddWithoutValidation(header.Name, header.Value.GetString());
 				}
 			}
-			using var response = await _client!.SendAsync(request);
+			using var response = await Client.SendAsync(request);
 			var expected = item.GetProperty("status").GetInt32();
 			if (name == "duplicate") expected = 400;
 			if (name == "soil1") expected = 200;
@@ -304,13 +264,6 @@ public class IngestionEndpointTests
 		Assert.That(recognized.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 	}
 
-	private Task<HttpResponseMessage> Get(string query) => _client!.GetAsync($"{_baseUrl}/api/ambientweather/metrics{query}");
-	private Task<string> Scrape() => _client!.GetStringAsync($"{_baseUrl}/metrics");
-
-	private static int ReservePort()
-	{
-		using var listener = new TcpListener(IPAddress.Loopback, 0);
-		listener.Start();
-		return ((IPEndPoint)listener.LocalEndpoint).Port;
-	}
+	private Task<HttpResponseMessage> Get(string query) => Client.GetAsync($"/api/ambientweather/metrics{query}");
+	private Task<string> Scrape() => Client.GetStringAsync("/metrics");
 }

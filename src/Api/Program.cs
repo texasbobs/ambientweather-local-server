@@ -24,6 +24,11 @@ try
 {
 	await RunServerAsync(args);
 }
+catch (ConfigurationProblem problem)
+{
+	Console.Error.WriteLine($"ALS host failed. {problem.Message}");
+	Environment.ExitCode = 1;
+}
 catch (Exception)
 {
 	// Configuration binding and host startup exceptions may include raw settings.
@@ -40,8 +45,7 @@ static async Task RunServerAsync(string[] args)
 		.AddEnvironmentVariables(prefix: Constants.EnvironmentVariablePrefix)
 		.AddCommandLine(args);
 
-	var config = new AppConfiguration();
-	ConfigurationSetup.LoadConfigValues(builder.Configuration, config);
+	var config = StartupConfiguration.Load(builder.Configuration, Console.Error);
 
 	builder.WebHost.CaptureStartupErrors(false).UseUrls(config.Api.HostUrl);
 
@@ -56,16 +60,22 @@ static async Task RunServerAsync(string[] args)
 	if (config.AmbientWeatherSettings.EnrichFromAmbientWeatherNetwork
 		&& config.AmbientWeatherSettings.IsValid())
 	{
+		builder.Services.AddSingleton<IApiClient, Core.AmbientWeatherNetwork.ApiClient>();
 		builder.Services.AddHostedService(provider => new AWNBackgroundCollector(
 			provider.GetRequiredService<ISettingsService>(), provider.GetRequiredService<IApiClient>(),
 			provider.GetRequiredService<WeatherPipeline>(), Task.Delay));
 	}
-
+	else if (config.AmbientWeatherSettings.EnrichFromAmbientWeatherNetwork)
+	{
+		Console.Error.WriteLine("ALS warning. AmbientWeather polling is inactive. Supply ApplicationKey, UserApiKey and positive PollingFrequencySeconds.");
+	}
 
 	///////////////////////////////////////////////////////////
 	/// SERVICES
 	///////////////////////////////////////////////////////////
-	builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+	builder.Services.AddControllers(options =>
+		options.Conventions.Add(new IngestionRoute(config.Api.IngestionPath)))
+		.ConfigureApiBehaviorOptions(options =>
 	{
 		// Keep field-specific validation errors without echoing attempted values.
 		var validationResponse = options.InvalidModelStateResponseFactory;
@@ -96,9 +106,6 @@ static async Task RunServerAsync(string[] args)
 			c.IncludeXmlComments(docPath);
 	});
 
-	// AWN API
-	builder.Services.AddSingleton<IApiClient, Core.AmbientWeatherNetwork.ApiClient>();
-
 	// CACHE
 	builder.Services.AddSingleton<IMemoryCache, MemoryCache>();
 
@@ -106,8 +113,15 @@ static async Task RunServerAsync(string[] args)
 	builder.Services.AddHostedService<ReleaseCheckService>();
 
 	// Authoritative state is independent of optional outputs.
-	builder.Services.AddWeather(builder.Configuration, config.AmbientWeatherSettings.PollingFrequencySeconds,
-		config.Observability.Metrics.Enabled);
+	try
+	{
+		builder.Services.AddWeather(builder.Configuration, config.AmbientWeatherSettings.PollingFrequencySeconds,
+			config.Observability.Metrics.Enabled);
+	}
+	catch (Exception error) when (error is ArgumentException or InvalidOperationException)
+	{
+		throw new ConfigurationProblem("Check Weather station bindings, StationLimit (1-64), MetricIdentityLimit (1-256) and positive age limits.");
+	}
 
 	// IO & CONFIG
 	builder.Services.AddSingleton<IIoWrapper, IoWrapper>();
@@ -129,7 +143,6 @@ static async Task RunServerAsync(string[] args)
 	});
 
 	Logging.LogSystemInformation();
-	Common.Observe.Metrics.CreateAppInfo();
 
 	FlurlConfiguration.Configure(config.Observability);
 	Tracing.EnableApiTracing(builder.Services, config.Observability.Traces);
@@ -173,11 +186,18 @@ static async Task RunServerAsync(string[] args)
 
 	if (config.Observability.Metrics.Enabled)
 	{
-		Log.Information("Metrics Enabled");
-		Common.Observe.Metrics.EnableCollector(config.Observability.Metrics);
-
-		app.MapMetrics();
-		app.UseHttpMetrics();
+		try
+		{
+			Common.Observe.Metrics.CreateAppInfo();
+			Common.Observe.Metrics.EnableCollector(config.Observability.Metrics);
+			app.MapMetrics();
+			app.UseHttpMetrics();
+			Log.Information("Metrics Enabled");
+		}
+		catch (Exception)
+		{
+			Console.Error.WriteLine("ALS warning. Prometheus initialization failed. Check Observability:Metrics. Local ingestion remains enabled.");
+		}
 	}
 
 	app.UseAuthorization();

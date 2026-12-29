@@ -11,8 +11,56 @@ The config file is organized into the below sections.
 
 | Section      | Platforms | Description       |
 |:-------------|:----------|:------------------|
+| [Local ingestion and integrations](#local-ingestion-and-integrations) | All | Upload path, optional outputs and future device switches. |
 | [AmbientWeather Config](#ambientweather-config) | All | This section provides settings related to the AmbientWeather Network and scraping data from the cloud. |
 | [Observability Config](#observability-config) | All | This section provides settings related to Metrics, Logs, and Traces for monitoring purposes. |
+
+## Local ingestion and integrations
+
+This local-only example shows the defaults. Put it in `configuration.local.json` in the working directory. Omitted switches are off. Restart ALS after editing. The listen URL still defaults to `http://*:8080`. Choose a different free port with `Api:HostUrl` if another listener uses it.
+
+```json
+{
+  "Api": { "IngestionPath": "/api/ambientweather/metrics" },
+  "AmbientWeather": { "EnrichFromAmbientWeatherNetwork": false },
+  "Observability": { "Metrics": { "Enabled": false } },
+  "Integrations": {
+    "RestApi": { "Enabled": false },
+    "Alpaca": {
+      "ObservingConditions": { "Enabled": false },
+      "SafetyMonitor": { "Enabled": false }
+    },
+    "InfluxDB": { "Enabled": false }
+  }
+}
+```
+
+The GET receiver and in-memory weather store always run. They do not require cloud credentials or any enabled integration. The existing delayed release check is separate from these switches.
+
+| Setting | Effect of true |
+|---|---|
+| `Observability:Metrics:Enabled` | Enables Prometheus weather output and the `/metrics` scrape endpoint. This remains the only Prometheus switch. |
+| `AmbientWeather:EnrichFromAmbientWeatherNetwork` | Requests cloud polling. Both keys and a positive polling interval are required. Incomplete settings leave polling inactive with a startup warning. |
+| `Integrations:RestApi:Enabled` | Reserved for Phase 5. No REST service is available. |
+| `Integrations:Alpaca:ObservingConditions:Enabled` | Reserved for Phase 6. No device or discovery service is available. |
+| `Integrations:Alpaca:SafetyMonitor:Enabled` | Reserved for Phase 7. No safety evaluation or device is available. |
+| `Integrations:InfluxDB:Enabled` | Reserved for Phase 8. No database connection or writer is available. |
+
+Each reserved switch set to true produces a separate warning on standard error and stays inactive. The two Alpaca switches are independent. There is no parent enable switch. Use only the fields shown under `Integrations`. Unknown settings in that new section, malformed boolean values and invalid upload paths cause startup to fail. Check standard error for corrective guidance. Never put credentials in a route or command line.
+
+### Additional upload path
+
+To accept the path pictured in the [WS-5000 manual, Customized screens](https://ambientweather.com/mwdownloads/download/link/id/1081/#page=51), use one of the following equivalent settings. Command-line arguments take precedence over prefixed environment variables, which override the local file.
+
+| Provider | Example |
+|---|---|
+| JSON | `{ "Api": { "IngestionPath": "/data/report/" } }` |
+| Environment | `AmbientWeather_Api__IngestionPath=/data/report/` |
+| Command line | `--Api:IngestionPath=/data/report/` |
+
+Enter only the absolute path starting with a single slash. Use letters A–Z or a–z, digits, hyphen, underscore, dot or tilde in each segment. A trailing slash is optional. Empty segments, dot segments, URL escapes, templates, queries and fragments are rejected. Keep `/metrics` and the `/swagger` subtree free. Leave the query separator out of ALS configuration.
+
+The receiver keeps `/api/ambientweather/metrics` available alongside the selected path. Both accept normal queries and a leading empty segment such as `?&tempf=67`. The recorded WS-5000 used a manually configured path. Confirm the factory path and query delimiter on your firmware before relying on its defaults.
 
 ## AmbientWeather Config
 

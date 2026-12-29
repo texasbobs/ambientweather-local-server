@@ -7,7 +7,7 @@ using System.Reflection;
 namespace Api.Controllers;
 
 [ApiController]
-[Route("api/ambientweather/metrics")]
+[Route(Common.ApiSettings.LegacyIngestionPath)]
 [Produces("application/json")]
 [Consumes("application/x-www-form-urlencoded")]
 public class AmbientWeatherMetricsController : ControllerBase

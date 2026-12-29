@@ -8,12 +8,25 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Added
 
+- Added `Api:IngestionPath` for an additional literal station upload path via file, environment or command line. The existing `/api/ambientweather/metrics` endpoint remains available and is still the default. See the [configuration examples](docs/configuration/json.md#additional-upload-path).
+- Added independent, disabled configuration switches for future REST, Alpaca ObservingConditions, Alpaca SafetyMonitor and InfluxDB integrations. Requests to enable these unavailable services produce startup warnings. Prometheus and Ambient Weather cloud retain their existing switches.
+- Added sanitized startup diagnostics for invalid settings and incomplete cloud configuration.
 - Added in-memory, versioned station snapshots and typed change sets for local and cloud weather. Readings retain independent validity, observation time, freshness and strike history. Restart clears stored weather.
+- Original .NET 6 build, test, dependency and runtime baseline reports with separate synthetic HTTP fixtures.
+- Standalone Python packet capture tool, sanitized WS-5000 hardware samples and Phase 0 replay results. The original API rejected all 1,160 sample-window requests on lightning distance binding.
+- Repository-level development instructions in AGENTS.md.
+- Development roadmap in ROADMAP.md.
+- Project changelog.
 
 ### Changed
 
 - Added optional station bindings, freshness overrides and bounded station and Prometheus identity admission. Defaults are 16 stations and 64 public metric tuples. Existing identities continue updating at capacity. See [Phase 3 configuration and compatibility](docs/PHASE3_COMPLETION.md#configuration-and-compatibility).
 - Disabled Prometheus now skips weather output entirely. Enabled gauges retain packet order and original units, so they can differ from ordered snapshots. Output failures leave published state intact.
+- Retargeted all five projects, PR validation and Docker definitions to .NET 10 LTS. Updated NuGet dependencies and switched the existing tests to NUnit constraint assertions.
+- Replaced the deprecated Jaeger UDP exporter with OTLP over HTTP. Tracing stays disabled by default. Existing tracing users need an OTLP HTTP receiver, normally on port 4318. See [Phase 1 migration notes](docs/PHASE1_MODERNIZATION.md).
+- Preserved the original receiver validation response type and Prometheus family set across the framework and instrumentation upgrades.
+- Clarified planning requirements for configurable ingestion, legacy route compatibility, UTC timestamps, lightning event history and numeric distance. Prometheus remains disabled by default. No application behavior changed.
+- Established the project direction as a general-purpose weather server with independently configurable integrations.
 
 ### Security
 
@@ -27,27 +40,8 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 - Local uploads that supply the same property both bare and with `request.` (for example, `tempf` and `request.tempf`) now return a sanitized HTTP 400 with no weather writes, even when the values match.
 - Duplicate recognized query parameters are rejected before metric writes. Invalid measurements are omitted, explicit valid zeroes are published, and unknown parameters remain ignored.
 - Prometheus packet writers now prepare a full accepted field write set before applying it and share one writer synchronization boundary. This serializes ALS writers without providing transactional scrape visibility or rollback.
-
 - Soil moisture channel 4 now updates independently. A channel 1 reading without channel 4 no longer causes HTTP 500. See the [soil moisture regression results](docs/PHASE2_2_SOIL_MOISTURE.md).
 - Local ingestion and cloud deserialization now accept numeric lightning distances, including zero and fractions. Missing distances remain null. All 16 [WS-5000 regression fixtures](docs/PHASE2_1_LIGHTNING.md) now return HTTP 200.
-
-### Added
-
-- Original .NET 6 build, test, dependency and runtime baseline reports with separate synthetic HTTP fixtures.
-- Standalone Python packet capture tool, sanitized WS-5000 hardware samples and Phase 0 replay results. The original API rejected all 1,160 sample-window requests on lightning distance binding.
-
-- Repository-level development instructions in AGENTS.md.
-- Development roadmap in ROADMAP.md.
-- Project changelog.
-
-### Changed
-
-- Retargeted all five projects, PR validation and Docker definitions to .NET 10 LTS. Updated NuGet dependencies and switched the existing tests to NUnit constraint assertions.
-- Replaced the deprecated Jaeger UDP exporter with OTLP over HTTP. Tracing stays disabled by default. Existing tracing users need an OTLP HTTP receiver, normally on port 4318. See [Phase 1 migration notes](docs/PHASE1_MODERNIZATION.md).
-- Preserved the original receiver validation response type and Prometheus family set across the framework and instrumentation upgrades.
-- Clarified planning requirements for configurable ingestion, legacy route compatibility, UTC timestamps, lightning event history and numeric distance. Prometheus remains disabled by default. No application behavior changed.
-
-- Established the project direction as a general-purpose weather server with independently configurable integrations.
 
 ## [1.2.0]
 
