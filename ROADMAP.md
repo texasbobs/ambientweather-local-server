@@ -40,7 +40,7 @@ See [Phase 1 modernization](docs/PHASE1_MODERNIZATION.md) for dependency version
 - [x] Phase 2.4 — Offline startup and polling reliability. [Implementation and regression results](docs/PHASE2_4_RELIABILITY.md)
 - [x] Phase 2.5 — Measurement and timestamp classification helpers. Packet integration and atomic mixed-field handling remain in Phase 2.6. [Policy](docs/PHASE2_5_VALIDATION_POLICY.md), [results](docs/PHASE2_5_VALIDATION.md).
 - [x] Phase 2.6 — Field-level measurement and timestamp validation, duplicate query rejection, prepared Prometheus packet updates, and serialized ALS metric writers. Prometheus scrapes are not transactionally synchronized, and unexpected apply failures are not rolled back. Cloud `dateutc` is consumed as UTC Unix milliseconds; the separate ISO `date` field is not an implicit fallback. [Policy and implementation results](docs/PHASE2_6_INGESTION.md).
-- [ ] Phase 2.7 — Review upstream issues and pull requests. Review all open and closed issues and pull requests in the original [upstream repository](https://github.com/philosowaffle/ambientweather-local-server), including relevant comments and proposed fixes. For each item, record its number, title, URL, upstream status, applicability to current ALS, whether completed ALS changes already resolve it, reproducibility, severity, compatibility implications, implementation effort, and recommended resolution or roadmap placement. Create [docs/UPSTREAM_ISSUE_REVIEW.md](docs/UPSTREAM_ISSUE_REVIEW.md) during this phase. Resolve approved defects with regression tests. Place feature requests in appropriate future phases. Do not automatically merge pull requests or close upstream issues.
+- [x] Phase 2.7 — Review upstream issues and pull requests. [Inventory and remediation decisions](docs/UPSTREAM_ISSUE_REVIEW.md). Cloud issues #29/#43 and MAC fallback issue #23 are deferred, not resolved, pending dedicated cloud integration testing in Phase 9 before the first public production release. The read-only Docker issue remains scheduled for Phase 2.8/production readiness.
 - [ ] Phase 2.8 — Final regression and security review.
 - [ ] Update public and internal documentation alongside implementation throughout every remaining phase. Clearly distinguish implemented, tested, experimental, planned and unsupported functionality. Do not advertise compatibility before it is verified.
 
@@ -121,6 +121,8 @@ Preserve the original ALS defaults. Prometheus remains disabled unless explicitl
 
 ## Phase 9: Production Deployment
 
+- [ ] Before the first public production release, run dedicated Ambient Weather Network compatibility testing for upstream issues #29, #43, and #23. Verify cloud `info.location` string/object/null/missing forms, preserve unrelated deserialization failures, and exercise the device-MAC fallback against controlled cloud responses.
+
 - [ ] Validate Raspberry Pi 4 deployment.
 - [ ] Validate Raspberry Pi 5 deployment.
 - [ ] Implement systemd service installation.
@@ -148,6 +150,13 @@ Preserve the original ALS defaults. Prometheus remains disabled unless explicitl
   - [ ] Review existing documentation for obsolete instructions, broken links and inconsistencies before the first public release.
   - [ ] Keep internal development reports separate from end-user documentation.
 - [ ] Phase 9.2: Contribution Governance and Pull Request Validation
+  - [ ] Use Dependabot to propose automated dependency upgrade pull requests.
+  - [ ] Use GitHub Actions to run reproducible regression testing on every pull request from a clean, isolated workspace.
+  - [ ] Configure branch protection and required pull request status checks, where supported.
+  - [ ] Publish `docs/TESTING.md` with complete regression execution instructions.
+  - [ ] Publish `docs/DEPENDENCY_MAINTENANCE.md` with dependency review and upgrade procedures.
+  - [ ] Require security, licensing and backward compatibility assessments for dependency upgrades.
+  - [ ] Require maintainer approval before merging any automated dependency upgrade pull request.
   - [ ] Validate .NET LTS compilation and the complete NUnit regression suite.
   - [ ] Replay committed hardware packet fixtures and test HTTP endpoints.
   - [ ] Check Prometheus metric compatibility and REST API contracts.

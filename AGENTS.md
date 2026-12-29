@@ -147,6 +147,8 @@ Do not claim that ALS alone guarantees observatory safety. Network failures, hos
 
 Establish a reproducible baseline before modifying application behavior.
 
+Formal regression verification must use a clean, isolated workspace created from the exact intended repository state. Restore dependencies in that workspace before building. Verify the tested source and test files match the intended repository state, with no stale files or build artifacts. Run the full, unfiltered regression suite. Never use test exclusions to conceal failures or present a filtered run as a full-suite pass.
+
 All functional changes must include appropriate automated tests.
 
 Testing should cover:
