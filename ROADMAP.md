@@ -201,24 +201,25 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [ ] Preserve GPL-3.0 licensing and attribution to the original upstream project.
   - [ ] Review existing documentation for obsolete instructions, broken links and inconsistencies before the first public release.
   - [ ] Keep internal development reports separate from end-user documentation.
-- [ ] Phase 9.2: Contribution Governance and Pull Request Validation
+- [x] Phase 9.2: Contribution Governance and Pull Request Validation. Infrastructure accepted; hosted push checks passed and repository settings were configured. Remaining verification and release gates are listed below.
   - [ ] Reconcile draft workflow location with the documentation and verify manual Docker regression execution for read-only mounts, effective identity, both startup paths and output permissions.
   - [ ] Resolve the documentation-only REXML lockfile exposure with a supported patched version and verify the Pages build. Upstream #42 alone is insufficient.
   - [x] Use Dependabot to propose automated dependency upgrade pull requests.
-  - [x] Use GitHub Actions to run regression testing on every pull request from a clean, isolated runner.
-  - [ ] Configure branch protection and required pull request status checks, where supported.
+  - [x] Configure GitHub Actions to run regression testing for pull requests on clean, isolated runners. Verify an actual PR-triggered run.
+  - [x] Configure the `main` ruleset and five required checks; configure `develop` force-push and deletion protection. Verify ruleset enforcement with a real PR and confirm the temporary direct-push policy.
   - [x] Publish `docs/TESTING.md` with complete regression execution instructions.
   - [x] Publish `docs/DEPENDENCY_MAINTENANCE.md` with dependency review and upgrade procedures.
   - [x] Require security, licensing and backward compatibility assessments for dependency upgrades.
   - [x] Require maintainer approval before merging any automated dependency upgrade pull request.
-  - [x] Configure CI to validate .NET LTS compilation and the complete NUnit regression suite on Windows and Linux. A successful hosted run remains pending.
+  - [x] Verify hosted Ubuntu and Windows .NET regression runs passed.
   - [ ] Replay committed hardware packet fixtures and test HTTP endpoints.
   - [ ] Check Prometheus metric compatibility and REST API contracts.
   - [ ] Validate ASCOM Alpaca protocol compliance and SafetyMonitor fail-safe behavior.
-  - [x] Test Windows and Linux builds and cross-publish a self-contained Linux ARM64 application in CI. Native ARM64 runtime qualification remains open.
-  - [x] Configure multi-architecture Docker image builds without publishing them. A successful hosted run remains pending.
-  - [ ] Enable GitHub dependency alerts and security updates where available, and add static code security analysis. CI NuGet audit warnings and Dependabot update checks are configured; see [dependency maintenance](docs/DEPENDENCY_MAINTENANCE.md).
-  - [x] Detect secrets and run synthetic credential exposure sentinel tests in privacy CI.
+  - [x] Verify hosted Windows and Linux regression runs and the Linux ARM64 self-contained publish passed. Native ARM64 runtime qualification remains open.
+  - [x] Verify the hosted multi-architecture Docker build passed without publishing an image.
+  - [x] Enable dependency graph, Dependabot alerts and security updates. Reconcile vulnerability findings and verify CodeQL coverage of modernized code before release; see [dependency maintenance](docs/DEPENDENCY_MAINTENANCE.md).
+  - [x] Verify hosted repository privacy checks passed, including synthetic credential exposure sentinel tests.
+  - [x] Verify automatic NuGet dependency submission passed.
   - [ ] Assess credential exposure through logs, metrics, APIs and telemetry.
   - [ ] Review new network endpoints, external dependencies and authentication or authorization implications.
   - [ ] Review input validation, malformed requests, dependency and supply chain risks, resource exhaustion and denial-of-service risks, and observatory safety implications.
@@ -226,6 +227,9 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [ ] Evaluate each proposed change for alignment with ALS goals, user benefit, architectural and backward compatibility, Raspberry Pi performance and resource use, maintenance, licensing, documentation completeness, and unnecessary complexity or dependencies.
   - [x] Establish or update CONTRIBUTING.md, SECURITY.md, pull request templates, issue templates and a maintainer review checklist.
   - [x] Document branch protection and required status checks where supported, vulnerability reporting and release acceptance criteria.
+  - [x] Record squash merging from feature branches into `develop` and merge commits when promoting `develop` to `main`.
+  - [ ] Inspect Docker runtime behavior and image layers before any public release.
+  - [ ] Reconcile remaining dependency vulnerability findings and verify CodeQL coverage of modernized application code.
   - [ ] Require appropriate regression tests for defect corrections and new functionality.
   - [ ] Require explicit review of safety-critical changes and evidence of fail-safe behavior under failure conditions.
   - [ ] Keep automated checks advisory. Final acceptance and merge authorization remain a maintainer decision.

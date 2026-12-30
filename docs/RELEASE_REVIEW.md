@@ -19,7 +19,7 @@ The root `.dockerignore` permits exact build inputs only. Update it deliberately
 
 ## Maintainer merge checklist
 
-- Require a human approval after the latest pushed commit. Confirm required checks passed for that exact head and review the complete diff, including generated files and templates.
+- Require human maintainer review after the latest pushed commit. The sole-maintainer `main` ruleset currently requires no peer approval; record a self-review and confirm the required checks passed for that exact head. Review the complete diff, including generated files and templates.
 - Confirm the change follows the project mission, network-policy neutrality and least privilege. Review public API, configuration defaults, migration, privacy, security, license, optional integrations and observatory safety effects.
 - Require tests for functional changes. Read full unfiltered results. Treat failed or skipped tests, changed fixture hashes, warnings and unexplained CI differences as unresolved.
 - Review dependency changes and Dependabot updates for purpose, vulnerability status, license, platform support and lockfile changes. Merge updates individually after tests and human approval.
@@ -27,4 +27,4 @@ The root `.dockerignore` permits exact build inputs only. Update it deliberately
 
 ## Repository configuration
 
-Branch protection, required status checks, approval counts, bypass permissions, Actions defaults, private vulnerability reporting and release environment protection require manual setup in GitHub repository settings. See [contributor governance](../CONTRIBUTING.md). Docker publication jobs remain statically disabled until a separately approved public-release change. This repository does not configure repository settings through code.
+The `main` ruleset requires pull requests, five CI checks, an up-to-date branch and resolved conversations. `develop` blocks deletion and force pushes but temporarily permits direct pushes. Full-SHA action pinning, external contributor workflow approval, read-only default tokens, security features and Pages environment approval are configured. See [contributor governance](../CONTRIBUTING.md) for exact settings and required check names. Docker publication jobs remain statically disabled until a separately approved public-release change.

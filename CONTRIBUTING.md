@@ -26,19 +26,20 @@ To opt in to the pre-commit hook, first check for an existing hook or hooks path
 
 Open a pull request against `develop` unless a maintainer directs otherwise. Describe the user-visible change, compatibility impact and test evidence. Include synthetic regression data. Never request review by embedding private deployment evidence.
 
-A human maintainer must review and approve every pull request before merge. Required CI is evidence, not approval. The maintainer checks architectural scope, supported platforms, security and privacy, safety consequences, dependency licensing, documentation, migrations and full unfiltered tests. At least one qualified maintainer reviews safety-sensitive changes. Do not merge your own change solely because automation is green.
+A human maintainer reviews every pull request before merge. Required CI is evidence, not approval. Review architectural scope, supported platforms, security and privacy, safety consequences, dependency licensing, documentation, migrations and full unfiltered tests. The sole-maintainer ruleset has zero mandatory peer approvals; the maintainer records a self-review and remains responsible for the merge decision. Safety-sensitive changes still require explicit review of fail-safe behavior.
 
-### Maintainer GitHub settings
+### Current GitHub repository settings
 
-Configure these settings manually in repository settings after reviewing the workflows and repository access:
+These settings were configured manually in GitHub. Recheck them when workflows or repository ownership change:
 
-- Protect `main` and `develop`. Require pull requests and at least one approval. Dismiss stale approvals when commits change, and require approval from someone other than the last pusher where available.
-- Require successful `Build and regression` and `Repository privacy` checks on both branches. Require the branch to be up to date before merge. Restrict force pushes and branch deletion.
+- The `main` ruleset requires pull requests, all five checks below, an up-to-date branch and resolved conversations. It has zero required peer approvals for sole-maintainer operation. Merge commits and squash merges are allowed.
+- The `develop` ruleset blocks branch deletion and force pushes. Direct pushes are temporarily permitted.
 - Require these exact status checks: `Build and regression / .NET regression (ubuntu-latest)`, `Build and regression / .NET regression (windows-latest)`, `Build and regression / Linux ARM64 self-contained publish`, `Build and regression / Docker multi-architecture build`, and `Repository privacy / Privacy scan and sentinel tests`.
-- Disable direct pushes and bypass for routine work. Keep administrator bypass only for documented emergencies.
-- Enable private vulnerability reporting, dependency graph, Dependabot alerts and security updates if available, and configure notification ownership. Review Actions settings for least-privilege default token permissions and approval of external fork workflows.
-- Keep release workflows maintainer-controlled and outside the pull-request path. Docker publication jobs are statically disabled in workflow code; re-enable them only in a separately approved public-release change. Any automatic publication must depend on a protected branch whose merges require human approval. Do not add repository secrets to pull-request validation. Review environment protection and required reviewers before publication.
+- Private vulnerability reporting, dependency graph, Dependabot alerts, security and malware alerts, CodeQL, secret protection and push protection are enabled. AI scans are disabled.
+- Actions require full-length commit SHA pins. External contributor workflows require approval. The default workflow token is read-only, and Actions cannot create or approve pull requests.
+- GitHub Pages is restricted to `main` and requires manual maintainer approval. Administrator bypass is disabled.
+- Docker publication jobs remain statically disabled in workflow code. Re-enable them only in a separately approved public-release change. Pull-request validation has no repository secrets and cannot publish Docker images.
 
-GitHub plan and organization policy can change which settings are available. Record unavailable protections and compensating review measures.
+Use squash merges for feature branches into `develop`. Promote `develop` to `main` with a merge commit so the integration history remains visible. GitHub's settings and organization policy can change; verify these values periodically.
 
 These heuristics cannot establish anonymity. Review false positives by context and add narrow exceptions with synthetic tests. Include ignored outputs, Git history, media, compressed files and release bundles in the [release review](docs/RELEASE_REVIEW.md).
