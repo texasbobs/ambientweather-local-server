@@ -13,11 +13,11 @@ AmbientWeather Local Server supports configuration via [command line arguments](
 
 Start with the [local-only example]({{ site.baseurl }}{% link configuration/json.md %}#local-ingestion-and-integrations). No file is required for the built-in defaults. Restart ALS after changing startup settings.
 
-The repository's `api.configuration.example.json` is an explicit opt-in example. It enables Prometheus, cloud polling with placeholder keys, tracing and remote logging. Copy only the settings you intend to use.
+The repository's `api.configuration.example.json` demonstrates optional settings and contains placeholders. It enables some observability outputs and cloud enrichment. It is not the safe local-only starting configuration. Use the local-only example in the JSON reference and copy only settings you intend to enable.
 
 ## Config Precedence
 
-The following defines the precedence in which config definitions are honored. With the first item overriding any below it.
+Command-line arguments override environment variables, which override the local JSON file.
 
 1. Command Line
 1. Environment variables prefixed with `AmbientWeather_`

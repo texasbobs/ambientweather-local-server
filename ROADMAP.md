@@ -183,7 +183,7 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 - [ ] Perform network and power failure testing.
 - [ ] Qualify [ALS communication loss](docs/PHASE7A_ALPACA_VERIFICATION.md#phase-9-deployment-qualification) in the NINA GUI, SafetyMonitor Hub and Advanced Sequencer. Compare the maintainer’s observed rapid unsafe transitions after All Sky camera and UPS disconnections. Measure time to unsafe and commanded actions while idle and sequencing, verify recovery and reconnection, and confirm reopening stays inhibited.
 - [ ] Complete installation and configuration documentation.
-- [ ] Phase 9.1: Public Documentation and Onboarding
+- [x] Phase 9.1: Public Documentation and Onboarding. README, install, console setup, configuration and Docker guidance refreshed. Final link and release review remains under public release gates.
   - [ ] Modernize README.md for public distribution and new users with no prior ALS development context.
   - [ ] Publish supported platform and weather station compatibility matrix.
   - [ ] Create quick-start and installation guides.

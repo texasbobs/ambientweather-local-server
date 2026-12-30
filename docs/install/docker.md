@@ -7,54 +7,12 @@ nav_order: 0
 
 # Docker
 
-The recommended installation method is with Docker.
+This project retains Docker images published by the original upstream project. Their build contents and current tags have not been qualified as modernized releases. Do not assume that `stable` or `latest` contains the current ALS source or security documentation. Public image and layer inspection remains a release gate.
 
-## docker-compose
+For a modernized build, build from a reviewed source revision with the repository [Dockerfile](../../docker/Dockerfile), after checking its [release inputs](../RELEASE_REVIEW.md). No modernized public image is currently designated production-ready. Verify supported target architecture, image digest and release evidence before use. The Dockerfile accepts a reviewed source tree as its build context. Build the container from the repository root with `docker build -f docker/Dockerfile -t als:local .`. This command builds the application for the local Docker target. It does not publish a multi-architecture image or qualify production use.
 
-*Pre-requisite:* You have either `docker-compose` or `Docker Desktop` installed
+The repository compose example is [docker/docker-compose.yaml](../../docker/docker-compose.yaml). It refers to an inherited upstream `latest` image, maps host port 8001 to container port 8080, and does not mount configuration. Treat it as a legacy example, not a secure or current production recipe. Review and edit it before use. The container listener defaults to all interfaces and is unauthenticated. Deployment administrators own network controls.
 
-1. Create a directory `ambientweather-local-server`
-    1. Inside this folder create a [docker-compose.yaml](https://github.com/philosowaffle/ambientweather-local-server/blob/main/docker/docker-compose.yaml) file in the directory
-    1. Also create a [configuration.local.json](https://github.com/philosowaffle/ambientweather-local-server/blob/main/api.configuration.example.json) file in the directory.
-1. Open a terminal in this folder
-1. Run: `docker-compose pull && docker-compose up -d`
+For a local modernized container, prepare a private configuration file outside the repository and mount it read-only at `/app/configuration.local.json`. Keep credentials in protected files and mount them separately at the configured token path. Avoid putting secrets in image layers, build arguments or source control. The container runs as an unprivileged identity, so confirm mounted-file ownership and read access for that identity.
 
-You can learn more about customizing your configuration over in the [Configuration Section]({{ site.baseurl }}{% link configuration/index.md %})
-
-### To stop the server
-
-1. You can use Docker Desktop application to kill the containers
-1. Or, you can open a terminal in the `ambientweather-local-server` folder
-    1. Run: `docker-compose down`
-
-### To update the server
-
-1. Open a terminal in the `ambientweather-local-server` folder
-    1. Run: `docker-compose pull && docker-compose up -d`
-
-## Repositories
-
-### [DockerHub](https://hub.docker.com/r/philosowaffle/ambientweather-local-server)
-
-```bash
-docker run -v /full/path/to/configuration.local.json:/app/configuration.local.json -v /full/path/to/output:/app/output philosowaffle/ambientweather-local-server:stable
-```
-
-### [GitHub Package](https://github.com/philosowaffle/ambientweather-local-server/pkgs/container/ambientweather-local-server)
-
-```bash
-docker run -v /full/path/to/configuration.local.json:/app/configuration.local.json -v /full/path/to/output:/app/output ghcr.io/philosowaffle/ambientweather-local-server:stable
-```
-
-## Tags
-
-1. `stable` - Always points to the latest release
-1. `latest` - The bleeding edge of the master branch, breaking changes may happen
-1. `vX.Y.Z` - For using a specific released version
-
-## Docker User
-
-The images run the process under the user and group `awuser:awuser` with uid and gid `1017:1017`.  To access files created by `awuser`:
-
-1. Create a group on the local machine `awuser` with group id `1017`
-1. Add your user on the local machine to the `awuser` group
+See [configuration](../configuration/index.md) for settings and [installation status](index.md) for platform qualification. Docker multi-architecture and full image qualification remain open.

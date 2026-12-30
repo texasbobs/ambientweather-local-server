@@ -7,32 +7,15 @@ has_children: true
 
 # Install
 
-AmbientWeather Local Server can be run on all major operating systems.
+ALS is a .NET 10 weather server. Pick a supported native architecture or use the documented Docker path. Optional integrations start disabled.
 
-**Steps:**
+| Platform | Status | Guide |
+|---|---|---|
+| Windows x64 | Supported project target; Windows service installation remains planned | [Build from source](source.md) |
+| Linux x64 | Supported project target | [Build from source](source.md) |
+| Linux ARM64, including Raspberry Pi 4 and 5 on supported 64-bit OS | Supported project target; hardware endurance qualification remains open | [Build from source](source.md) |
+| Docker | Existing images and deployment guide; multi-architecture image qualification and public image review remain open | [Docker](docker.md) |
 
-1. [Install](#install)
-1. [Configure your AmbientWeather Console]({{ site.baseurl }}{% link install/setup-ambientweather-console.md %}) to publish data to the server
+After installation, configure a supported console using the [Ambient Weather setup guide](setup-ambientweather-console.md). For application settings, see [configuration](../configuration/index.md). Copy only required options into a private local configuration file. Never commit it.
 
-## Install
-
-| Choose your system |
-|:-------------------|
-| [Windows](#windows-quick-start) |
-| [Mac](#mac-quick-start) |
-| [Linux](#linux-quick-start) |
-
-## Windows Quick Start
-
-1. [Docker]({{ site.baseurl }}{% link install/docker.md %})
-1. [Build from Source]({{ site.baseurl }}{% link install/source.md %})
-
-## Mac Quick Start
-
-1. [Docker]({{ site.baseurl }}{% link install/docker.md %})
-1. [Build from Source]({{ site.baseurl }}{% link install/source.md %})
-
-## Linux Quick Start
-
-1. [Docker]({{ site.baseurl }}{% link install/docker.md %}) - recommended
-1. [Build from Source]({{ site.baseurl }}{% link install/source.md %})
+No platform is described here as generally production-qualified. See the [commissioning status](../PHASE8_COMPLETION.md) and [release gates](../RELEASE_REVIEW.md).

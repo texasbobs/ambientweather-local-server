@@ -5,37 +5,12 @@ parent: Install
 nav_order: 2
 ---
 
-# Configure AmbientWeather Console
+# Configure an Ambient Weather console
 
-Some models of AmbientWeather console's support publishing data to a configured HTTP endpoint.  If your model supports this, then you can use `ambientweather-local-server` to receive this data.
+Console firmware and custom-server menus vary by model and firmware. Check the current [Ambient Weather firmware guidance](https://ambientweather.com/faqs/question/view/id/1415/) and your console manual. The firmware minimums previously listed here are historical and are not a verified compatibility matrix.
 
-## 1. Console Firmware
+On the console, enter the reachable address of your ALS listener, its configured port and a supported upload path. The application default listener is `http://*:8080`. The compatibility ingestion path is `/api/ambientweather/metrics`. Some firmware requires a trailing `?` in its custom-server URL; follow the console’s field format. ALS configuration stores the path without the query delimiter. The firmware’s factory path and delimiter are not universal. Verify them for your exact console before relying on defaults.
 
-First step is to update your AmbientWeather Console firmware to the latest version.
+Save the setting and check the [REST or metrics status](../REST_API.md) when enabled, or the process logs and Prometheus output. Confirm that observation timestamps, units, sensor availability and reporting cadence look reasonable. The receiver accepts HTTP uploads independently of the optional REST API switch.
 
-[Firmware update instructions](https://ambientweather.com/faqs/question/view/id/1415/)
-
-|  Model  | Min Firmware Version |
-|:--------|----------------------|
-| WS-2000 | 1.7.6 |
-
-## 2. Console Wifi Firmware
-
-Additionally, the AmbientWeather Console has Wifi firmware that should be updated to the latest version.
-
-[Wifi Firmware update instructions](https://ambientweather.com/faqs/question/view/id/1449/)
-
-|  Model   | Min Wifi Firmware Version |
-|:---------|---------------------------|
-| WS-2000  | 4.3.2 |
-| WS-2902A | 4.3.4 |
-
-## 3. Configure Custom Server
-
-1. On your AmbientWeather Console find where you can configure a custom server
-    1. IP Address will be the IP Address of your locally running `ambientweather-local-server`
-    1. Port will be the port of your locally running `ambientweather-local-server` ex. 8080 by default
-    1. Path should be: `/api/ambientweather/metrics?`
-        1. The question mark at the end is required
-1. Save your settings
-1. Your AmbientWeather Console should now be pushing data to your `ambientweather-local-server`
+ALS has sanitized WS-5000 fixture coverage and supervised live verification. This does not establish every firmware version or optional sensor combination. See [verified protocol evidence](../PHASE3_ARCHITECTURE.md) and retain unknown or unverified measurements as qualification items.

@@ -17,7 +17,7 @@ The config file is organized into the below sections.
 
 ## Local ingestion and integrations
 
-This local-only example shows the defaults. Put it in `configuration.local.json` in the working directory. Omitted switches are off. Restart ALS after editing. The listen URL still defaults to `http://*:8080`. Choose a different free port with `Api:HostUrl` if another listener uses it.
+This local-only example matches built-in integration defaults. Put it in `configuration.local.json` in the process working directory. Omitted switches are off. Restart ALS after editing. `Api:HostUrl` defaults to `http://*:8080`, which listens on all interfaces. The listener is unauthenticated. Set a configurable address appropriate to your deployment and keep it off the public Internet.
 
 ```json
 {
@@ -35,7 +35,7 @@ This local-only example shows the defaults. Put it in `configuration.local.json`
 }
 ```
 
-The GET receiver and in-memory weather store always run. They do not require cloud credentials or any enabled integration. The existing delayed release check is separate from these switches.
+The GET receiver and in-memory observation store always run. Weather state is lost when the process restarts. InfluxDB v2 is an optional historical archive. These do not require cloud credentials or another enabled integration. A separate release availability check may run after startup.
 
 | Setting | Effect of true |
 |---|---|
@@ -128,7 +128,7 @@ The Observability config section contains three main sub-sections:
 
     "Traces": {
       "Enabled": false,
-      "AgentHost": "localhost",
+      "AgentHost": "http://localhost",
       "AgentPort": 4318
     },
 
@@ -160,7 +160,7 @@ The Observability config section contains three main sub-sections:
 
 | Field      | Required | Default | Description |
 |:-----------|:---------|:--------|:------------|
-| Enabled | no | `false` | Whether or not to expose metrics. Metrics will be available at `http://localhost:8080/metrics` |
+| Enabled | no | `false` | Whether or not to expose metrics. Metrics are available at `/metrics` on the configured HTTP listener, unless startup cannot register the exporter. |
 
 If you are using Docker, ensure you have exposed the port from your container.
 
@@ -170,19 +170,17 @@ If you are using Docker, ensure you have exposed the port from your container.
 - job_name: 'ambientweather'
     scrape_interval: 60s
     static_configs:
-      - targets: [<ambientWeatherLocalServerIPaddress>:<ambientWeatherLocalServerPort>]
-    tls_config:
-      insecure_skip_verify: true
+      - targets: [<als-host>:<configured-port>]
 ```
 
 ### Traces Config
 
-The .NET 10 build sends traces using OTLP over HTTP with Protobuf at `/v1/traces`. Existing Jaeger UDP agent ports such as 6831 cannot receive this format. When tracing is enabled, point the host and port at a compatible OTLP receiver.
+The .NET 10 build sends traces using OTLP over HTTP with Protobuf at `/v1/traces`. Existing Jaeger UDP agent ports such as 6831 cannot receive this format. When tracing is enabled, configure a compatible OTLP HTTP receiver. `AgentHost` defaults to `http://localhost`; `AgentPort` is unset in configuration and the exporter uses 4318.
 
 ```json
 "Traces": {
       "Enabled": false,
-      "AgentHost": "localhost",
+      "AgentHost": "http://localhost",
       "AgentPort": 4318
     }
 ```

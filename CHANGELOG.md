@@ -6,6 +6,10 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+### Documentation
+
+- Phase 9.1 onboarding and installation guidance accepted for review. Clarifies in-memory weather state, optional InfluxDB history, legacy Docker image status and current qualification limits.
+
 ### Added
 
 - [Phase 8B](docs/PHASE8B_PLAN.md) adds reported lightning counts, source-specific distances, strike times and raw battery codes to InfluxDB. Repeated reports retain their observation times. No backfill or lightning protection is enabled.
