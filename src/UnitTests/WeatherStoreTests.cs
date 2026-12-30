@@ -82,7 +82,7 @@ public class WeatherStoreTests
 	public void WorkedExampleRetainsHistoricalEvidenceAndPublishesOnlyChanges()
 	{
 		Assert.That(View, Is.Null);
-		var packet = new Local { Humidity = 42, DailyRainIn = 0, Lightning_Time = 1797998187 };
+		var packet = new Local { Humidity = 42, DailyRainIn = 0, Lightning_Time = 1040615787 };
 		var first = Send(packet).Commit!;
 		var before = View;
 		Assert.That(before.Identity, Is.EqualTo(IdentityQuality.Administrative));
@@ -235,7 +235,7 @@ public class WeatherStoreTests
 	[Test]
 	public void IndependentStrikeHistoryAndDetectorReturn()
 	{
-		var p = new Local { Lightning_Time = 1797998187, Lightning_Distance = 27, Lightning_Day = 3, Batt_Lightning = 0 };
+		var p = new Local { Lightning_Time = 1040615787, Lightning_Distance = 27, Lightning_Day = 3, Batt_Lightning = 0 };
 		var strike = Send(p).Commit!.EventChange!;
 		Assert.That(strike.Distance!.Value.Unit, Is.EqualTo(DistanceUnit.Kilometres));
 		Assert.That(strike.Distance.Value.Kilometres, Is.Null);
@@ -261,9 +261,9 @@ public class WeatherStoreTests
 		Send(p);
 		Send(p with { Lightning_Time = ulong.MaxValue });
 		Assert.That(View.Local!.LastStrike!.FirstReport, Is.SameAs(delayed.Stamp));
-		var cloud = _clock.Cloud() with { Lightning_Time = 1797998187123, Lightning_Distance = 1 };
+		var cloud = _clock.Cloud() with { Lightning_Time = 1040615787123, Lightning_Distance = 1 };
 		_store.Ingest(_store.Prepare(cloud));
-		Assert.That(View.Cloud!.LastStrike!.Time.Utc.ToUnixTimeMilliseconds(), Is.EqualTo(1797998187123));
+		Assert.That(View.Cloud!.LastStrike!.Time.Utc.ToUnixTimeMilliseconds(), Is.EqualTo(1040615787123));
 		Assert.That(View.Cloud.LastStrike.Distance!.Value.Unit, Is.EqualTo(DistanceUnit.Miles));
 	}
 

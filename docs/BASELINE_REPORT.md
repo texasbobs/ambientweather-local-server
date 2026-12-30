@@ -1,6 +1,6 @@
 # Phase 0 baseline — original ALS .NET 6 solution
 
-**2026-12-23, 15:30–15:33 CST · Windows 10.0.26300 x64 · HEAD `49a4b48d7b3c8dd3ad03351ae761a6c1c5efc4a1`**
+**2026-12-23 · Windows 10.0.26300 x64 · HEAD `49a4b48d7b3c8dd3ad03351ae761a6c1c5efc4a1`**
 
 **Build reproduced. Test execution blocked before discovery.** Restore succeeded for all four projects in `src/AmbientWeatherLocalServer.sln`. The Debug build succeeded with one compiler warning after isolating an editor-specific MSBuild import. Windows Application Control prevented NUnit from loading the assembly. Zero tests executed. The Phase 0 test milestone remains open.
 
@@ -93,7 +93,7 @@ Time Elapsed 00:00:04.34
 
 The unfiltered solution test command matched one assembly. Source inspection of `src/UnitTests/Common/ConfigurationTests.cs` indicates six ordinary tests and ten parameterized cases. This expected count of 16 was not verified by discovery. **Executed 0. No pass, failure or skip results were produced.** The command returned 0 despite an NUnit engine exception and FileLoadException 0x800711C7.
 
-At 15:32:24 CST, Microsoft-Windows-CodeIntegrity/Operational events 3033 and 3077 confirmed that testhost.exe was prevented from loading UnitTests.dll under enterprise signing requirements. This is separate from PowerShell script execution policy. No application control settings were changed. Completion requires a policy-approved environment for running the built assembly. Rerun the unfiltered test command there and verify actual test counts.
+During the baseline run, Microsoft-Windows-CodeIntegrity/Operational events 3033 and 3077 confirmed that testhost.exe was prevented from loading UnitTests.dll under enterprise signing requirements. This is separate from PowerShell script execution policy. No application control settings were changed. Completion requires a policy-approved environment for running the built assembly. Rerun the unfiltered test command there and verify actual test counts.
 
 ~~~text
 Test run for src\UnitTests\bin\Debug\net6.0\UnitTests.dll (.NETCoreApp,Version=v6.0)
@@ -153,7 +153,7 @@ The linked advisories cover excessive memory use in Jaeger conversion and propag
 The tracked working tree and index matched HEAD. The four pre-existing untracked files were `AGENTS.md`, `CHANGELOG.md`, `ROADMAP.md` and `docs/INITIAL_AUDIT.md`. The only new non-ignored repository file is `docs/BASELINE_REPORT.md`. Normal restore and compilation generated ignored build artifacts. No source, project definition, dependency declaration, framework target or workflow was changed. No commit or push was performed.
 
 
-## Linux follow-up — 2026-12-23, 16:24 CST
+## Linux follow-up — 2026-12-23
 
 **The original Debug build succeeded and all 16 NUnit cases passed on Ubuntu 22.04.5 LTS x64 under WSL 2.** This completes the original automated test run on Linux. The earlier Windows Application Control restriction remains unresolved on Windows. These tests cover configuration defaults and cloud settings validation. No station hardware, live API, ARM64 or container behavior was tested.
 

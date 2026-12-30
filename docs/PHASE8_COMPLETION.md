@@ -6,16 +6,18 @@ Grafana can derive historical dew point and dew point spread. ALS continues to c
 
 ## Live acceptance
 
+The public example uses synthetic dates and identifiers. Substitute the organization, bucket, station and observation interval of your own authorized test. Measurement values and the one-minute interval are preserved.
+
 The remote health endpoint reported v2.10.1. A private, temporary ALS process used an ephemeral loopback TCP port, REST and Prometheus diagnostics, explicit SingleSenderLocal binding and the operator-supplied restricted token file. HTTP was explicitly enabled for this LAN exercise. Prefer HTTPS in service. No credential appeared in captured process output. The test left the existing collector, station destination, remote container and historical fixture file alone.
 
 Two sanitized WS-5000 GETs from [observations.jsonl](fixtures/runtime/hardware/ws5000/observations.jsonl) were rebased in memory. Both returned 200. The writer recorded one attempt and one HTTP 204 batch, zero retries, failures, skips or drops, zero pending and active REST status. The test host shut down with exit code 0. No database cleanup was performed.
 
 | Fixture sequence | Observed UTC | Unix ms | Outdoor °C | Humidity % |
 |---|---|---:|---:|---:|
-| 5 | 2026-12-30T01:17:34Z | 1798593454000 | 6.388888888888889 | 38 |
-| 37 | 2026-12-30T01:18:34Z | 1798593514000 | 5.611110263400608 | 39 |
+| 5 | 2000-01-01T01:17:34Z | 946689454000 | 6.388888888888889 | 38 |
+| 37 | 2000-01-01T01:18:34Z | 946689514000 | 5.611110263400608 | 39 |
 
-Organization `ALS`, bucket `weather`, measurement `als_weather_v1`, tags `station=als-p8-ws5000-20261229-a` and `source=local`. The following 21 fields per timestamp were verified by replaying the same packets against a separate loopback receiver. The maintainer confirmed all 21 fields at both timestamps.
+Example organization `example-org`, bucket `example-bucket`, measurement `als_weather_v1`, tags `station=example-replay` and `source=local`. The following 21 fields per timestamp were verified by replaying the same packets against a separate loopback receiver. The maintainer confirmed all 21 fields at both timestamps.
 
 | Unit | Fields |
 |---|---|
@@ -28,13 +30,13 @@ Organization `ALS`, bucket `weather`, measurement `als_weather_v1`, tags `statio
 | UV index | `uv_index` |
 | W/m² | `solar_radiation_w_m2` |
 
-Scoped Flux attempts by bucket name and ID both returned HTTP 404 with the supplied credential. The response does not establish whether read permission is absent. No privileges changed. In Data Explorer select ALS and run the following with read access. Expect 42 field rows across the two timestamps.
+Scoped Flux attempts by bucket name and ID both returned HTTP 404 with the supplied credential. The response does not establish whether read permission is absent. No privileges changed. In Data Explorer select the configured organization and run the following with read access. Expect 42 field rows across the two timestamps.
 
 ~~~flux
-from(bucket: "weather")
-  |> range(start: 2026-12-30T01:17:34Z, stop: 2026-12-30T01:18:35Z)
+from(bucket: "example-bucket")
+  |> range(start: 2000-01-01T01:17:34Z, stop: 2000-01-01T01:18:35Z)
   |> filter(fn: (r) => r._measurement == "als_weather_v1" and
-      r.station == "als-p8-ws5000-20261229-a" and r.source == "local")
+      r.station == "example-replay" and r.source == "local")
 ~~~
 
 ## Regression procedure
@@ -69,11 +71,13 @@ Latency covers the first 1,600 GETs including loopback connection setup. CPU is 
 
 The failed writer reached 256 pending commits with one 32-point batch in flight. It counted 1,313 queue evictions and 32 abandoned points after two retries, for 1,345 total drops. It issued one fixed warning, waited through backoff, acknowledged eight batches (256 points), returned to active and drained to zero. The three failed attempts were counted as uncertain. All hosts exited cleanly. The short run demonstrates bounded backlog and recovery. It cannot establish long-term memory behavior or a platform capacity guarantee.
 
-## Phase 8A status and remaining checks
+## Phase 8A handoff and current commissioning status
 
 A temporary self-contained release was built with `dotnet publish Api/Api.csproj -c Release -r linux-x64 --self-contained true` from a separate source copy. The application sources matched the regression manifest. Included .NET and ASP.NET Core runtimes were 10.0.16. The verified sorted file checksum manifest had SHA-256 `46cce225d17b1f033001309cd173fc0daf7a70a7d2f7ac3069a014d3506ad87b`. This build predates the acceptance commit.
 
 - Keep the test points unless deletion is separately authorized.
-- Temporary VM deployment is approved but needs a target, service access and a protected VM-local credential. No independent live station feed was identified. Leave the capture process and its destination unchanged.
+- The earlier temporary deployment proposal is superseded. The dedicated Ubuntu Linux x64 VM now hosts the accepted release at `ef76ac2b940244954e543ea244a093d6acea9e3e` for supervised live testing. Its verified 388-file manifest SHA-256 is `2eab944a53290757f3ecbde8353a00c839df5208ef53b1e6d1f3b7b133e88bfb`. Checkpoints 8A.1 through 8A.5 are accepted.
+- [Checkpoint 8A.5](PHASE8A5_COMMISSIONING.md) verified 12 consecutive live station updates and two more after a controlled restart. NINA GUI discovery, connection and measurement display were confirmed. Automatic reconnection remains an 8A.7 recovery test. Capture tooling is optional diagnostics only.
+- [Checkpoint 8A.6](PHASE8A6_COMMISSIONING.md) enabled authenticated live writes with the protected VM credential. The maintainer verified all 21 fields, consistent timestamps, plausible values and legitimate zeros without comparing every value. Grafana verification remains pending. ALS runs under supervision with cloud polling, automatic startup and SafetyMonitor disabled.
 - Follow the [supervised preview procedure](PHASE8_ARCHITECTURE.md#phase-8a-supervised-development-preview). The seven-day run has not started and may proceed alongside further development. Grafana, NINA, rollback, real network faults, sustained resource trends, Windows, ARM64, Docker and live cloud qualification remain open.
-- No permanent deployment or observatory authorization follows from these results. Lightning protection remains unavailable.
+- Use of the permanent VM does not establish production qualification or authorize unattended observatory operation. Lightning protection remains unavailable.

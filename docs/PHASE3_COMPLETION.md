@@ -20,7 +20,7 @@ The optional `Weather` section is validated at startup. Restart after editing. T
     "StationLimit": 16,
     "MetricIdentityLimit": 64,
     "Stations": [
-      { "Id": "garden", "SingleSenderLocal": true, "CloudMac": "02:00:00:00:00:01" }
+      { "Id": "garden", "SingleSenderLocal": true, "CloudMac": "00:00:5e:00:53:01" }
     ],
     "Local": { "Seconds": 180, "Families": { "Rain": 300 } },
     "Cloud": { "Families": { "Humidity": 240 } }

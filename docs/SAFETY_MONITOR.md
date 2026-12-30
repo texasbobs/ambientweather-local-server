@@ -25,14 +25,14 @@ Merge into configuration.local.json, select an existing restricted persistent lo
   "Integrations": {
     "RestApi": { "Enabled": true },
     "Alpaca": { "SafetyMonitor": {
-      "Enabled": true, "UniqueId": "ac5cb8e8-ae37-462d-88cf-7cf6dfc71070"
+      "Enabled": true, "UniqueId": "00000000-0000-4000-8000-000000000001"
     } }
   },
   "Safety": {
     "StationId": "roof-bench", "Source": "Local",
     "State": {
       "Directory": "/var/lib/als/safety",
-      "InstallationId": "b6127606-e372-40f8-9421-79b380dbfd33", "Revision": 1
+      "InstallationId": "00000000-0000-4000-8000-000000000002", "Revision": 1
     },
     "Timing": {
       "SilenceSeconds": 150, "EvaluationGapSeconds": 5, "DeliverySeconds": 5,

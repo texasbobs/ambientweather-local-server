@@ -43,7 +43,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
-  "id": 76,
+  "id": null,
   "links": [
     {
       "asDropdown": false,
@@ -76,7 +76,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "BDhSj5Xnk"
+        "uid": "${Datasource}"
       },
       "gridPos": {
         "h": 12,
@@ -1647,7 +1647,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "BDhSj5Xnk"
+            "uid": "${Datasource}"
           },
           "gridPos": {
             "h": 4,
@@ -2547,7 +2547,7 @@
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "{instance=\"192.168.1.94:4051\", job=\"p2g\"}"
+                  "options": "{instance=\"metrics.example.invalid:8080\", job=\"example\"}"
                 },
                 "properties": [
                   {
@@ -3195,7 +3195,7 @@
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "{instance=\"192.168.1.94:4051\", job=\"p2g\"}"
+                  "options": "{instance=\"metrics.example.invalid:8080\", job=\"example\"}"
                 },
                 "properties": [
                   {
@@ -3258,15 +3258,7 @@
   "templating": {
     "list": [
       {
-        "current": {
-          "selected": true,
-          "text": [
-            "Mimir"
-          ],
-          "value": [
-            "Mimir"
-          ]
-        },
+        "current": {},
         "hide": 0,
         "includeAll": true,
         "multi": true,
@@ -3280,15 +3272,7 @@
         "type": "datasource"
       },
       {
-        "current": {
-          "selected": true,
-          "text": [
-            "Loki"
-          ],
-          "value": [
-            "Loki"
-          ]
-        },
+        "current": {},
         "hide": 0,
         "includeAll": false,
         "multi": true,
@@ -3302,18 +3286,10 @@
       },
       {
         "allValue": ".+",
-        "current": {
-          "selected": true,
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
+        "current": {},
         "datasource": {
           "type": "prometheus",
-          "uid": "BDhSj5Xnk"
+          "uid": "${Datasource}"
         },
         "definition": "label_values(ambientweather_api_temperature_f, macAddress)",
         "hide": 0,
@@ -3333,18 +3309,10 @@
       },
       {
         "allValue": ".+",
-        "current": {
-          "selected": true,
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
+        "current": {},
         "datasource": {
           "type": "prometheus",
-          "uid": "BDhSj5Xnk"
+          "uid": "${Datasource}"
         },
         "definition": "label_values(ambientweather_api_temperature_f, stationType)",
         "hide": 0,
@@ -3364,18 +3332,10 @@
       },
       {
         "allValue": ".+",
-        "current": {
-          "selected": true,
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
+        "current": {},
         "datasource": {
           "type": "prometheus",
-          "uid": "BDhSj5Xnk"
+          "uid": "${Datasource}"
         },
         "definition": "label_values(ambientweather_api_temperature_f, type)",
         "hide": 0,
@@ -3395,18 +3355,10 @@
       },
       {
         "allValue": ".+",
-        "current": {
-          "selected": true,
-          "text": [
-            "local"
-          ],
-          "value": [
-            "local"
-          ]
-        },
+        "current": {},
         "datasource": {
           "type": "prometheus",
-          "uid": "BDhSj5Xnk"
+          "uid": "${Datasource}"
         },
         "definition": "label_values(ambientweather_api_temperature_f, source)",
         "description": "Whether the metric originated from the local Console or the Cloud",
@@ -3446,7 +3398,7 @@
   },
   "timezone": "",
   "title": "AmbientWeather Local Server",
-  "uid": "Ibiq0WH4z",
-  "version": 52,
+  "uid": null,
+  "version": 1,
   "weekStart": ""
 }

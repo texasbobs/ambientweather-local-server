@@ -56,7 +56,7 @@ http_requests_received_total{code="404",method="POST",controller="",action="",en
 http_requests_received_total{code="415",method="GET",controller="",action="",endpoint=""} 1
 # HELP dotnet_build_info Build information about prometheus-net.DotNetRuntime and the environment
 # TYPE dotnet_build_info gauge
-dotnet_build_info{version="4.3.0.0",target_framework=".NETCoreApp,Version=v6.0",runtime_version=".NET 6.0.36",os_version="Linux 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026",process_architecture="X64",gc_mode="Workstation"} 1
+dotnet_build_info{version="4.3.0.0",target_framework=".NETCoreApp,Version=v6.0",runtime_version=".NET 6.0.36",os_version="Linux example",process_architecture="X64",gc_mode="Workstation"} 1
 # HELP ambientweather_api_winddirection_deg Gauge of WindDirection 0-360deg.
 # TYPE ambientweather_api_winddirection_deg gauge
 ambientweather_api_winddirection_deg{type="2mAvg",macAddress="SYNTH-01",stationType="SYNTHETIC",source="local"} 233
@@ -309,7 +309,7 @@ process_cpu_seconds_total 1.09
 dotnet_threadpool_num_threads 9
 # HELP ambientweather_api_build_info Build info for the running instance.
 # TYPE ambientweather_api_build_info gauge
-ambientweather_api_build_info{version="1.2.0",os="Unix",os_version="Unix 6.18.58.1",dotnet_runtime="6.0.36",is_docker="False"} 1
+ambientweather_api_build_info{version="1.2.0",os="Unix",os_version="Linux example",dotnet_runtime="6.0.36",is_docker="False"} 1
 # HELP dotnet_gc_allocated_bytes_total The total number of bytes allocated on the managed heap
 # TYPE dotnet_gc_allocated_bytes_total counter
 dotnet_gc_allocated_bytes_total 9626112

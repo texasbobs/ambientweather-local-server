@@ -218,7 +218,7 @@ The .NET 10 build sends traces using OTLP over HTTP with Protobuf at `/v1/traces
         {
           "Name": "GrafanaLoki",
           "Args": {
-            "uri": "http://192.168.1.95:3100",
+            "uri": "http://logs.example.invalid:3100",
             "textFormatter": "Serilog.Sinks.Grafana.Loki.LokiJsonTextFormatter, Serilog.Sinks.Grafana.Loki",
             "labels": [
               {

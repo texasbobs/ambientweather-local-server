@@ -12,8 +12,8 @@
     "InfluxDB": {
       "Enabled": false,
       "Endpoint": "https://influx.example.invalid",
-      "Org": "ALS",
-      "Bucket": "weather",
+      "Org": "example-org",
+      "Bucket": "example-bucket",
       "TokenFile": "/etc/als/secrets/influxdb-token",
       "AllowInsecureHttp": false
     }
@@ -34,7 +34,7 @@
 
     "Traces": {
       "Enabled": true,
-      "AgentHost": "192.168.1.94",
+      "AgentHost": "traces.example.invalid",
       "AgentPort": 4318
     },
 
@@ -56,7 +56,7 @@
         {
           "Name": "GrafanaLoki",
           "Args": {
-            "uri": "http://192.168.1.94:3100",
+            "uri": "http://logs.example.invalid:3100",
             "textFormatter": "Serilog.Sinks.Grafana.Loki.LokiJsonTextFormatter, Serilog.Sinks.Grafana.Loki",
             "filtrationMode": "Include",
             "filtrationLabels": [ "level" ],

@@ -81,9 +81,9 @@ public class ObservationValidatorTests
 		var receipt = new DateTimeOffset(2026, 12, 28, 12, 0, 0, TimeSpan.Zero);
 		Assert.That(ObservationValidator.ClassifyTimestamp(null, receipt).State, Is.EqualTo(TimestampState.Missing));
 		Assert.That(ObservationValidator.ClassifyTimestamp("bad-time", receipt).State, Is.EqualTo(TimestampState.Invalid));
-		var historical = ObservationValidator.ClassifyUnixSeconds(1797998187, receipt);
+		var historical = ObservationValidator.ClassifyUnixSeconds(1040615787, receipt);
 		Assert.That(historical.State, Is.EqualTo(TimestampState.Valid));
-		Assert.That(historical.Value, Is.EqualTo(DateTimeOffset.FromUnixTimeSeconds(1797998187)));
+		Assert.That(historical.Value, Is.EqualTo(DateTimeOffset.FromUnixTimeSeconds(1040615787)));
 		Assert.That(ObservationValidator.ClassifyUnixSeconds(null, receipt).State, Is.EqualTo(TimestampState.Missing));
 		Assert.That(ObservationValidator.ClassifyUnixSeconds(ulong.MaxValue, receipt).State, Is.EqualTo(TimestampState.Invalid));
 	}

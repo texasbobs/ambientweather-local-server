@@ -15,8 +15,8 @@ Merge these sections into configuration.local.json for a single isolated, MAC-le
     "InfluxDB": {
       "Enabled": true,
       "Endpoint": "https://influx.example.invalid",
-      "Org": "ALS",
-      "Bucket": "weather",
+      "Org": "example-org",
+      "Bucket": "example-bucket",
       "TokenFile": "/etc/als/secrets/influxdb-token",
       "AllowInsecureHttp": false
     }
@@ -24,7 +24,7 @@ Merge these sections into configuration.local.json for a single isolated, MAC-le
 }
 ~~~
 
-All six properties are under `Integrations:InfluxDB`. Command line wins over prefixed environment variables, then the file. Examples include `--Integrations:InfluxDB:Bucket=weather` and `AmbientWeather_Integrations__InfluxDB__Org=ALS`. Restart after changing settings or rotating the file.
+All six properties are under `Integrations:InfluxDB`. Command line wins over prefixed environment variables, then the file. Examples include `--Integrations:InfluxDB:Bucket=example-bucket` and `AmbientWeather_Integrations__InfluxDB__Org=example-org`. Restart after changing settings or rotating the file.
 
 | Property | Default | Requirement |
 |---|---|---|

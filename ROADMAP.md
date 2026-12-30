@@ -127,7 +127,7 @@ See the [architecture](docs/PHASE7_ARCHITECTURE.md), [configuration and commissi
 - [x] Exercise software failure injection, independent reference replay and Alpaca conformance.
 - [x] Characterize [NINA adapter failure and reconnection behavior](docs/PHASE7A_ALPACA_VERIFICATION.md).
   - The adapter returned cached true during faults. Effective NINA safety status remains unverified until Phase 9. Unattended operation remains unapproved.
-- [ ] Obtain maintainer software acceptance separately from deployment authorization.
+- [x] Maintainer accepted Phase 7A software at `14d8b7e`. Deployment and unattended operation remain separate decisions.
 
 ## Phase 7B: Lightning protection (unavailable)
 
@@ -225,6 +225,11 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [ ] Verify graceful host shutdown during active network requests.
   - [ ] Include these integration tests in automated pull request validation.
   - [ ] Require all deferred integration tests to pass before the first public production release.
+- [ ] Phase 9 REST refinement — complete the [lightweight current snapshot](docs/REST_API.md#phase-9-lightweight-snapshot) before the first public release.
+  - [ ] Return station ID, source, one observation timestamp and each latest available measurement once across all sensor families. Preserve zero and numerical precision, use descriptive unit-suffixed names and omit unavailable or never-reported measurements.
+  - [ ] Apply no age or freshness cutoff. Exclude per-field timestamps, status, freshness metadata and history. Preserve detailed diagnostics under `/health`.
+  - [ ] Document consumer responsibility for recency and the distinction from safety-qualified readings. Preserve core validation, timestamp integrity and Alpaca freshness and safety behavior. Update API documentation, examples and regression tests.
+
 ### Phase 9.4 Independent audit remediation
 
 - [ ] Close the [independent audit remediation register](docs/INDEPENDENT_AUDIT_REMEDIATION.md) before final production qualification. Reconcile every finding and verify each fix or retained behavior against its acceptance criteria.

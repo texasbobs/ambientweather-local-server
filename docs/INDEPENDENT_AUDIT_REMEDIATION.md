@@ -22,6 +22,7 @@ Source: independent code-review-report.md, 29 December 2026, baseline 90d4713. O
 | 1.12 A14 GET versus POST | Clarify capture versus ingestion | 9.4 | Document capture tool methods separately, test GET and unsupported methods and preserve established receiver behavior | Open |
 | 1.13 A13 update gauge | Resolve unused update path | 9.4 | Verify approved gauge semantics on success, offline and failures with public name preserved unless approved | Open |
 | 1.14 A13 release URI | Verify intended upstream authority | 9.4 | Approved endpoint and version comparisons tested without delaying ingestion | Open |
+| 8A.2 deployment follow-up, GitHub release check | Make the delayed check explicitly configurable | 9.4 | Decide default and migration behavior. Document file, environment and CLI precedence. Disabled must create no release worker, DNS lookup or connection attempt. Verify enabled timeout, cancellation and uninterrupted offline ingestion. The supervised VM blocked an HTTPS attempt about 15 seconds after startup. | Open |
 | 1.15 A20 Loki label | Fix example | 9.4 | Published example and actual ALS label agree | Open |
 | 1.16 A20 framework links | Refresh references | 9.4 | CLI and environment documentation links target relevant .NET 10 instructions and precedence examples work | Open |
 

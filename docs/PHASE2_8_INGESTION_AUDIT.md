@@ -85,7 +85,7 @@ The validator accepts text and nullable numbers. MVC and JSON contracts can reje
 | Cloud dateutc integer Unix milliseconds, exact UTC precision and range checks | U1,4–6,46, S Device.ParseDateUtc | Precision, oversized integer, malformed string and absence covered. Non-integer tokens rejected by inspection. | No live cloud traffic. Fractional and boolean JSON tokens lack direct cases. |
 | Separate invariant ISO parser with no automatic date fallback | U2,3,45, S Device | UTC milliseconds preserved. ISO-only DTO left dateutc missing. | Simultaneous invalid dateutc and valid date inspected only. |
 | Inclusive five-minute skew, beyond invalid | U56,57, G3, S Prepare | +5 min classified as skew. Next tick, local second and cloud millisecond invalid in respective helpers. Writer selects valid and skew only. | G3 verified publication at +90 seconds and retention at +24 hours. |
-| Preserve historical lightning time independently. Local seconds, cloud milliseconds | U43,44,58, S contracts and Prepare | 1797998187 s and 1797998187000 ms resolved to the same UTC instant. Overflow rejected. | No lightning event metric or classification during normal apply. Combined invalid observation and historical event not explicitly exercised. |
+| Preserve historical lightning time independently. Local seconds, cloud milliseconds | U43,44,58, S contracts and Prepare | 1040615787 s and 1040615787000 ms resolved to the same UTC instant. Overflow rejected. | No lightning event metric or classification during normal apply. Combined invalid observation and historical event not explicitly exercised. |
 
 ### Preparation, application, diagnostics and compatibility
 

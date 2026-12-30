@@ -19,6 +19,14 @@ Astronomical observatories are an important supported use case, but ALS must rem
 - Never fabricate missing or invalid weather measurements.
 - Keep core weather processing independent of external integrations.
 
+### Network policy
+
+- Keep ALS network-policy neutral for diverse deployments. Do not impose source or destination IP, subnet or VLAN restrictions in the application or distributed service defaults.
+- Keep listener addresses, ports and integration endpoints configurable. Never hardcode deployment-specific addresses in application logic or distributed defaults.
+- Deployment administrators own network security and firewall policy. Firewall examples are optional guidance. Reverse proxies are optional. The supervised VM's port-based UFW policy applies only to that VM.
+- Document the shared, unauthenticated HTTP listener and recommend against public Internet exposure. Reachable clients can submit observations and interact with enabled services.
+- Retain application-level validation, credential protection, least privilege and non-network service hardening regardless of deployment policy.
+
 ## 3. Supported Platforms
 
 - Target .NET 10 LTS.
@@ -129,6 +137,14 @@ Do not claim that ALS alone guarantees observatory safety. Network failures, hos
 - Review dependency vulnerabilities.
 - Use bounded timeouts, queues, retries, and resource consumption.
 - Ensure local weather collection does not depend on external release checks or optional internet services.
+
+### Repository privacy
+
+- Keep the repository deployment-neutral. Follow CONTRIBUTING.md and the release review in docs/RELEASE_REVIEW.md.
+- Keep live configurations, captures, logs, backups and original commissioning evidence outside the checkout in owner-only storage. Ignored files are still local disclosure risks.
+- Never include personal paths, addresses, topology, locations, station or device identities, credentials or data source identifiers in source, examples, tests, reports, media or automation. Preserve public attribution and Git authorship.
+- Use documentation networks, reserved example domains, synthetic identifiers and credential file references. Preserve protocol defaults and loopback. Sanitize fixture metadata and timestamps while retaining regression behavior.
+- Run the privacy checks before committing. Never print suspect values or put them in checks, issue reports or command arguments. Report locations privately and obtain explicit approval for any history rewrite.
 
 ## 10. Coding Standards
 

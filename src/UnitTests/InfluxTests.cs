@@ -270,8 +270,8 @@ public sealed class InfluxTests
 		socket.Start();
 		var port = ((IPEndPoint)socket.LocalEndpoint).Port;
 		await using var host = new EndpointHost("""{"Integrations":{"InfluxDB":{"Enabled":true,"Org":"wrong","Bucket":"wrong"}}}""",
-			new() { ["AmbientWeather_Integrations__InfluxDB__Bucket"] = "weather", ["AmbientWeather_Integrations__InfluxDB__Org"] = "override" },
-			"--Integrations:InfluxDB:Org=ALS", $"--Integrations:InfluxDB:Endpoint=http://127.0.0.1:{port}",
+			new() { ["AmbientWeather_Integrations__InfluxDB__Bucket"] = "example-bucket", ["AmbientWeather_Integrations__InfluxDB__Org"] = "override" },
+			"--Integrations:InfluxDB:Org=example-org", $"--Integrations:InfluxDB:Endpoint=http://127.0.0.1:{port}",
 			"--Integrations:InfluxDB:AllowInsecureHttp=true", $"--Integrations:InfluxDB:TokenFile={_settings.TokenFile}",
 			"--Weather:Stations:0:Id=fixture", "--Weather:Stations:0:SingleSenderLocal=true",
 			"--Integrations:RestApi:Enabled=true", "--Observability:Metrics:Enabled=true");
@@ -286,7 +286,7 @@ public sealed class InfluxTests
 		using var connection = await socket.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(10));
 		using var stream = connection.GetStream();
 		using var reader = new StreamReader(stream);
-		Assert.That(await reader.ReadLineAsync(), Is.EqualTo("POST /api/v2/write?org=ALS&bucket=weather&precision=ms HTTP/1.1"));
+		Assert.That(await reader.ReadLineAsync(), Is.EqualTo("POST /api/v2/write?org=example-org&bucket=example-bucket&precision=ms HTTP/1.1"));
 		int size = 0;
 		while (await reader.ReadLineAsync() is { Length: > 0 } header)
 			if (header.StartsWith("Content-Length: ")) size = int.Parse(header[16..]);

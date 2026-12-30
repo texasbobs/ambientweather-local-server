@@ -74,7 +74,7 @@ http_request_duration_seconds_bucket{code="200",method="GET",controller="Ambient
 http_request_duration_seconds_bucket{code="200",method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics",le="+Inf"} 1
 # HELP dotnet_build_info Build information about prometheus-net.DotNetRuntime and the environment
 # TYPE dotnet_build_info gauge
-dotnet_build_info{version="4.3.0.0",target_framework=".NETCoreApp,Version=v6.0",runtime_version=".NET 6.0.36",os_version="Linux 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026",process_architecture="X64",gc_mode="Workstation"} 1
+dotnet_build_info{version="4.3.0.0",target_framework=".NETCoreApp,Version=v6.0",runtime_version=".NET 6.0.36",os_version="Linux example",process_architecture="X64",gc_mode="Workstation"} 1
 # HELP process_cpu_seconds_total Total user and system CPU time spent in seconds.
 # TYPE process_cpu_seconds_total counter
 process_cpu_seconds_total 0.6
@@ -121,7 +121,7 @@ dotnet_threadpool_queue_length_bucket{le="+Inf"} 0
 dotnet_total_memory_bytes 7738696
 # HELP ambientweather_api_build_info Build info for the running instance.
 # TYPE ambientweather_api_build_info gauge
-ambientweather_api_build_info{version="1.2.0",os="Unix",os_version="Unix 6.18.58.1",dotnet_runtime="6.0.36",is_docker="False"} 1
+ambientweather_api_build_info{version="1.2.0",os="Unix",os_version="Linux example",dotnet_runtime="6.0.36",is_docker="False"} 1
 # HELP http_requests_in_progress The number of requests currently in progress in the ASP.NET Core pipeline. One series without controller/action label values counts all in-progress requests, with separate series existing for each controller-action pair.
 # TYPE http_requests_in_progress gauge
 http_requests_in_progress{method="GET",controller="AmbientWeatherMetrics",action="Get",endpoint="api/ambientweather/metrics"} 0

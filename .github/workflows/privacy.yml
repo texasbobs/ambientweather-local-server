@@ -1,0 +1,27 @@
+name: Repository privacy
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  privacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out candidate as data
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          path: candidate
+      - name: Load checks from the base revision on pull requests
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+          path: policy
+          sparse-checkout: tools
+      - name: Test scanner with synthetic data
+        working-directory: policy
+        run: python3 -B tools/test_privacy_check.py
+      - name: Scan candidate Git blobs without executing candidate code
+        working-directory: candidate
+        run: python3 -I -B ../policy/tools/privacy_check.py --staged

@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+python3 -B tools/test_privacy_check.py
+exec python3 -B tools/privacy_check.py --staged

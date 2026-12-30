@@ -30,15 +30,15 @@ public class LightningDistanceTests
 	public void HistoricalLightningEventTimestampUsesUnixSeconds()
 	{
 		var receipt = new DateTimeOffset(2026, 12, 28, 12, 0, 0, TimeSpan.Zero);
-		var result = ObservationValidator.ClassifyUnixSeconds(1797998187, receipt);
+		var result = ObservationValidator.ClassifyUnixSeconds(1040615787, receipt);
 		Assert.That(result.State, Is.EqualTo(TimestampState.Valid));
-		Assert.That(result.Value, Is.EqualTo(DateTimeOffset.FromUnixTimeSeconds(1797998187)));
+		Assert.That(result.Value, Is.EqualTo(DateTimeOffset.FromUnixTimeSeconds(1040615787)));
 	}
 
 	[Test]
 	public void LocalSecondsAndCloudMillisecondsDtoMappingsRepresentTheSameLightningInstant()
 	{
-		const ulong localSeconds = 1797998187;
+		const ulong localSeconds = 1040615787;
 		const ulong cloudMilliseconds = localSeconds * 1000;
 		var receipt = new DateTimeOffset(2026, 12, 28, 12, 0, 0, TimeSpan.Zero);
 		var local = new AmbientWeatherMetricsPostRequest { Lightning_Time = localSeconds };

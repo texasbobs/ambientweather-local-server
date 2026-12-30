@@ -1,20 +1,22 @@
 # WS-5000 overnight capture and original ALS replay
 
-**Hardware observations, December 23–24, 2026.** The operator identified the console as a WS-5000. This is an analysis of accepted HTTP requests, not a wire trace or an authenticated device identity. The collector ran independently of ALS. Its HTTP acknowledgements must not be confused with the ALS replay results.
+**Hardware observations, rebased to synthetic dates.** The operator identified the console as a WS-5000. This is an analysis of accepted HTTP requests, not a wire trace or an authenticated device identity. The collector ran independently of ALS. Its HTTP acknowledgements must not be confused with the ALS replay results.
 
 **Result:** Original ALS returned HTTP 400 on every one of the 1,160 sanitized queries. The station reported a historical lightning distance of 27 throughout the window. ALS treats that measurement as a two-value enum and rejects the entire packet. The leading ampersand was harmless in the replay controls.
 
+Receipt, observation and strike timestamps share a fixed date shift. Durations and sensor values are unchanged. Keep original timestamps and capture hashes private.
+
 ## Fixed analysis window
 
-The live file continued growing. Read the first **2,035,330 bytes** (about 1.94 MiB, ending on a newline) of `$HOME/als-capture/station/observations.jsonl`. The SHA-256 of that prefix is `e941264fb618409f88ff87b86c5a4575dec8a0e195d6311ab1fdc940c5bbac71`. No full capture is included in this repository.
+The live file continued growing. Read the first **2,035,330 bytes** (about 1.94 MiB, ending on a newline) of `$HOME/als-capture/station/observations.jsonl`. Retain the SHA-256 of the exact prefix with private evidence. No full capture is included in this repository.
 
 | Measure | Result |
 |---|---|
 | Complete JSON Lines records | 1,160, observation stream only, consecutive sequence numbers 1–1160 |
-| First receipt | 2026-12-23 23:24:23.022416 UTC |
-| Last receipt | 2026-12-24 18:13:11.786230 UTC |
+| First receipt | 2002-12-23 23:24:23.022416 UTC |
+| Last receipt | 2002-12-24 18:13:11.786230 UTC |
 | Elapsed receipt time | 18 h 48 min 48.763814 s |
-| Station dateutc span | 2026-12-23 23:24:21 through 2026-12-24 18:13:11, interpreted as UTC |
+| Station dateutc span | 2002-12-23 23:24:21 through 2002-12-24 18:13:11, interpreted as UTC |
 | HTTP | 1,160 GETs to `/api/ambientweather/metrics`, empty bodies, headers Host, Connection (close), User-Agent |
 | Record integrity | 0 unreadable lines, 0 missing sequence numbers, 0 duplicate field names, 0 duplicate sanitized queries, 0 duplicate or retrograde station times |
 | Duplicate measurements | Only #81 and #82 had identical non-time fields. Distinct station times 00:42:15 and 00:43:13 UTC and receipts 58.413001 s apart indicate separate uploads |
@@ -75,7 +77,7 @@ The [Ambient Weather data dictionary](https://github.com/ambient-weather/api-doc
 | temp2f | D1 | 27.0–48.7 | °F, channel 2 | 0 |
 | batt2 | integer | 1 | channel 2 battery flag | 0 |
 | lightning_day | integer | 0 | daily count | 0 |
-| lightning_time | 10-digit integer | 1797998187 | apparent Unix seconds | 0 |
+| lightning_time | 10-digit integer | 1040615787 | apparent Unix seconds | 0 |
 | lightning_distance | integer | 27 | numeric, cloud convention miles, local unit unconfirmed | 0 |
 | batt_lightning | integer | 0 | lightning battery flag | 0 |
 
@@ -83,8 +85,8 @@ The [Ambient Weather data dictionary](https://github.com/ambient-weather/api-doc
 
 - **Rain gap.** All fields were present in 1,102 packets. At #1031–1088 inclusive (16:07:39–17:03:04 UTC station time) all six rain amounts and battrain disappeared together. #1030 and #1089 bracket the gap, 57 min 22.129898 s apart by receipt. Other fields continued. The record cannot establish whether the cause was sensor communication, console behavior or another condition.
 - **Rain counters.** eventrainin was 0.047 in #1–180 and first became 0.000 at #181 (02:19:36 UTC), with 922 zero readings overall. This was separate from either midnight. No nonzero hourly or daily rain or change to weekly, monthly or yearly totals was observed when present.
-- **Day boundaries.** #37/38 bracket UTC midnight and #407/408 bracket midnight in America/Chicago (CST, UTC−6, the host zone). At 05:59:39 → 06:00:37 UTC maxdailygust dropped from 34.67 to 5.59 mph, consistent with local rollover. Daily rain and lightning_day stayed zero across both boundaries. A reset from zero to zero cannot establish either reset schedule or the console's configured time zone.
-- **Historical strike.** Interpreted as seconds, 1797998187 gives 2026-12-23 03:56:27 UTC, already about 19 h 28 min old at capture start. The cloud dictionary describes milliseconds. Do not use a single time unit across both sources. No event transition, new strike, lightning_hour or distance change occurred. Neither a fresh packet nor a repeated strike timestamp proves detector health. Retain historical event time separately from observation, receipt and last sensor update.
+- **Day boundaries.** #37/38 bracket UTC midnight and #407/408 bracket midnight in a comparison clock six hours behind UTC. At 05:59:39 → 06:00:37 UTC maxdailygust dropped from 34.67 to 5.59 mph, consistent with local rollover. Daily rain and lightning_day stayed zero across both boundaries. A reset from zero to zero cannot establish either reset schedule or the console's configured time zone.
+- **Historical strike.** Interpreted as seconds, 1040615787 gives 2002-12-23 03:56:27 UTC, already about 19 h 28 min old at capture start. The cloud dictionary describes milliseconds. Do not use a single time unit across both sources. No event transition, new strike, lightning_hour or distance change occurred. Neither a fresh packet nor a repeated strike timestamp proves detector health. Retain historical event time separately from observation, receipt and last sensor update.
 - **Battery.** The documented convention for lightning is 0 OK, 1 low, reversed from the usual outdoor, indoor and channel flags. The readings are consistent with normal batteries under those conventions. No transitions or direct battery checks established local polarity. Do not infer detector liveness from a constant zero.
 - **Leading separator.** Every stored query starts with an ampersand after the question mark. The collector splits on ampersands, so the first segment becomes an empty name and empty value. No actual empty-name assignment was on the wire in the recorded target. Console concatenation is a plausible cause. Keep the delimiter in regression targets and ignore the empty segment during interpretation.
 - **stationtype.** The capture tool accepts only a narrow WS model pattern or numeric values in clear text. Other model or firmware descriptors can be unnecessarily masked. A single consistent alias proves redaction, not what the descriptor contained. The original is unrecoverable from this file. A later review should allow only verified model and firmware components while protecting embedded identifiers. Do not assume the literal value WS-5000.
@@ -105,7 +107,7 @@ The full packet fails model binding before the handler. See `src/Common/Contract
 
 ## Fixtures and planned compatibility
 
-[16 hardware-derived JSONL records](fixtures/runtime/hardware/ws5000/observations.jsonl) preserve the recorded method, path and query, encoded spaces, spelling, ordering, precision, arrival time and original interval from the preceding capture packet. The intervals are not differences between selected rows. Header values identifying the host and client and both masked query aliases were replaced. Bodies are empty. The query names remain for binding tests. These records are distinct from [synthetic probes](fixtures/runtime/synthetic/). No modified diagnostic controls are presented as hardware traffic.
+[16 hardware-derived JSONL records](fixtures/runtime/hardware/ws5000/observations.jsonl) preserve the recorded method, path and query, encoded spaces, spelling, ordering, precision, relative arrival time and original interval from the preceding capture packet. The intervals are not differences between selected rows. Header values identifying the host and client and both masked query aliases were replaced. Bodies are empty. The query names remain for binding tests. These records are distinct from [synthetic probes](fixtures/runtime/synthetic/). No modified diagnostic controls are presented as hardware traffic.
 
 | Sequences | Selection |
 |---|---|

@@ -188,3 +188,17 @@ Successful reads return 200, including a reported stream whose fields are all st
 | 500 | `read_failed` | Unexpected read failure |
 
 Unregistered routes return the host's 404 and unsupported methods normally return 405. These routing responses may have empty bodies. Disabled REST routes are absent from Swagger. If a configured upload path collides with a REST route, the receiver retains priority, ALS warns on standard error and REST stays inactive. Choose a separate path and restart.
+
+## Phase 9 lightweight snapshot
+
+**Planned before public release.** The deployed Phase 8A API still uses the response shape documented above. The following requirements apply to the future `GET /api/v1/weather/stations/{id}/current?source=local|cloud` response.
+
+- Read one atomic view of the requested station and source. Return only the station ID, source, one UTC observation timestamp and the latest available measurement values. Preserve source timestamp integrity. Never substitute receipt or request time.
+- Cover every available measurement, including optional sensors and channels. Report each measurement once using descriptive, consistently named fields with unambiguous unit suffixes. Preserve numerical precision and legitimate zeros. Omit unavailable values and sensors that have never reported.
+- Apply no age or freshness cutoff. Omit per-field timestamps, validation status, freshness metadata, historical values and duplicate representations. Preserve detailed sensor diagnostics under `/health`.
+
+Consumers decide whether observations are recent enough for their purpose. Sensors can update at different times. A single snapshot timestamp cannot establish the age of every value. Document its meaning for partial updates and direct consumers needing per-sensor timing to `/health`.
+
+Latest available values may be stale. Inclusion in the snapshot does not establish safety qualification. Keep validation, timestamp integrity, ordering and freshness enforcement intact internally. Preserve ObservingConditions availability checks and all SafetyMonitor decisions, holds and recovery requirements. Neither device may derive eligibility from the lightweight REST projection.
+
+When implementing, update the API reference, schema, examples and migration guidance. Add regression tests for optional channels, missing and never-reported sensors, zeros, precision, mixed-age partial updates, source isolation, timestamp integrity, excluded metadata, diagnostic continuity and unchanged Alpaca behavior with stale or invalid evidence.
