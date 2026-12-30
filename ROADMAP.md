@@ -205,6 +205,7 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [ ] Reconcile draft workflow location with the documentation and verify manual Docker regression execution for read-only mounts, effective identity, both startup paths and output permissions.
   - [x] Replace the remote theme and `github-pages` meta-gem with the locked Just the Docs theme gem and the small set of Jekyll plugins required by the current site. The refreshed RubySec audit found no vulnerable locked gems. The local production build is reproducible, all 53 themed pages and sidebar entries match the saved baseline, and all 3,258 local file references resolve.
   - [x] Correct Pages-local routes and repository-file links in the generated documentation.
+  - [x] Audit the restored .NET 10 solution and separate WebUI graph against NuGet vulnerability data: `develop` has no findings and no `NU1900`; document the seven inherited findings from the older `main` snapshot. Defer major-version upgrades until after the public preview.
   - [ ] Complete browser-based appearance and interactive search checks, then verify a hosted Pages workflow run. These gates do not authorize deployment; the existing `github-pages` environment approval remains required.
   - [x] Use Dependabot to propose automated dependency upgrade pull requests.
   - [x] Configure GitHub Actions to run regression testing for pull requests on clean, isolated runners. Verify an actual PR-triggered run.
