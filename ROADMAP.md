@@ -23,7 +23,7 @@ See [Phase 0 completion and limitations](docs/PHASE0_COMPLETION.md) and [WS-5000
 - [x] Retarget all five projects to .NET 10 LTS. Standalone WebUI remains blocked by pre-existing missing contracts.
 - [x] Modernize NuGet dependencies and audit the resolved project graphs.
 - [x] Target .NET 10 in the PR build and test workflow. Hosted execution remains unverified.
-- [x] Update Docker SDK and runtime definitions for .NET 10. Image builds remain unverified.
+- [x] Pin Docker SDK and runtime to reviewed .NET 10 servicing manifests with AMD64/ARM64 support; add locked restore and non-publishing SBOM/scanning CI. GHCR is the intended future container registry; publication remains disabled pending hosted validation and separate release approval.
 - [x] Remove unused dependencies and replace the deprecated Jaeger exporter.
 - [x] Remove the external release lookup from the startup path (Phase 2.4).
 - [x] Validate Windows x64 solution build and API publish. Application Control blocked runtime verification.
@@ -40,7 +40,7 @@ See [Phase 1 modernization](docs/PHASE1_MODERNIZATION.md) for dependency version
 - [x] Phase 2.4 — Offline startup and polling reliability. [Implementation and regression results](docs/PHASE2_4_RELIABILITY.md)
 - [x] Phase 2.5 — Measurement and timestamp classification helpers. Phase 2.6 integrated field validation and serialized metric application. [Policy](docs/PHASE2_5_VALIDATION_POLICY.md), [results](docs/PHASE2_5_VALIDATION.md).
 - [x] Phase 2.6 — Field-level measurement and timestamp validation, duplicate query rejection, prepared Prometheus packet updates, and serialized ALS metric writers. Prometheus scrapes are not transactionally synchronized, and unexpected apply failures are not rolled back. Cloud `dateutc` is consumed as UTC Unix milliseconds; the separate ISO `date` field is not an implicit fallback. [Policy and implementation results](docs/PHASE2_6_INGESTION.md).
-- [x] Phase 2.7 — Complete upstream issue and pull request investigation. [Inventory and remediation decisions](docs/UPSTREAM_ISSUE_REVIEW.md). Remediation is deferred. Cloud issues #29/#43 and MAC fallback issue #23 remain unresolved pending dedicated cloud integration testing in Phase 9 before the first public production release. Docker issue #41, its configuration-path and permission concerns, and completion and approval of the draft Docker regression infrastructure are deferred to Phase 9; see [Phase 2.7.2 review](docs/PHASE2_7_2_DOCKER_REVIEW.md).
+- [x] Phase 2.7 — Complete upstream issue and pull request investigation. [Inventory and remediation decisions](docs/UPSTREAM_ISSUE_REVIEW.md). Cloud issues #29/#43 and MAC fallback issue #23 remain unresolved pending dedicated cloud integration testing in Phase 9. Docker issue #41's static configuration-path and permission findings are remediated; read-only mounts, persistent volumes and shutdown still require the hosted container regression run. See [Phase 2.7.2 review](docs/PHASE2_7_2_DOCKER_REVIEW.md).
 - [x] Phase 2.8 — Final regression and security review. [Phase 2 results and remaining limits](docs/PHASE2_COMPLETION.md).
 - [ ] Update public and internal documentation alongside implementation throughout every remaining phase. Clearly distinguish implemented, tested, experimental, planned and unsupported functionality. Do not advertise compatibility before it is verified.
 
@@ -202,7 +202,11 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [ ] Review existing documentation for obsolete instructions, broken links and inconsistencies before the first public release.
   - [ ] Keep internal development reports separate from end-user documentation.
 - [x] Phase 9.2: Contribution Governance and Pull Request Validation. Infrastructure accepted; hosted push checks passed and repository settings were configured. Remaining verification and release gates are listed below.
-  - [ ] Reconcile draft workflow location with the documentation and verify manual Docker regression execution for read-only mounts, effective identity, both startup paths and output permissions.
+  - [x] Pin the .NET 10 SDK/runtime servicing manifests for AMD64 and ARM64, replace the stale application image Compose reference with a local build, add three-RID NuGet lockfiles/locked restores, and remove the obsolete profiling dependency and unnecessary OS packages.
+  - [x] Add per-architecture non-publishing container regression, CycloneDX SBOM and Trivy vulnerability/secret scan jobs. No findings are ignored; local image execution remains unavailable in this environment.
+  - [ ] Review the hosted AMD64/ARM64 container regression and scan artifacts, including read-only configuration, effective identity, persistence, graceful shutdown, image contents and all vulnerability findings.
+  - [ ] Confirm `Container regression and security (amd64)` and `Container regression and security (arm64)` pass in hosted CI before adding them to the existing `main` required status checks. Existing repository ruleset status was not inspectable from this local environment.
+  - [x] Pin every action used by the revised workflow to a full commit SHA, retain `contents: read`, generate and scan SBOMs for both architectures, and verify Dependabot covers Docker dependencies and GitHub Actions. GHCR is the intended future registry; all publication workflows remain disabled.
   - [x] Replace the remote theme and `github-pages` meta-gem with the locked Just the Docs theme gem and the small set of Jekyll plugins required by the current site. The refreshed RubySec audit found no vulnerable locked gems. The local production build is reproducible, all 53 themed pages and sidebar entries match the saved baseline, and all 3,258 local file references resolve.
   - [x] Correct Pages-local routes and repository-file links in the generated documentation.
   - [x] Audit the restored .NET 10 solution and separate WebUI graph against NuGet vulnerability data: `develop` has no findings and no `NU1900`; document the seven inherited findings from the older `main` snapshot. Defer major-version upgrades until after the public preview.
@@ -231,7 +235,7 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [x] Establish or update CONTRIBUTING.md, SECURITY.md, pull request templates, issue templates and a maintainer review checklist.
   - [x] Document branch protection and required status checks where supported, vulnerability reporting and release acceptance criteria.
   - [x] Record squash merging from feature branches into `develop` and merge commits when promoting `develop` to `main`.
-  - [ ] Inspect Docker runtime behavior and image layers before any public release.
+  - [ ] Inspect Docker runtime behavior and image layers on hosted AMD64/ARM64 runners and review the resulting SBOM, secret scan and vulnerability reports before any public release.
   - [ ] Reconcile remaining dependency vulnerability findings and verify CodeQL coverage of modernized application code.
   - [ ] Require appropriate regression tests for defect corrections and new functionality.
   - [ ] Require explicit review of safety-critical changes and evidence of fail-safe behavior under failure conditions.

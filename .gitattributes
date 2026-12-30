@@ -1,3 +1,7 @@
 /.githooks/pre-commit text eol=lf
 /api.configuration.example.json text eol=lf
 /grafana/grafana_dashboard.json text eol=lf
+/docker/Dockerfile text eol=lf
+/docker/docker-compose.yaml text eol=lf
+/docker/entrypoint.sh text eol=lf
+/tools/docker-regression/run.sh text eol=lf

@@ -14,6 +14,8 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Added
 
+- Added committed NuGet lockfiles for Windows x64, Linux x64 and Linux ARM64 and locked restores in CI and Docker builds. Docker SDK/runtime servicing manifests are digest-pinned; AMD64 and ARM64 CI builds run container regression tests, produce CycloneDX SBOMs and scan both the application/runtime image and SDK base across all vulnerability severities and for secrets with pinned Trivy.
+- Docker remediation is provisionally accepted pending hosted AMD64/ARM64 regression and scan review. CI action references use full commit SHAs, permissions remain `contents: read`, Trivy findings and scanner failures fail the gate, and Dependabot covers Docker and GitHub Actions. GHCR is the intended future container registry; publication workflows remain disabled. Before requiring the new checks on `main`, review hosted results for `Container regression and security (amd64)` and `Container regression and security (arm64)`; the existing ruleset could not be inspected locally.
 - [Phase 8B](docs/PHASE8B_PLAN.md) adds reported lightning counts, source-specific distances, strike times and raw battery codes to InfluxDB. Repeated reports retain their observation times. No backfill or lightning protection is enabled.
 - [Phase 8 accepted](docs/PHASE8_COMPLETION.md) after the maintainer independently verified all 42 expected field rows in InfluxDB Data Explorer. Phase 8B preserves those existing fields.
 - Optional [InfluxDB v2 writer](docs/INFLUXDB.md) for explicitly bound stations. Sends normalized local and cloud observations asynchronously with bounded retries, external token files and delivery health. Disabled by default.
@@ -34,6 +36,7 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Changed
 
+- Removed the retired Pyroscope binary and startup mode, unneeded Bash/tzdata/util-linux packages, root startup and recursive permission mutation. The API now runs directly as UID/GID 1017, reads configuration from its loader path, retains writable `/app/data` and `/app/output` persistence paths, and receives graceful shutdown signals. The application Compose example builds locally; the docs image Compose file was replaced by the committed locked Jekyll build workflow.
 - Added optional station bindings, freshness overrides and bounded station and Prometheus identity admission. Defaults are 16 stations and 64 public metric tuples. Existing identities continue updating at capacity. See [Phase 3 configuration and compatibility](docs/PHASE3_COMPLETION.md#configuration-and-compatibility).
 - Disabled Prometheus now skips weather output entirely. Enabled gauges retain packet order and original units, so they can differ from ordered snapshots. Output failures leave published state intact.
 - Retargeted all five projects, PR validation and Docker definitions to .NET 10 LTS. Updated NuGet dependencies and switched the existing tests to NUnit constraint assertions.

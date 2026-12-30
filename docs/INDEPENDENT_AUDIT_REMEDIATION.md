@@ -37,9 +37,9 @@ Source: independent code-review-report.md, 29 December 2026, baseline 90d4713. O
 | 2.4 A10 CORS | Restrict browser origins | 9.4 | Untrusted origins receive no access grants on ingestion, metrics, documentation or optional APIs. Test nonbrowser clients separately | Open |
 | 2.5 A10 Swagger | Restrict production exposure | 9.4 | Production default hides UI and schema, explicit development access tested and existing tests updated intentionally | Open |
 | 2.6 UDP reuse | Retain shared UDP discovery | 7A / 9.4 | Preserve port sharing per [Alpaca reference §5.8.2](https://ascom-standards.org/AlpacaDeveloper/ASCOMAlpacaAPIReference.html), verify coexistence on target OS and document local trust | Loopback recovery verified, platform coexistence open |
-| 2.7a A03 root runtime | Enforce least privilege | 9.4 | Verify effective non-root UID and minimum writable directories in both entrypoint modes | Open |
-| 2.7b A03 read-only configuration and recursive ownership | Fix #41 | 9.4 | Both startup paths accept read-only config, preserve mount content/permissions and allow required output | Open |
-| 2.7c A04 Pyroscope | Remove or pin reviewed binary | 9.4 | Reproducible verified provenance, license and architecture checks for every retained binary | Open |
+| 2.7a A03 root runtime | Enforce least privilege | 9.4 | Verify effective non-root UID and minimum writable directories | Source uses UID/GID 1017 and restricts writes to persistent data/output; hosted runtime regression pending |
+| 2.7b A03 read-only configuration and recursive ownership | Fix #41 | 9.4 | Read-only config works, mount remains unchanged, persistent data/output remain writable | Recursive startup mutations removed; hosted runtime regression pending |
+| 2.7c A04 Pyroscope | Remove unmaintained binary | 9.4 | No profiling binary/image/runtime dependency remains | Removed from Dockerfile and entrypoint; hosted image inspection pending |
 | 2.8a A02 publishing on PR | Consolidate with 1.11 | 9.4 | Fork and internal PR traces show no secrets or publishing steps | Open |
 | 2.8b A01 actions | Validate versions and pin reviewed revisions | 9.4 | Verify each referenced action exists and record immutable revisions and update procedure | Open |
 | 2.8c A01 permissions | Limit job capabilities and runtime | 9.4 | Explicit minimum scopes and timeouts, write access limited to authorized publishing | Open |
@@ -57,7 +57,7 @@ Source: independent code-review-report.md, 29 December 2026, baseline 90d4713. O
 | 3.6 A09 cloud attributes | Align serializer and DTO mapping | 9.4 | Exercise real decoder with sanitized aliases, nulls, timestamps and supported location shapes, reject unrelated errors | Open |
 | 3.7 A15 Device constructor | Assess compatible simplification | 9.4 | Preserve public construction and JSON bindings or obtain approval, verify every supported channel and missing values | Open |
 | 3.8a A17 SettingsDb.json | Confirm obsolete before removal | 9.4 | Verify publish, startup and existing installs without seed or retain documented requirement | Open |
-| 3.8b A03 literal directory | Correct Docker data path | 9.4 | Image has intended directory and ownership with no literal brace directory | Open |
+| 3.8b A03 literal directory | Correct Docker data path | 9.4 | Image has intended directory and ownership with no literal brace directory | Dockerfile explicitly creates `/app/data` and `/app/output`; hosted image inspection pending |
 | 3.8c A12 image spelling | Consolidate with 1.4 | 9.4 | Verify renamed image in rendered documentation | Open |
 | 3.8d A23 Phase 7 architecture | Preserve amended design for inclusion | 7A | Review architecture alongside implementation and include in maintainer-authorized change | Present, uncommitted |
 | 3.9 local outputs | Keep build artifacts excluded | 9.4 | Verify clean checkout, ignore rules and artifact-free source manifests without deleting user files | Reported, isolated builds verified |

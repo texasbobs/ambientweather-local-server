@@ -3,6 +3,10 @@
 !LICENSE
 !api.configuration.example.json
 !docker/entrypoint.sh
+!src/Directory.Build.props
+!src/Api/packages.lock.json
+!src/Common/packages.lock.json
+!src/Core/packages.lock.json
 !src/Api/Alpaca/AlpacaProtocol.cs
 !src/Api/Alpaca/AlpacaServer.cs
 !src/Api/Alpaca/Discovery.cs

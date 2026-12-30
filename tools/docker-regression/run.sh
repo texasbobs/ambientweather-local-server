@@ -6,14 +6,24 @@ if [[ $# -ne 1 ]]; then
   exit 2
 fi
 
+if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+  echo "Docker CLI and a usable Docker Engine are required." >&2
+  exit 2
+fi
+
 IMAGE=$1
 ARTIFACT_DIR=${ALS_TEST_ARTIFACT_DIR:-"${RUNNER_TEMP:-${TMPDIR:-/tmp}}/als-docker-regression"}
 WAIT_SECONDS=${ALS_TEST_WAIT_SECONDS:-35}
+if [[ ! $WAIT_SECONDS =~ ^[1-9][0-9]*$ ]]; then
+  echo "ALS_TEST_WAIT_SECONDS must be a positive integer." >&2
+  exit 2
+fi
 mkdir -p "$ARTIFACT_DIR"
 chmod 700 "$ARTIFACT_DIR"
 
 WORK_DIR=$(mktemp -d)
 CONTAINERS=()
+VOLUMES=()
 FAILURES=0
 PASS=0
 FAIL=0
@@ -21,6 +31,9 @@ FAIL=0
 cleanup() {
   for container in "${CONTAINERS[@]}"; do
     docker rm -f "$container" >/dev/null 2>&1 || true
+  done
+  for volume in "${VOLUMES[@]}"; do
+    docker volume rm "$volume" >/dev/null 2>&1 || true
   done
   rm -rf "$WORK_DIR"
 }
@@ -62,17 +75,23 @@ new_name() {
   printf 'als-reg-%s-%s' "$$" "$1"
 }
 
+new_volume() {
+  local volume
+  volume=$(new_name "$1")
+  docker volume create "$volume" >/dev/null
+  VOLUMES+=("$volume")
+  printf '%s\n' "$volume"
+}
+
 start_container() {
-  local name=$1 mode=$2 config=$3 output=$4 config_mode=${5:-rw}
-  local config_mount launch_output
+  local name=$1 config=$2 data_volume=$3 output_volume=$4 launch_output
   CONTAINERS+=("$name")
-  config_mount="type=bind,src=$config,dst=/app/configuration.local.json"
-  [[ $config_mode == ro ]] && config_mount+=",readonly"
   if launch_output=$(docker run --detach --name "$name" \
     --publish 127.0.0.1::8080 \
-    --mount "$config_mount" \
-    --mount "type=bind,src=$output,dst=/app/output" \
-    "$IMAGE" "$mode" 2>&1); then
+    --mount "type=bind,src=$config,dst=/app/configuration.local.json,readonly" \
+    --mount "type=volume,src=$data_volume,dst=/app/data" \
+    --mount "type=volume,src=$output_volume,dst=/app/output" \
+    "$IMAGE" api 2>&1); then
     return 0
   else
     printf '%s\n' "$launch_output" | safe_text >"$ARTIFACT_DIR/${name}-launch.txt"
@@ -121,19 +140,8 @@ verify_local_ingestion() {
 
 verify_effective_app_identity() {
   local name=$1 label=$2 identity
-  identity=$(docker exec "$name" /bin/sh -c '
-    for status in /proc/[0-9]*/status; do
-      proc=${status%/status}
-      command=$(tr "\000" " " <"$proc/cmdline" 2>/dev/null || true)
-      case "$command" in
-        *api/Api*)
-          awk "/^Uid:/{u=\$3}/^Gid:/{g=\$3}END{print u \":\" g}" "$status"
-          exit 0
-          ;;
-      esac
-    done
-    exit 1
-  ' 2>/dev/null || true)
+  identity=$(docker exec "$name" /bin/sh -c \
+    'while read -r key real effective saved fs; do case "$key" in Uid:) uid=$effective ;; Gid:) gid=$effective ;; esac; done < /proc/1/status; printf "%s:%s\n" "$uid" "$gid"' 2>/dev/null || true)
   if [[ $identity == 1017:1017 ]]; then
     record_pass "$label API process effective UID/GID is 1017:1017"
   else
@@ -157,107 +165,91 @@ make_config() {
 JSON
 }
 
-CONFIG="$WORK_DIR/configuration.local.json"
-OUTPUT="$WORK_DIR/output"
-mkdir -m 700 "$OUTPUT"
+CONFIG="$WORK_DIR/configuration-readonly.json"
 make_config "$CONFIG"
+chmod 444 "$CONFIG"
+RO_HASH_BEFORE=$(sha256sum "$CONFIG" | awk '{print $1}')
+RO_PERMISSIONS_BEFORE=$(stat -c '%a:%u:%g' "$CONFIG")
+DATA_VOLUME=$(new_volume data)
+OUTPUT_VOLUME=$(new_volume output)
+API_NAME=$(new_name api)
 
 echo "Testing image: $IMAGE"
-echo "Synthetic configuration contains no credentials; cloud enrichment is disabled."
+echo "Synthetic configuration contains no credentials; cloud enrichment and traces are disabled."
 
-# Read-only mount regression: startup must succeed and leave the host file untouched.
-RO_CONFIG="$WORK_DIR/configuration-readonly.json"
-cp "$CONFIG" "$RO_CONFIG"
-chmod 444 "$RO_CONFIG"
-RO_HASH_BEFORE=$(sha256sum "$RO_CONFIG" | awk '{print $1}')
-RO_PERMISSIONS_BEFORE=$(stat -c '%a:%u:%g' "$RO_CONFIG")
-RO_NAME=$(new_name readonly)
-if start_container "$RO_NAME" api "$RO_CONFIG" "$OUTPUT" ro; then
-  RO_PORT=$(wait_for_metrics "$RO_NAME" || true)
-  if [[ -n $RO_PORT ]]; then
+if start_container "$API_NAME" "$CONFIG" "$DATA_VOLUME" "$OUTPUT_VOLUME"; then
+  API_PORT=$(wait_for_metrics "$API_NAME" || true)
+  if [[ -n $API_PORT ]]; then
     record_pass "read-only config mount allowed API startup"
-    verify_local_ingestion "$RO_PORT" "read-only config mode"
+    verify_local_ingestion "$API_PORT" "API mode"
+    verify_effective_app_identity "$API_NAME" "API mode"
   else
-    record_failure "read-only config mount did not reach the metrics endpoint"
-    capture_container_diagnostics "$RO_NAME" readonly-startup
+    record_failure "API mode did not reach the metrics endpoint"
+    capture_container_diagnostics "$API_NAME" api-startup
+  fi
+
+  if docker exec "$API_NAME" /bin/sh -c 'touch /app/data/.als-regression-marker /app/output/.als-output-marker' 2>/dev/null; then
+    record_pass "non-root API process can write to persistent data and output volumes"
+  else
+    record_failure "API process cannot write to persistent data or output volumes"
+  fi
+
+  if docker stop --time 10 "$API_NAME" >/dev/null 2>&1 && [[ $(docker inspect --format '{{.State.ExitCode}}' "$API_NAME") == 0 ]]; then
+    record_pass "container stopped cleanly after SIGTERM"
+  else
+    record_failure "container did not stop cleanly after SIGTERM"
+  fi
+
+  if docker start "$API_NAME" >/dev/null 2>&1; then
+    RESTART_PORT=$(wait_for_metrics "$API_NAME" || true)
+    if [[ -n $RESTART_PORT ]] && docker exec "$API_NAME" /bin/sh -c \
+      'test -f /app/data/.als-regression-marker && test -f /app/output/.als-output-marker' 2>/dev/null; then
+      record_pass "persistent data and output survived container restart"
+      docker exec "$API_NAME" /bin/sh -c 'rm -f /app/data/.als-regression-marker /app/output/.als-output-marker' 2>/dev/null || true
+    else
+      record_failure "persistent data or output did not survive container restart"
+      capture_container_diagnostics "$API_NAME" restart
+    fi
+  else
+    record_failure "container could not restart after SIGTERM"
   fi
 else
-  record_failure "container could not be launched with read-only config mount"
-  capture_container_diagnostics "$RO_NAME" readonly-startup
+  record_failure "container failed to launch with a read-only configuration mount"
+  capture_container_diagnostics "$API_NAME" api-startup
 fi
-RO_HASH_AFTER=$(sha256sum "$RO_CONFIG" | awk '{print $1}')
-RO_PERMISSIONS_AFTER=$(stat -c '%a:%u:%g' "$RO_CONFIG")
+
+RO_HASH_AFTER=$(sha256sum "$CONFIG" | awk '{print $1}')
+RO_PERMISSIONS_AFTER=$(stat -c '%a:%u:%g' "$CONFIG")
 if [[ $RO_HASH_BEFORE == "$RO_HASH_AFTER" && $RO_PERMISSIONS_BEFORE == "$RO_PERMISSIONS_AFTER" ]]; then
   record_pass "read-only config bytes, mode, and host ownership remained unchanged"
 else
   record_failure "read-only config bytes, mode, or host ownership changed"
 fi
 
-# Exercise the existing api mode with a writable synthetic config so later checks
-# still run when the known read-only startup defect is present.
-API_NAME=$(new_name api)
-if start_container "$API_NAME" api "$CONFIG" "$OUTPUT"; then
-  API_PORT=$(wait_for_metrics "$API_NAME" || true)
-  if [[ -n $API_PORT ]]; then
-    record_pass "api entrypoint mode reached the metrics endpoint"
-    verify_local_ingestion "$API_PORT" "api entrypoint mode"
-    verify_effective_app_identity "$API_NAME" "api entrypoint mode"
-    if docker exec --user 1017:1017 "$API_NAME" /bin/sh -c 'touch /app/output/.als-write-check && rm /app/output/.als-write-check' 2>/dev/null; then
-      record_pass "awuser can write to the configured output mount"
-    else
-      record_failure "awuser cannot write to the configured output mount"
-    fi
-    OUTPUT_OWNER=$(docker exec "$API_NAME" stat -c '%u:%g' /app/output 2>/dev/null || true)
-    if [[ $OUTPUT_OWNER == 1017:1017 ]]; then
-      record_pass "output mount is owned by UID/GID 1017:1017 inside the container"
-    else
-      record_failure "output mount owner was '${OUTPUT_OWNER:-unavailable}', expected 1017:1017"
-    fi
-  else
-    record_failure "api entrypoint mode did not reach the metrics endpoint"
-    capture_container_diagnostics "$API_NAME" api-startup
-  fi
+if docker run --rm --entrypoint /bin/sh "$IMAGE" -c '
+  set -eu
+  test -x /app/api/Api
+  test -r /app/configuration.local.json
+  test -d /app/data
+  test -d /app/output
+  test ! -e /usr/bin/pyroscope
+  test ! -e /app/.git
+  test ! -e /app/AGENTS.md
+  test ! -e /app/code-review-report.md
+  test ! -e /app/.env
+  for symbol in /app/api/*.pdb; do
+    test ! -e "$symbol"
+  done
+' >/dev/null 2>&1; then
+  record_pass "image contains expected runtime files and excludes build metadata, secrets and PDB symbols"
 else
-  record_failure "api entrypoint mode failed to launch"
-  capture_container_diagnostics "$API_NAME" api-startup
+  record_failure "image contents do not match the reviewed runtime file set"
 fi
 
-# Exercise pyroscope mode independently; use the same safe local-only config.
-PYRO_NAME=$(new_name pyroscope)
-if start_container "$PYRO_NAME" pyroscope "$CONFIG" "$OUTPUT"; then
-  PYRO_PORT=$(wait_for_metrics "$PYRO_NAME" || true)
-  if [[ -n $PYRO_PORT ]]; then
-    record_pass "pyroscope entrypoint mode reached the metrics endpoint"
-    verify_local_ingestion "$PYRO_PORT" "pyroscope entrypoint mode"
-    verify_effective_app_identity "$PYRO_NAME" "pyroscope entrypoint mode"
-  else
-    record_failure "pyroscope entrypoint mode did not reach the metrics endpoint"
-    capture_container_diagnostics "$PYRO_NAME" pyroscope-startup
-  fi
-else
-  record_failure "pyroscope entrypoint mode failed to launch"
-  capture_container_diagnostics "$PYRO_NAME" pyroscope-startup
-fi
-
-# Inspect image contents without invoking its entrypoint.
-if docker run --rm --entrypoint /bin/sh "$IMAGE" -c 'test -f /app/configuration.local.json' >/dev/null 2>&1; then
-  record_pass "bundled configuration exists at the application loader path"
-else
-  record_failure "bundled configuration is missing at /app/configuration.local.json"
-  docker run --rm --entrypoint /bin/sh "$IMAGE" -c 'find /app -maxdepth 3 -name configuration.local.json -print' 2>&1 | safe_text >"$ARTIFACT_DIR/bundled-config-path.txt" || true
-  cat "$ARTIFACT_DIR/bundled-config-path.txt"
-fi
-
-if docker run --rm --entrypoint /bin/sh "$IMAGE" -c 'test -d /app/data' >/dev/null 2>&1; then
-  record_pass "image contains the expected /app/data directory"
-else
-  record_failure "image is missing the expected /app/data directory"
-  docker run --rm --entrypoint /bin/sh "$IMAGE" -c 'find /app -maxdepth 1 -type d -print' 2>&1 | safe_text >"$ARTIFACT_DIR/data-directory-path.txt" || true
-  cat "$ARTIFACT_DIR/data-directory-path.txt"
-fi
+docker history --no-trunc "$IMAGE" 2>&1 | safe_text >"$ARTIFACT_DIR/image-history.txt" || true
 
 printf '\nSummary: %s passed, %s failed.\n' "$PASS" "$FAIL"
 if (( FAILURES > 0 )); then
-  echo "Container regressions failed. Known current-image defects are reported as failures; no expected-failure allowance is used."
+  echo "Container regressions failed; no known issue is allow-listed."
   exit 1
 fi

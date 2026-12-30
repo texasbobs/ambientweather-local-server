@@ -1,13 +1,20 @@
-version: "3.9"
-
 services:
   ambient-weather:
     container_name: ambient-weather-server
-    image: philosowaffle/ambientweather-local-server:latest
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: ambient-weather-local-server:local
     ports:
       - 8001:8080
-    environment:
-      - TZ=America/Chicago
     volumes:
-      - ./api.configuration.local.json:/app/configuration.local.json:ro
-      - ./output:/app/output # optional, logs may be written here based on your configuration
+      - type: bind
+        source: ${ALS_CONFIG_FILE:?Set ALS_CONFIG_FILE to an absolute private configuration path}
+        target: /app/configuration.local.json
+        read_only: true
+      - type: bind
+        source: ${ALS_DATA_DIR:?Set ALS_DATA_DIR to a persistent data directory}
+        target: /app/data
+      - type: bind
+        source: ${ALS_OUTPUT_DIR:?Set ALS_OUTPUT_DIR to a persistent output directory}
+        target: /app/output
