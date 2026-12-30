@@ -60,5 +60,6 @@ The independent maintainer readback confirmed 10 observation rows, both new ligh
 - Detector availability and battery status qualification.
 - Phase 7B lightning safety qualification.
 - NINA automatic reconnection following ALS restart.
-- Checkpoint 8A.7, including recovery and seven-day endurance monitoring.
+- Checkpoint 8A.7 remains in progress. Automatic startup and one supervised reboot recovery are accepted. The endurance sampler is installed and running. Its reboot persistence and seven-day endurance acceptance remain pending.
+- Deferred failure-injection testing.
 - Public release gates for Docker image and layer inspection and historical privacy findings.

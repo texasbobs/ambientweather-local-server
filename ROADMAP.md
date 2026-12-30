@@ -163,7 +163,11 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 - [x] Phase 8B production deployment accepted at `66d9957`. Independent readback confirmed 10 rows, both new fields, zeros and continued existing weather archival. The 230 values were not exhaustively compared. No backfill.
 - [ ] Verify natural strike timestamp and distance and qualify detector availability and battery reporting.
 - [ ] Complete Phase 7B lightning safety qualification.
-- [ ] Complete NINA automatic reconnection testing and Checkpoint 8A.7, including recovery and seven-day endurance.
+- [ ] Verify NINA automatic reconnection following ALS restart.
+- [x] Enable automatic ALS startup and accept one supervised VM reboot recovery. Exact reboot-to-first-observation timing was not captured.
+- [x] Install and verify the persistent 60-second endurance sampler. Seven-day observation is running.
+- [ ] Verify sampler persistence at the next authorized VM reboot and accept the seven-day endurance record.
+- [ ] Complete deferred failure-injection testing. Checkpoint 8A.7 remains in progress.
 - [ ] Keep public release blocked pending Docker image and layer inspection and disposition of historical privacy findings.
 
 ## Phase 9: Production Deployment
