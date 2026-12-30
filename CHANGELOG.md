@@ -8,7 +8,8 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Added
 
-- [Phase 8 accepted](docs/PHASE8_COMPLETION.md) after the maintainer independently verified all 42 expected field rows in InfluxDB Data Explorer. The approved schema remains unchanged.
+- [Phase 8B](docs/PHASE8B_PLAN.md) adds reported lightning counts, source-specific distances, strike times and raw battery codes to InfluxDB. Repeated reports retain their observation times. No backfill or lightning protection is enabled.
+- [Phase 8 accepted](docs/PHASE8_COMPLETION.md) after the maintainer independently verified all 42 expected field rows in InfluxDB Data Explorer. Phase 8B preserves those existing fields.
 - Optional [InfluxDB v2 writer](docs/INFLUXDB.md) for explicitly bound stations. Sends normalized local and cloud observations asynchronously with bounded retries, external token files and delivery health. Disabled by default.
 - Experimental opt-in [Phase 7A SafetyMonitor](docs/SAFETY_MONITOR.md) with configurable weather rules, repeated native gust detection, restart holds and REST decision reasons. Lightning protection remains unavailable.
 - Calculated outdoor Magnus dew point with provenance in REST, ObservingConditions and safety evaluation.

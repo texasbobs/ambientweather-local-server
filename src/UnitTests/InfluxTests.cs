@@ -59,7 +59,7 @@ public sealed class InfluxTests
 		var date = _clock.Date(-10);
 		var ms = _clock.Now.AddSeconds(-10).ToUnixTimeMilliseconds();
 		var first = new Local { TempF = 32, Humidity = 40, DailyRainIn = 1, UV = -1, Lightning_Day = 3, WindGustMph_Interval = 1 };
-		Assert.That(Line(first, date), Is.EqualTo(prefix + $"outdoor_temperature_c=0,rain_daily_mm=25.4 {ms}"));
+		Assert.That(Line(first, date), Is.EqualTo(prefix + $"outdoor_temperature_c=0,rain_daily_mm=25.4,lightning_daily_count=3 {ms}"));
 		Assert.That(Line(first, date), Is.Null);
 		Assert.That(Line(new() { TempF = 34, WindDir = 1 }, date), Is.EqualTo(prefix + $"wind_direction_deg=1 {ms}"));
 		Assert.That(Line(new() { WindDir = 2 }, _clock.Date(-11)), Is.Null);
@@ -80,9 +80,92 @@ public sealed class InfluxTests
 		var keys = Fields.For(Source.Local).Union(Fields.For(Source.Cloud)).Where(k =>
 			k.Family is not (Family.Lightning or Family.Battery or Family.Leak or Family.Relay) &&
 			k != Fields.WindGustMph_Interval);
-		Assert.That(LineProtocol.Names.Keys, Is.EquivalentTo(keys));
-		Assert.That(LineProtocol.Names.Values, Is.Unique);
-		Assert.That(LineProtocol.Names.Count, Is.EqualTo(104));
+		Assert.That(keys.Count(), Is.EqualTo(104));
+		Assert.That(LineProtocol.Names.Keys, Is.EquivalentTo(keys.Concat(
+			[Fields.Lightning_Time, Fields.Lightning_Day, Fields.Batt_Lightning])));
+		var names = LineProtocol.Names.Values.Concat([
+			LineProtocol.DistanceName(Source.Local, new(0, Source.Local, DistanceUnit.Kilometres, Evidence.Documented)),
+			LineProtocol.DistanceName(Source.Cloud, new(0, Source.Cloud, DistanceUnit.Miles, Evidence.Documented))
+		]).ToArray();
+		Assert.That(names, Has.Length.EqualTo(109).And.Unique.And.None.Null);
+	}
+
+	[Test, SetCulture("fr-FR")]
+	public void EachFreshReportKeepsItsOwnPointTimeAndOriginalStrike()
+	{
+		var store = new WeatherStore(_options, _clock);
+		var dto = new Local { Lightning_Day = 0, Lightning_Distance = 2.75m, Lightning_Time = 1040615787,
+			Batt_Lightning = BoolEnum.False, BattIn = BoolEnum.True };
+		for (var i = 0; i < 2; i++)
+		{
+			var commit = store.Ingest(store.Prepare(dto, _clock.Date())).Commit!;
+			if (i == 1) Assert.That(commit.EventChange, Is.Null);
+			Assert.That(LineProtocol.Encode(commit, Policy), Is.EqualTo(
+				@"als_weather_v1,source=local,station=a\ b\,c\=d lightning_last_strike_unix_ms=1040615787000," +
+				"lightning_daily_count=0,lightning_distance_reported_km=2.75,lightning_battery_raw=0 " +
+				_clock.Now.ToUnixTimeMilliseconds()));
+			_clock.Advance(60);
+		}
+		var cloud = _clock.Cloud(-123) with { Lightning_Time = 1040615787123, Lightning_Distance = 3.125m,
+			Lightning_Day = 5, Batt_Lightning = BoolEnum.True };
+		var point = LineProtocol.Encode(store.Ingest(store.Prepare(cloud)).Commit!, Policy);
+		Assert.That(point, Does.Contain("source=cloud,").And.Contain("lightning_last_strike_unix_ms=1040615787123,")
+			.And.Contain("lightning_distance_reported_mi=3.125,").And.Not.Contain("_km=")
+			.And.Contain("lightning_daily_count=5,").And.Contain("lightning_battery_raw=1 ")
+			.And.EndWith(" " + (_clock.Now.ToUnixTimeMilliseconds() - 123)));
+	}
+
+	[Test]
+	public void SparseReportsDoNotImplyEventsResetsOrCarryForward()
+	{
+		var store = new WeatherStore(_options, _clock);
+		string? Line(Local dto, int seconds)
+		{
+			var commit = store.Ingest(store.Prepare(dto, _clock.Date(seconds))).Commit;
+			return commit == null ? null : LineProtocol.Encode(commit, Policy);
+		}
+		var report = new Local { Lightning_Day = 7, Lightning_Distance = 0, Lightning_Time = 0, Batt_Lightning = 0 };
+		Assert.That(Line(report, -60), Does.Contain("lightning_daily_count=7,lightning_distance_reported_km=0,lightning_battery_raw=0 ")
+			.And.Not.Contain("last_strike"));
+		Assert.That(Line(report, -60), Is.Null);
+		Assert.That(Line(new() { Lightning_Day = 3 }, -60), Is.Null);
+		Assert.That(Line(report, -61), Is.Null);
+		Assert.That(Line(new() { Lightning_Day = 2 }, -50), Does.Contain(" lightning_daily_count=2 "));
+		Assert.That(Line(new() { Lightning_Time = 1040615787 }, -40), Does.Contain(" lightning_last_strike_unix_ms=1040615787000 "));
+		Assert.That(Line(new() { Lightning_Distance = 1 }, -30), Does.Contain(" lightning_distance_reported_km=1 "));
+		Assert.That(Line(new() { Lightning_Day = -1, Lightning_Distance = -1, Batt_Lightning = (BoolEnum)2,
+			Lightning_Time = (ulong)_clock.Now.ToUnixTimeSeconds() + 1, Humidity = 36 }, -1),
+			Does.Contain(" humidity_pct=36 "));
+		Assert.That(Line(new() { Lightning_Time = ulong.MaxValue }, 0), Is.Null);
+		var cloud = _clock.Cloud() with { Lightning_Time = 0, Lightning_Day = 0, Batt_Lightning = 0 };
+		Assert.That(LineProtocol.Encode(store.Ingest(store.Prepare(cloud)).Commit!, Policy),
+			Does.Not.Contain("last_strike").And.Contain("lightning_daily_count=0").And.Contain("lightning_battery_raw=0"));
+	}
+
+	[Test]
+	public void LightningAndBatteryUseSeparateReportAgeLimits()
+	{
+		var store = new WeatherStore(_options, _clock);
+		var packet = new Local { Lightning_Time = 1040615787, Lightning_Day = 0, Batt_Lightning = 0 };
+		var commit = store.Ingest(store.Prepare(packet, _clock.Date(-10))).Commit!;
+		var limits = new WeatherOptions { Stations = _options.Stations };
+		limits.Local.Families["Lightning"] = 10;
+		Assert.That(LineProtocol.Encode(commit, new(limits, 60)), Does.Contain(" lightning_battery_raw=0 "));
+		limits.Local.Families["Battery"] = 10;
+		Assert.That(LineProtocol.Encode(commit, new(limits, 60)), Is.Null);
+		limits.Local.Families["Lightning"] = 11;
+		Assert.That(LineProtocol.Encode(commit, new(limits, 60)), Does.Contain("last_strike").And.Not.Contain("battery"));
+		Assert.That(LineProtocol.Encode(commit with { Stamp = commit.Stamp with { ReceiptSequence = -1 } }, Policy), Is.Null);
+	}
+
+	[Test]
+	public void DistanceRequiresConsistentSourceUnitAndEvidence()
+	{
+		var local = new StrikeDistance(0, Source.Local, DistanceUnit.Kilometres, Evidence.Verified);
+		Assert.That(LineProtocol.DistanceName(Source.Local, local), Is.EqualTo("lightning_distance_reported_km"));
+		Assert.That(LineProtocol.DistanceName(Source.Cloud, local), Is.Null);
+		Assert.That(LineProtocol.DistanceName(Source.Local, local with { Unit = DistanceUnit.Miles }), Is.Null);
+		Assert.That(LineProtocol.DistanceName(Source.Local, local with { Evidence = (Evidence)99 }), Is.Null);
 	}
 
 	[TestCase("http://example.invalid")]
@@ -167,7 +250,8 @@ public sealed class InfluxTests
 		for (var i = 0; i < count; i++)
 		{
 			_clock.Advance(1);
-			writer.Offer(store.Ingest(store.Prepare(new Local { TempF = 50 }, _clock.Date())).Commit!);
+			writer.Offer(store.Ingest(store.Prepare(new Local { TempF = 50, Lightning_Time = 1040615787,
+				Lightning_Distance = 27, Lightning_Day = 0, Batt_Lightning = 0 }, _clock.Date())).Commit!);
 		}
 	}
 
@@ -239,8 +323,39 @@ public sealed class InfluxTests
 		Assert.That(authenticated, Is.True);
 		Assert.That(bodies, Has.Count.EqualTo(2));
 		Assert.That(bodies[0], Is.EqualTo(bodies[1]).And.Not.Contain(Sentinel));
-		Assert.That(bodies[0].Split('\n'), Has.Length.EqualTo(32));
+		var lines = bodies[0].Split('\n');
+		Assert.That(lines, Has.Length.EqualTo(32));
+		Assert.That(lines.All(l => l.Contains("lightning_last_strike_unix_ms=1040615787000,lightning_daily_count=0," +
+			"lightning_distance_reported_km=27,lightning_battery_raw=0 ")), Is.True);
+		Assert.That(lines.Select(l => l.Split(' ')[^1]), Is.Unique);
 		Assert.That(writer.Retries, Is.EqualTo(1));
+	}
+
+	[Test]
+	public async Task LightningPayloadsRespectByteLimitAndRecoverAfterOversize()
+	{
+		var store = new WeatherStore(_options, _clock);
+		var sizes = new List<int>();
+		using var writer = new InfluxWriter(_settings, Policy, _clock, () => new Handler(async (request, ct) =>
+		{
+			sizes.Add((await request.Content!.ReadAsByteArrayAsync(ct)).Length);
+			return new(HttpStatusCode.NoContent);
+		}));
+		// Exaggerate the field inventory only inside this mock to reach the byte cap before 32 points.
+		foreach (var copies in new[] { 5000, 2000, 2000 })
+		{
+			_clock.Advance(1);
+			var commit = store.Ingest(store.Prepare(new Local { Lightning_Distance = 27 }, _clock.Date())).Commit!;
+			writer.Offer(commit with { Changes = [.. Enumerable.Repeat(commit.Changes.Single(), copies)] });
+		}
+		// The byte cap flushes the first batch. Fill the second to its point cap without waiting for a timer.
+		Fill(writer, InfluxWriter.BatchSize - 1);
+		await writer.StartAsync(default);
+		Assert.That(() => writer.Accepted, Is.EqualTo(2).After(3000, 10));
+		await writer.StopAsync(default);
+		Assert.That(writer.Dropped, Is.EqualTo(1));
+		Assert.That(sizes, Has.Count.EqualTo(2).And.All.LessThanOrEqualTo(InfluxWriter.ByteLimit));
+		Assert.That(sizes.Sum(), Is.GreaterThan(InfluxWriter.ByteLimit));
 	}
 
 	[Test]
@@ -294,7 +409,9 @@ public sealed class InfluxTests
 		await reader.ReadBlockAsync(chars.AsMemory());
 		var line = new string(chars);
 		Assert.That(line, Does.StartWith("als_weather_v1,source=local,station=fixture ").And.Contain("humidity_pct=38")
-			.And.Contain("outdoor_temperature_c=6.388888888888889").And.Not.Contain("FIXTURE").And.Not.Contain("lightning")
+			.And.Contain("outdoor_temperature_c=6.388888888888889").And.Not.Contain("FIXTURE")
+			.And.Contain("lightning_last_strike_unix_ms=1040615787000,lightning_daily_count=0,")
+			.And.Contain("lightning_distance_reported_km=27,lightning_battery_raw=0")
 			.And.EndWith(" " + now.ToUnixTimeSeconds() * 1000));
 		await stream.WriteAsync("HTTP/1.1 401 Unauthorized\r\nContent-Length: 18\r\n\r\nSYNTHETIC_SENTINEL"u8.ToArray());
 		string status = "";
@@ -330,7 +447,8 @@ public sealed partial class SafetyTests
 		async Task<Core.Safety.Decision> Observe(short humidity)
 		{
 			_clock.Advance(1);
-			await pipeline.ProcessAsync(new Local { Humidity = humidity }, _clock.Date(), default);
+			await pipeline.ProcessAsync(new Local { Humidity = humidity, Lightning_Day = 1,
+				Lightning_Time = (ulong)_clock.GetUtcNow().ToUnixTimeSeconds(), Lightning_Distance = 0, Batt_Lightning = 0 }, _clock.Date(), default);
 			_worker.Step(_disk!);
 			return _worker.Read();
 		}

@@ -18,10 +18,23 @@ internal static class LineProtocol
 		var fields = new StringBuilder();
 		foreach (var change in commit.Changes)
 		{
-			if (!Names.TryGetValue(change.Key, out var name) ||
-				stamp.ReceivedUtc - time >= limits[change.Key.Family]) continue;
+			if (stamp.ReceivedUtc - time >= limits[change.Key.Family]) continue;
+
+			// Archive each report, independent of whether it advanced the merged last strike.
+			if (change is FieldChange<StrikeDistance> distance && change.Key == Fields.Lightning_Distance)
+			{
+				if (Current(distance) is { } reported && DistanceName(commit.Source, reported) is { } key)
+					Append(key, reported.Raw.ToString(CultureInfo.InvariantCulture));
+				continue;
+			}
+			if (!Names.TryGetValue(change.Key, out var name)) continue;
 			double? number = change switch
 			{
+				FieldChange<int> c when c.Key == Fields.Lightning_Day => Current(c),
+				FieldChange<BoolEnum> c when c.Key == Fields.Batt_Lightning => (byte?)Current(c),
+				// Neither source documents zero as a real strike. Never substitute the point time.
+				FieldChange<StrikeTime> c when Current(c) is { Quality: TimestampState.Valid } strike &&
+					strike.Utc > DateTimeOffset.UnixEpoch => strike.Utc.ToUnixTimeMilliseconds(),
 				FieldChange<Celsius> c => Current(c)?.Value,
 				FieldChange<Percent> c => Current(c)?.Value,
 				FieldChange<Degrees> c => Current(c)?.Value,
@@ -36,21 +49,41 @@ internal static class LineProtocol
 				_ => null
 			};
 			if (number is not { } value || !double.IsFinite(value)) continue;
-			if (fields.Length > 0) fields.Append(',');
-			fields.Append(name).Append('=').Append(value.ToString("R", CultureInfo.InvariantCulture));
+			Append(name, value.ToString("R", CultureInfo.InvariantCulture));
 		}
 		if (fields.Length == 0) return null;
 		var station = commit.Station.Value.Replace("\\", "\\\\").Replace(" ", "\\ ").Replace(",", "\\,").Replace("=", "\\=");
 		var source = commit.Source == Source.Local ? "local" : "cloud";
 		return FormattableString.Invariant($"als_weather_v1,source={source},station={station} {fields} {time.ToUnixTimeMilliseconds()}");
 
+		void Append(string key, string value)
+		{
+			if (fields.Length > 0) fields.Append(',');
+			fields.Append(key).Append('=').Append(value);
+		}
+
 		T? Current<T>(FieldChange<T> field) where T : struct =>
 			field.LatestDated is { State: Validity.Valid, Reason: Reason.None } latest &&
 			latest.Stamp == stamp ? latest.Value : null;
 	}
 
+	internal static string? DistanceName(Source source, StrikeDistance distance)
+	{
+		if (distance.Source != source || distance.Raw < 0 ||
+			distance.Evidence is not (Evidence.Documented or Evidence.Verified)) return null;
+		return (source, distance.Unit) switch
+		{
+			(Source.Local, DistanceUnit.Kilometres) => "lightning_distance_reported_km",
+			(Source.Cloud, DistanceUnit.Miles) => "lightning_distance_reported_mi",
+			_ => null
+		};
+	}
+
 	internal static readonly IReadOnlyDictionary<FieldKey, string> Names = new Dictionary<FieldKey, string>
 	{
+		[Fields.Lightning_Day] = "lightning_daily_count",
+		[Fields.Lightning_Time] = "lightning_last_strike_unix_ms",
+		[Fields.Batt_Lightning] = "lightning_battery_raw",
 		[Fields.WindDir] = "wind_direction_deg",
 		[Fields.WindSpeedMph] = "wind_speed_m_s",
 		[Fields.LocalWindGustMph] = "wind_gust_reported_m_s",

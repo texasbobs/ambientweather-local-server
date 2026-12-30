@@ -51,9 +51,29 @@ Look for fixed warnings on standard error and check optional [REST status](REST_
 
 ## Schema
 
-One sparse `als_weather_v1` point per eligible commit. Tags are `station` (configured Id) and `source` (local or cloud). Time is observed UTC Unix milliseconds. Local seconds remain whole seconds. All fields are floats. Zero is retained. Only new valid dated changes with verified units qualify. The source and family age limit applies at receipt, with equality stale. No carry-forward, derived ALS values, clock skew, invalid, conflicting, duplicate, older or untimed updates, raw intervals, flags or lightning are exported. Configured cloud polling remains independent.
+One sparse `als_weather_v1` point per eligible commit. Tags are `station` (configured Id) and `source` (local or cloud). Time is observed UTC Unix milliseconds. Local seconds remain whole seconds. All fields are floats. Zero is retained. Only valid dated fields supplied in this commit qualify. The source and family age limit applies at receipt, with equality stale. No carry-forward, derived ALS values, clock skew, invalid, conflicting, duplicate, older or untimed updates, raw intervals or flags other than the reported lightning battery code are exported. Configured cloud polling remains independent.
 
 Equal timestamps can add fields. A later conflict cannot retract a write. A restart clears in-memory deduplication and replay can overwrite matching fields. Query one source explicitly and show gaps. Historical rows must never determine safety or current sensor health.
+
+### Reported lightning telemetry
+
+Phase 8B adds five possible field names to the 104 existing mappings. Each observation can include up to four of them. The measurement, tags, point timestamp, float storage and configuration remain unchanged. A lightning-only observation can produce a point. No historical data is backfilled.
+
+| Core key | InfluxDB field | Meaning |
+|---|---|---|
+| `Lightning_Day` | `lightning_daily_count` | Reported daily count, including zero and decreases. |
+| `Lightning_Distance` (local) | `lightning_distance_reported_km` | Raw magnitude in documented local kilometres. |
+| `Lightning_Distance` (cloud) | `lightning_distance_reported_mi` | Raw magnitude in documented cloud miles. |
+| `Lightning_Time` | `lightning_last_strike_unix_ms` | Last reported strike instant, UTC Unix milliseconds. |
+| `Batt_Lightning` | `lightning_battery_raw` | Reported 0 or 1 without a health interpretation. |
+
+For a graph, select one station and source. Plot each report at its observation time. A console may repeat the same historical strike for hours. Repeated values at distinct eligible times are retained. Never count rows as strikes, sum repeated daily counts or assume a decrease proves a daily reset. A zero count can coexist with an old strike. Missing fields stay absent.
+
+Local strike seconds and cloud milliseconds are decoded once. The archive preserves exact integer milliseconds. A zero strike timestamp has no established event meaning and is omitted for both sources, as are invalid and clock-skewed strike times. Zero distance remains valid. A distance without a simultaneous valid event time is an unassociated reading. ALS performs no distance conversion for archival. Source units are [documented](PHASE3_ARCHITECTURE.md) and still await physical qualification.
+
+The age check applies to the report at receipt, independently for the lightning and battery families. An old strike can appear in a fresh observation. No detector health, battery health or safe interval can be inferred. Lightning protection remains unavailable pending Phase 7B.
+
+### Existing weather fields
 
 Suffixes are `_c` °C, `_pct` percent, `_deg` degrees, `_m_s` m/s, `_mm` mm, `_mm_h` mm/h, `_hpa` hPa, `_w_m2` W/m², `_index` UV index, `_ppm` ppm and `_ug_m3` µg/m³. A channel number precedes the unit. Local and Cloud prefixes on core keys indicate source-specific definitions. The local hourly amount and reported gust retain unverified windows. Local indoor PM1.0 and cloud indoor PM10 are distinct.
 

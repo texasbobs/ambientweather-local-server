@@ -154,6 +154,14 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 - [ ] Exercise both Alpaca devices and communication loss in NINA with actuators isolated.
 - [ ] Complete extended resource checks. Record continuous operation, resource trends, data gaps and recovery evidence against the [preview criteria](docs/PHASE8_ARCHITECTURE.md#phase-8a-supervised-development-preview).
 
+## Phase 8B: Lightning telemetry archival in InfluxDB
+
+- [x] Approve the [Phase 8B implementation plan](docs/PHASE8B_PLAN.md).
+- [x] Archive reported daily count, documented source-specific distance, last strike UTC milliseconds and raw detector battery code. Preserve zeros and repeated reports at observation time without inferring events or health.
+- [x] Preserve existing fields, bounded asynchronous delivery and failure isolation. Verify schema compatibility, timing and missing data in regression tests and isolated readback.
+- [x] Document the archive semantics and confirm lightning protection remains unavailable pending Phase 7B qualification.
+- [ ] Obtain maintainer acceptance and separate deployment authorization. Verify naturally reported telemetry after deployment without backfill.
+
 ## Phase 9: Production Deployment
 
 - [ ] Before the first public production release, run dedicated Ambient Weather Network compatibility testing for upstream issues #29, #43, and #23. Verify cloud `info.location` string/object/null/missing forms, preserve unrelated deserialization failures, and exercise the device-MAC fallback against controlled cloud responses.
@@ -236,6 +244,8 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 - [ ] Record release-candidate evidence for hosting, networking, cleanup, dependencies, documentation, workflows, Docker, cloud compatibility and sustained resource limits. Require explicit maintainer decisions on unresolved risk.
 
 ### Phase 9.5 Final production qualification
+
+- [ ] Keep public release blocked until full Docker image and layer inspection and disposition of [historical privacy findings](docs/PRIVACY_AUDIT.md) are documented in the [release review](docs/RELEASE_REVIEW.md).
 
 - [ ] Confirm Phase 9.4 closure, complete target hardware, storage and power-loss qualification and verify deployment procedures before seeking release approval.
 - [ ] Publish a stable release.
