@@ -13,9 +13,9 @@
 
 ## Regression evidence
 
-[AlpacaTests](../src/UnitTests/AlpacaTests.cs) interleaves 48 requests from two HTTP clients, verifies distinct server transactions, disconnects one client through the other, checks device independence and exercises both same-number devices. Tests cover conflicting identity, route precedence, disabled routes, malformed forms and cancellation. The active-body test writes only a prefix into a backpressured pipe, waits for consumption, cancels before supplying the rest and checks that no command ran or response started. UDP checks include a port already occupied and an injected receive timeout after successful bind, followed by a reply from a replacement socket.
+[AlpacaTests](https://github.com/philosowaffle/ambientweather-local-server/blob/main/src/UnitTests/AlpacaTests.cs) interleaves 48 requests from two HTTP clients, verifies distinct server transactions, disconnects one client through the other, checks device independence and exercises both same-number devices. Tests cover conflicting identity, route precedence, disabled routes, malformed forms and cancellation. The active-body test writes only a prefix into a backpressured pipe, waits for consumption, cancels before supplying the rest and checks that no command ran or response started. UDP checks include a port already occupied and an injected receive timeout after successful bind, followed by a reply from a replacement socket.
 
-[SafetyContinuityTests](../src/UnitTests/SafetyContinuityTests.cs) holds a monitor read open, publishes a hazard, races a second client disconnect and reconnects during a hold. It checks both IsSafe and DeviceState and a later stop veto.
+[SafetyContinuityTests](https://github.com/philosowaffle/ambientweather-local-server/blob/main/src/UnitTests/SafetyContinuityTests.cs) holds a monitor read open, publishes a hazard, races a second client disconnect and reconnects during a hold. It checks both IsSafe and DeviceState and a later stop veto.
 
 ## Installed NINA adapter
 

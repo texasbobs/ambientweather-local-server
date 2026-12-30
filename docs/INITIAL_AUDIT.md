@@ -1,6 +1,6 @@
 # Ambient Weather Local Server — Initial repository audit
 
-Subsequent Phase 0 evidence is summarized in the [completion review](PHASE0_COMPLETION.md). This document retains the initial static assessment. The current [roadmap](../ROADMAP.md) governs project scope and sequencing.
+Subsequent Phase 0 evidence is summarized in the [completion review](PHASE0_COMPLETION.md). This document retains the initial static assessment. The current [roadmap](https://github.com/philosowaffle/ambientweather-local-server/blob/main/ROADMAP.md) governs project scope and sequencing.
 
 **December 23, 2026** · Commit `49a4b48` · Latest local release tag `1.2.0`
 

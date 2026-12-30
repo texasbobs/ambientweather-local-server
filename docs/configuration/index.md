@@ -7,11 +7,11 @@ has_children: true
 
 # Configuration
 
-AmbientWeather Local Server supports configuration via [command line arguments]({{ site.baseurl }}{% link configuration/command-line.md %}), [environment variables]({{ site.baseurl }}{% link configuration/environment-variables.md %}), and a [JSON config file]({{ site.baseurl }}{% link configuration/json.md %}). By default, the server looks for a file named `configuration.local.json` in the same directory where it is run.
+AmbientWeather Local Server supports configuration via [command line arguments]({% link configuration/command-line.md %}), [environment variables]({% link configuration/environment-variables.md %}), and a [JSON config file]({% link configuration/json.md %}). By default, the server looks for a file named `configuration.local.json` in the same directory where it is run.
 
 ## Local configuration
 
-Start with the [local-only example]({{ site.baseurl }}{% link configuration/json.md %}#local-ingestion-and-integrations). No file is required for the built-in defaults. Restart ALS after changing startup settings.
+Start with the [local-only example]({% link configuration/json.md %}#local-ingestion-and-integrations). No file is required for the built-in defaults. Restart ALS after changing startup settings.
 
 The repository's `api.configuration.example.json` demonstrates optional settings and contains placeholders. It enables some observability outputs and cloud enrichment. It is not the safe local-only starting configuration. Use the local-only example in the JSON reference and copy only settings you intend to enable.
 

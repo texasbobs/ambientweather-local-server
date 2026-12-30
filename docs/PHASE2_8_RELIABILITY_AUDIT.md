@@ -7,7 +7,7 @@
 - **Host** means a real ALS process. [Credential results](PHASE2_8_CREDENTIAL_RESULTS.md) give the strongest current offline evidence. The ALS stage ran inside a loopback-only namespace with cloud enrichment disabled. It completed valid uploads, validation failures, scrapes and recovery, then exited 0. It did not record release-check timing. The [ingestion audit](PHASE2_8_INGESTION_AUDIT.md) records the other successful host runs. Binding a server to loopback by itself does not establish that external connectivity was unavailable.
 - **Historical host** refers to [Phase 2.4](PHASE2_4_RELIABILITY.md), which records offline startup and local uploads with external services unreachable. Its 38-case suite and the later 144-case suite are separate runs. The removed WebApplicationFactory attempts were unsuccessful and receive no coverage credit.
 - **Service** means in-memory NUnit or the separate credential helper using synthetic clients and handlers. The helper exercised one collector failure in its own process. This is not cloud polling inside the ALS application.
-- **Inspection** refers to the current run2 code. The [roadmap](../ROADMAP.md) reserves production cloud and host-integration scenarios for Phase 9. The accepted evidence archive contains `evidence/full.trx`, the release and collector source hashes, and `credentials/evidence.Edb1ywaj/results.log`.
+- **Inspection** refers to the current run2 code. The [roadmap](https://github.com/philosowaffle/ambientweather-local-server/blob/main/ROADMAP.md) reserves production cloud and host-integration scenarios for Phase 9. The accepted evidence archive contains `evidence/full.trx`, the release and collector source hashes, and `credentials/evidence.Edb1ywaj/results.log`.
 
 ## Requirement coverage
 
@@ -40,7 +40,7 @@ All six passed in the accepted TRX. Times are recorded case durations. They are 
 
 ## R2 correction and Phase 9.3 deferrals
 
-**R2 — corrected.** The [Microsoft .NET 10 timeout documentation](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpcompletionoption?view=net-10.0#remarks) explains why ResponseHeadersRead leaves later body reads outside HttpClient.Timeout. With immediate 200 headers and a stalled JSON stream, the original service reached the five-second test guard. Host cancellation worked. [ReleaseCheckService](../src/Api/ReleaseCheckService.cs) now starts one linked three-second deadline after the initial delay and passes it through the request, stream acquisition and JSON read. The two new ReleaseCheckCancelsStalledResponseBody cases verify the timeout and independent host cancellation. No live GitHub traffic is required.
+**R2 — corrected.** The [Microsoft .NET 10 timeout documentation](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpcompletionoption?view=net-10.0#remarks) explains why ResponseHeadersRead leaves later body reads outside HttpClient.Timeout. With immediate 200 headers and a stalled JSON stream, the original service reached the five-second test guard. Host cancellation worked. [ReleaseCheckService](https://github.com/philosowaffle/ambientweather-local-server/blob/main/src/Api/ReleaseCheckService.cs) now starts one linked three-second deadline after the initial delay and passes it through the request, stream acquisition and JSON read. The two new ReleaseCheckCancelsStalledResponseBody cases verify the timeout and independent host cancellation. No live GitHub traffic is required.
 
 **Phase 9.3 follow-up**
 

@@ -1,6 +1,6 @@
 # Public release privacy review
 
-Use [the contributor checks](../CONTRIBUTING.md). Record revision, scope, exceptions, reviewer and decision in a redacted review record. Hold publication while any finding lacks disposition.
+Use [the contributor checks](https://github.com/philosowaffle/ambientweather-local-server/blob/main/CONTRIBUTING.md). Record revision, scope, exceptions, reviewer and decision in a redacted review record. Hold publication while any finding lacks disposition.
 
 1. Verify the exact branch, index, commit and remote refs. Inspect all local refs, reflogs, tags, messages, paths, historical blobs and available unreachable objects in a private workspace. Audit remote-only branches, forks, releases, CI artifacts, logs and published documentation separately. Preserve public attribution and Git authorship.
 2. Inventory tracked, staged, untracked and ignored files, including dependency outputs and generated debug data. Look for identities, addresses, site topology, connection details, location clues, secrets and sensitive captures. Compare known credentials locally in memory only, with no shell interpolation, tracing, matched lines or exported secrets. Never supply deployment secrets to CI.
@@ -27,4 +27,4 @@ The root `.dockerignore` permits exact build inputs only. Update it deliberately
 
 ## Repository configuration
 
-The `main` ruleset requires pull requests, five CI checks, an up-to-date branch and resolved conversations. `develop` blocks deletion and force pushes but temporarily permits direct pushes. Full-SHA action pinning, external contributor workflow approval, read-only default tokens, security features and Pages environment approval are configured. See [contributor governance](../CONTRIBUTING.md) for exact settings and required check names. Docker publication jobs remain statically disabled until a separately approved public-release change.
+The `main` ruleset requires pull requests, five CI checks, an up-to-date branch and resolved conversations. `develop` blocks deletion and force pushes but temporarily permits direct pushes. Full-SHA action pinning, external contributor workflow approval, read-only default tokens, security features and Pages environment approval are configured. See [contributor governance](https://github.com/philosowaffle/ambientweather-local-server/blob/main/CONTRIBUTING.md) for exact settings and required check names. Docker publication jobs remain statically disabled until a separately approved public-release change.

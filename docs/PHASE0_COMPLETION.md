@@ -10,7 +10,7 @@ The Phase 0 evidence checklist is complete. **Original ALS is incompatible with 
 | [Build, tests and dependencies](BASELINE_REPORT.md) | Windows and Linux .NET 6 builds reproduced. Windows test loading blocked by Application Control. Linux rerun discovered and passed 16/16, no failures or skips. Original advisory check identified five advisories affecting six solution package versions |
 | [Synthetic runtime baseline](RUNTIME_BASELINE.md) | Configuration precedence, endpoint behavior, Prometheus labels, malformed values, credential-free operation and offline cold start recorded |
 | [Hardware capture and replay](WS5000_CAPTURE.md) | 1,160 observations, 18 h 48 min 48.764 s of receipt time. All replays rejected lightning_distance=27. Diagnostic omissions restored success. Rain fields were absent together for 58 packets |
-| [Capture tooling](../tools/packet-capture/README.md) | Separate standard-library collector. Only 16 hardware-derived requests selected. Synthetic traffic remains separate |
+| [Capture tooling](https://github.com/philosowaffle/ambientweather-local-server/blob/main/tools/packet-capture/README.md) | Separate standard-library collector. Only 16 hardware-derived requests selected. Synthetic traffic remains separate |
 
 ## Outstanding limitations
 

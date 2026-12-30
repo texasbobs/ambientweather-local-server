@@ -1,6 +1,6 @@
 # Phase 2 completion — core reliability and security
 
-**Ready for maintainer review and Phase 3 development.** This closes the development scope for Phase 2. Public release readiness still depends on deployment, cloud compatibility and host integration work in the [roadmap](../ROADMAP.md).
+**Ready for maintainer review and Phase 3 development.** This closes the development scope for Phase 2. Public release readiness still depends on deployment, cloud compatibility and host integration work in the [roadmap](https://github.com/philosowaffle/ambientweather-local-server/blob/main/ROADMAP.md).
 
 ## Delivered behavior
 
@@ -37,7 +37,7 @@ The [credential regression](PHASE2_8_CREDENTIAL_RESULTS.md) is accepted and clos
 
 **NuGet.** NuGet.org's advisory index used for this review was updated 2026-12-28 21:32 UTC. The direct and transitive vulnerability queries reported zero flagged packages across 68 distinct package/version pairs. Per-project graph sizes were Api 36, Common 18, Core 35, UnitTests 66 and WebUI 32, with overlap. WebUI was restored and audited separately because it is excluded from the solution. Its existing missing-contract build issues remain. This package audit does not assess the .NET runtime, OS, containers or Ruby ecosystem.
 
-**Documentation dependency.** [Upstream PR #42](https://github.com/philosowaffle/ambientweather-local-server/pull/42) proposes REXML 3.3.6 → 3.3.9. The [documentation lockfile](Gemfile.lock) resolves 3.3.6 through kramdown. The proposed version addresses [CVE-2024-49761](https://github.com/advisories/GHSA-2rxp-v6pw-ch6m), which is Ruby-version dependent. Both versions fall in the affected range for [CVE-2025-58767](https://github.com/ruby/rexml/security/advisories/GHSA-c2f4-jgmc-q2r5), patched in 3.4.2. Do not adopt #42 as a complete fix. The [Pages workflow](../.github/workflows/jekyll-gh-pages.yml) builds docs separately using preinstalled dependencies. Its effective gem version was not established. The lockfile is outside the ALS runtime dependency graph. Leave the Ruby toolchain unchanged for this review and resolve against current advisories with a compatible docs build in Phase 9.2. No claim of a clean Ruby audit is made.
+**Documentation dependency.** [Upstream PR #42](https://github.com/philosowaffle/ambientweather-local-server/pull/42) proposes REXML 3.3.6 → 3.3.9. The [documentation lockfile](https://github.com/philosowaffle/ambientweather-local-server/blob/main/docs/Gemfile.lock) resolves 3.3.6 through kramdown. The proposed version addresses [CVE-2024-49761](https://github.com/advisories/GHSA-2rxp-v6pw-ch6m), which is Ruby-version dependent. Both versions fall in the affected range for [CVE-2025-58767](https://github.com/ruby/rexml/security/advisories/GHSA-c2f4-jgmc-q2r5), patched in 3.4.2. Do not adopt #42 as a complete fix. The [Pages workflow](https://github.com/philosowaffle/ambientweather-local-server/blob/main/.github/workflows/jekyll-gh-pages.yml) builds docs separately using preinstalled dependencies. Its effective gem version was not established. The lockfile is outside the ALS runtime dependency graph. Leave the Ruby toolchain unchanged for this review and resolve against current advisories with a compatible docs build in Phase 9.2. No claim of a clean Ruby audit is made.
 
 ## Remaining work
 

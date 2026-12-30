@@ -203,7 +203,9 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [ ] Keep internal development reports separate from end-user documentation.
 - [x] Phase 9.2: Contribution Governance and Pull Request Validation. Infrastructure accepted; hosted push checks passed and repository settings were configured. Remaining verification and release gates are listed below.
   - [ ] Reconcile draft workflow location with the documentation and verify manual Docker regression execution for read-only mounts, effective identity, both startup paths and output permissions.
-  - [ ] Resolve the documentation-only REXML lockfile exposure with a supported patched version and verify the Pages build. Upstream #42 alone is insufficient.
+  - [x] Replace the remote theme and `github-pages` meta-gem with the locked Just the Docs theme gem and the small set of Jekyll plugins required by the current site. The refreshed RubySec audit found no vulnerable locked gems. The local production build is reproducible, all 53 themed pages and sidebar entries match the saved baseline, and all 3,258 local file references resolve.
+  - [x] Correct Pages-local routes and repository-file links in the generated documentation.
+  - [ ] Complete browser-based appearance and interactive search checks, then verify a hosted Pages workflow run. These gates do not authorize deployment; the existing `github-pages` environment approval remains required.
   - [x] Use Dependabot to propose automated dependency upgrade pull requests.
   - [x] Configure GitHub Actions to run regression testing for pull requests on clean, isolated runners. Verify an actual PR-triggered run.
   - [x] Configure the `main` ruleset and five required checks; configure `develop` force-push and deletion protection. Verify ruleset enforcement with a real PR and confirm the temporary direct-push policy.

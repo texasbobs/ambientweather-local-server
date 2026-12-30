@@ -2,7 +2,7 @@
 
 Source: independent code-review-report.md, 29 December 2026, baseline 90d4713. Original SHA-256: ef9ef6b4dc1499ab0d6f24d0ede0c068d2bb48deedcae035b8f54793467253f0. This register preserves the report's findings as claims for disposition. It records no new comprehensive audit. Section numbers identify findings. A01–A23 cross-reference the numbered actions in section 4. Executive concerns 1–5 map respectively to 1.5 and 1.8–11 plus 2.8, 2.7, 3.1, 3.2–5, and 2.2–9.
 
-**Gate.** [Phase 9.4](../ROADMAP.md#phase-94-independent-audit-remediation) owns all unrelated findings before final production qualification. Earlier work in 9.1–9.3 can supply evidence. Open means no closure claimed. Reported means the original audit supplied a positive observation that needs revalidation. Retain means preserve the identified behavior subject to the stated safeguards. Verify the exact release candidate, attach evidence, and obtain maintainer disposition for any exceptions. Scheduling an item grants no approval to remove interfaces, projects or dependencies.
+**Gate.** [Phase 9.4](https://github.com/philosowaffle/ambientweather-local-server/blob/main/ROADMAP.md#phase-94-independent-audit-remediation) owns all unrelated findings before final production qualification. Earlier work in 9.1–9.3 can supply evidence. Open means no closure claimed. Reported means the original audit supplied a positive observation that needs revalidation. Retain means preserve the identified behavior subject to the stated safeguards. Verify the exact release candidate, attach evidence, and obtain maintainer disposition for any exceptions. Scheduling an item grants no approval to remove interfaces, projects or dependencies.
 
 ## Documentation, configuration and release discrepancies
 

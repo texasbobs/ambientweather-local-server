@@ -12,7 +12,7 @@ The last pre-restart live observation was at 03:38:03 UTC. ALS restarted at 03:3
 
 Public timestamps use an illustrative UTC date. Replace the example station, bucket and query range with values from a private test run. The relative timing and numerical measurements are preserved.
 
-The [writer](../src/Api/Influx/InfluxWriter.cs) uses token authentication, millisecond precision and increments accepted only for HTTP 204. The [encoder](../src/Api/Influx/LineProtocol.cs) emits measurement **als_weather_v1**, tags **station=example-station** and **source=local**, and the observed UTC timestamp. The table pairs normalized LAN REST observations with the writer's last-success gauge. The gauge has whole-second precision. Its time is distinct from the point timestamp.
+The [writer](https://github.com/philosowaffle/ambientweather-local-server/blob/main/src/Api/Influx/InfluxWriter.cs) uses token authentication, millisecond precision and increments accepted only for HTTP 204. The [encoder](https://github.com/philosowaffle/ambientweather-local-server/blob/main/src/Api/Influx/LineProtocol.cs) emits measurement **als_weather_v1**, tags **station=example-station** and **source=local**, and the observed UTC timestamp. The table pairs normalized LAN REST observations with the writer's last-success gauge. The gauge has whole-second precision. Its time is distinct from the point timestamp.
 
 | Version | Observed UTC | Unix ms | HTTP 204 UTC | Outdoor °C | RH % | Wind m/s | Absolute hPa |
 |---|---|---:|---|---:|---:|---:|---:|

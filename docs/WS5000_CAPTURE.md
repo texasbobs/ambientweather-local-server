@@ -107,7 +107,7 @@ The full packet fails model binding before the handler. See `src/Common/Contract
 
 ## Fixtures and planned compatibility
 
-[16 hardware-derived JSONL records](fixtures/runtime/hardware/ws5000/observations.jsonl) preserve the recorded method, path and query, encoded spaces, spelling, ordering, precision, relative arrival time and original interval from the preceding capture packet. The intervals are not differences between selected rows. Header values identifying the host and client and both masked query aliases were replaced. Bodies are empty. The query names remain for binding tests. These records are distinct from [synthetic probes](fixtures/runtime/synthetic/). No modified diagnostic controls are presented as hardware traffic.
+[16 hardware-derived JSONL records](fixtures/runtime/hardware/ws5000/observations.jsonl) preserve the recorded method, path and query, encoded spaces, spelling, ordering, precision, relative arrival time and original interval from the preceding capture packet. The intervals are not differences between selected rows. Header values identifying the host and client and both masked query aliases were replaced. Bodies are empty. The query names remain for binding tests. These records are distinct from [synthetic probes](fixtures/runtime/synthetic/requests-responses.json). No modified diagnostic controls are presented as hardware traffic.
 
 | Sequences | Selection |
 |---|---|

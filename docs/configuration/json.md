@@ -41,8 +41,8 @@ The GET receiver and in-memory observation store always run. Weather state is lo
 |---|---|
 | `Observability:Metrics:Enabled` | Enables Prometheus weather output and the `/metrics` scrape endpoint. This remains the only Prometheus switch. |
 | `AmbientWeather:EnrichFromAmbientWeatherNetwork` | Requests cloud polling. Both keys and a positive polling interval are required. Incomplete settings leave polling inactive with a startup warning. |
-| `Integrations:RestApi:Enabled` | Enables the [read-only REST API v1]({{ site.baseurl }}{% link REST_API.md %}) on the existing listener. No authentication is provided. Use a trusted network. |
-| `Integrations:Alpaca:ObservingConditions:Enabled` | Enables [ObservingConditions and UDP discovery]({{ site.baseurl }}{% link ALPACA.md %}) with a configured station, source and unique device GUID. |
+| `Integrations:RestApi:Enabled` | Enables the [read-only REST API v1]({% link REST_API.md %}) on the existing listener. No authentication is provided. Use a trusted network. |
+| `Integrations:Alpaca:ObservingConditions:Enabled` | Enables [ObservingConditions and UDP discovery]({% link ALPACA.md %}) with a configured station, source and unique device GUID. |
 | `Integrations:Alpaca:SafetyMonitor:Enabled` | Enables the experimental [SafetyMonitor](../SAFETY_MONITOR.md). Requires its own identity, policy and offline commissioning. Lightning protection remains unavailable. |
 | `Integrations:InfluxDB:Enabled` | Enables [best-effort InfluxDB v2 writes](../INFLUXDB.md). Configure Endpoint, Org, Bucket, TokenFile and explicit weather bindings. AllowInsecureHttp defaults to false. |
 
@@ -79,7 +79,7 @@ AmbientWeather Local Server can also enrich additional data from the AmbientWeat
 
 | Field      | Required | Default | Description |
 |:-----------|:---------|:--------|:------------|
-| EnrichFromAmbientWeatherNetwork | no | `false` | Whether or not to scrape the cloud and enrich additional metrics. [Learn more]({{ site.baseurl }}{% link metrics.md %}). |
+| EnrichFromAmbientWeatherNetwork | no | `false` | Whether or not to scrape the cloud and enrich additional metrics. [Learn more]({% link metrics.md %}). |
 | UserApiKey | yes (if enrichment is enabled) | `null` | Your AmbientWeather [User API key](#user-api-key). |
 | ApplicationKey | yes (if enrichment is enabled) | `null` | Your AmbientWeather [Application key](#application-key). |
 | PollingFrequencySeconds | no | `60` | Delay after each cloud polling attempt, in seconds. Failures wait for the same interval before retrying. Requests have a fixed 10-second timeout. Local weather ingestion does not wait for cloud polling. |

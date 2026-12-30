@@ -4,7 +4,7 @@ Implementation baseline 90d4713 • 29 December 2026 • pending maintainer acce
 
 **Unattended operation is not authorized.** The [NINA adapter retained a last-known true during loss of communication](PHASE7A_ALPACA_VERIFICATION.md). This result concerns the adapter alone. The maintainer previously observed NINA and SafetyMonitor Hub switch to unsafe almost immediately after All Sky camera and UPS disconnections. The effective response to loss of ALS remains unverified. Lightning remains unavailable until Phase 7B.
 
-See the [architecture](PHASE7_ARCHITECTURE.md), [operator reference and illustrative roof policy](SAFETY_MONITOR.md), [independent audit register](INDEPENDENT_AUDIT_REMEDIATION.md) and [roadmap](../ROADMAP.md). The register assigns unrelated findings to Phase 9.4 before final production qualification.
+See the [architecture](PHASE7_ARCHITECTURE.md), [operator reference and illustrative roof policy](SAFETY_MONITOR.md), [independent audit register](INDEPENDENT_AUDIT_REMEDIATION.md) and [roadmap](https://github.com/philosowaffle/ambientweather-local-server/blob/main/ROADMAP.md). The register assigns unrelated findings to Phase 9.4 before final production qualification.
 
 ## Changes and evidence
 

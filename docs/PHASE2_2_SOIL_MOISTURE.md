@@ -2,7 +2,7 @@
 
 Starting commit `96aea5e94154ddcd6f6d71e4a50b626a6bf9f23f` on `develop`.
 
-In [PrometheusHandler.ProcessSoilMoist](../src/Core/MetricsHandlers/PrometheusMetrics/PrometheusHandler.cs), channel 4 checked `SoilHum1.HasValue` before reading `SoilHum4.Value`. The guard now checks `SoilHum4.HasValue`. Review of channels 1–10 found no other mismatch between the guard, label and value. This was the only production code change.
+In [PrometheusHandler.ProcessSoilMoist](https://github.com/philosowaffle/ambientweather-local-server/blob/main/src/Core/MetricsHandlers/PrometheusMetrics/PrometheusHandler.cs), channel 4 checked `SoilHum1.HasValue` before reading `SoilHum4.Value`. The guard now checks `SoilHum4.HasValue`. Review of channels 1–10 found no other mismatch between the guard, label and value. This was the only production code change.
 
 ## Differences from Phase 0
 
@@ -21,8 +21,8 @@ Fresh Debug build in an isolated Ubuntu 22.04 x64 WSL workspace using .NET 10. N
 | Check | Result |
 |---|---|
 | Solution build | 0 errors, CS8629 resolved. Existing CS8619 remains at FileBasedSettingsService.cs line 31 |
-| [NUnit](../src/UnitTests/SoilMoistureTests.cs) | 28 passed, 0 failed, 0 skipped. Includes all 22 prior cases and six cases for channels 1 and 4 alone, together, absent and individually zero |
-| [Loopback replay](../tools/test_lightning_distance.py) | 13 soil requests returned HTTP 200 with empty bodies. Exact gauge samples and HELP/TYPE lines matched for each channel individually, neither, both 1 and 4, and all ten zero |
+| [NUnit](https://github.com/philosowaffle/ambientweather-local-server/blob/main/src/UnitTests/SoilMoistureTests.cs) | 28 passed, 0 failed, 0 skipped. Includes all 22 prior cases and six cases for channels 1 and 4 alone, together, absent and individually zero |
+| [Loopback replay](https://github.com/philosowaffle/ambientweather-local-server/blob/main/tools/test_lightning_distance.py) | 13 soil requests returned HTTP 200 with empty bodies. Exact gauge samples and HELP/TYPE lines matched for each channel individually, neither, both 1 and 4, and all ten zero |
 | Existing synthetic checks | All 32 online statuses and seven lightning probes passed with the documented expectations |
 | [WS-5000 fixtures](fixtures/runtime/hardware/ws5000/observations.jsonl) | 16 of 16 HTTP 200 and selected weather scrapes matched. Soil coverage comes from synthetic inputs |
 

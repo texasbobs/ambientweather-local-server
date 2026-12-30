@@ -12,11 +12,11 @@ This is a static code-path finding, not a reproduction: Docker and Podman were u
 
 | File | Finding |
 | --- | --- |
-| [`docker/Dockerfile`](../docker/Dockerfile) | Creates `awuser` with UID/GID 1017, sets `/app` as the working directory, copies the application to `/app/api`, and copies the example configuration to `/app/api/configuration.local.json`. The container starts as root because no `USER` directive is set. |
-| [`docker/entrypoint.sh`](../docker/entrypoint.sh) | Uses `set -e`, then runs `chown -R awuser:awuser /app` and `chmod 770 -R /app`. It later starts the API as `awuser` using `runuser`. The recursive ownership and mode changes include any mounted configuration file and output directory. |
-| [`docker/docker-compose.yaml`](../docker/docker-compose.yaml) | Bind-mounts `./api.configuration.local.json` at `/app/configuration.local.json:ro` and mounts `./output` at `/app/output`. |
+| [`docker/Dockerfile`](https://github.com/philosowaffle/ambientweather-local-server/blob/main/docker/Dockerfile) | Creates `awuser` with UID/GID 1017, sets `/app` as the working directory, copies the application to `/app/api`, and copies the example configuration to `/app/api/configuration.local.json`. The container starts as root because no `USER` directive is set. |
+| [`docker/entrypoint.sh`](https://github.com/philosowaffle/ambientweather-local-server/blob/main/docker/entrypoint.sh) | Uses `set -e`, then runs `chown -R awuser:awuser /app` and `chmod 770 -R /app`. It later starts the API as `awuser` using `runuser`. The recursive ownership and mode changes include any mounted configuration file and output directory. |
+| [`docker/docker-compose.yaml`](https://github.com/philosowaffle/ambientweather-local-server/blob/main/docker/docker-compose.yaml) | Bind-mounts `./api.configuration.local.json` at `/app/configuration.local.json:ro` and mounts `./output` at `/app/output`. |
 | [`docs/install/docker.md`](install/docker.md) | Both documented `docker run` examples mount configuration at `/app/configuration.local.json`; this matches Compose and the API loader. It documents the runtime identity as UID/GID 1017. |
-| [`src/Api/Program.cs`](../src/Api/Program.cs) | Loads optional `configuration.local.json` from `Environment.CurrentDirectory`. With the Dockerfile's `/app` working directory, the expected path is `/app/configuration.local.json`. |
+| [`src/Api/Program.cs`](https://github.com/philosowaffle/ambientweather-local-server/blob/main/src/Api/Program.cs) | Loads optional `configuration.local.json` from `Environment.CurrentDirectory`. With the Dockerfile's `/app` working directory, the expected path is `/app/configuration.local.json`. |
 | [`docs/docker-compose.yaml`](docker-compose.yaml) | This is a Jekyll documentation-site Compose file mounting the site at `/site`; it is not an ALS runtime deployment definition. |
 
 ### Read-only mount behavior
@@ -46,7 +46,7 @@ These are environment limitations, not evidence that the defect is absent.
 
 ## Draft regression infrastructure — not approved for execution
 
-The draft [Docker Regression workflow](drafts/docker-regression.yml) and reusable Bash script at [`tools/docker-regression/run.sh`](../tools/docker-regression/run.sh) were created for review. Local instructions are in [`tools/docker-regression/README.md`](../tools/docker-regression/README.md). They are incomplete and unverified, must not be executed or enabled, and are not an accepted Phase 9 deliverable yet.
+The draft [Docker Regression workflow](drafts/docker-regression.yml) and reusable Bash script at [`tools/docker-regression/run.sh`](https://github.com/philosowaffle/ambientweather-local-server/blob/main/tools/docker-regression/run.sh) were created for review. Local instructions are in [`tools/docker-regression/README.md`](https://github.com/philosowaffle/ambientweather-local-server/blob/main/tools/docker-regression/README.md). They are incomplete and unverified, must not be executed or enabled, and are not an accepted Phase 9 deliverable yet.
 
 These drafts use generated synthetic configuration with cloud enrichment and traces disabled and no credential fields. They attempt checks for read-only config, both modes, ingestion, identity, output, and bundled paths. Maintainer review identified unresolved deficiencies: process identity matching can select the wrong process; there is no explicit non-root launch case; test cases share config/output fixtures; Pyroscope itself is not verified; `/app/data` has not been shown to be required; elapsed-time deadline and timeout-input validation need review; and setup failures may yield misleading results. These drafts must not be treated as passing verification.
 

@@ -13,7 +13,7 @@ AmbientWeather Local Server is capable of gathering two forms of metrics:
 
 ## Local Console Metrics
 
-If your AmbientWeather Console supports publishing data to a custom webhook, then you can use this method. To learn more about configuring local metric collection see [Setup AmbientWeather Console]({{ site.baseurl }}{% link install/setup-ambientweather-console.md %}).
+If your AmbientWeather Console supports publishing data to a custom webhook, then you can use this method. To learn more about configuring local metric collection see [Setup AmbientWeather Console]({% link install/setup-ambientweather-console.md %}).
 
 ### Identifying Local Metrics
 
@@ -83,7 +83,7 @@ If your AmbientWeather Console does not support publishing data to a custom webh
 
 Additionally, some metrics are *only* calculated on the cloud servers and are not available from your local Console. In this case you may also wish to enrich this extra information from the AmbientWeather Network.
 
-To learn more about configuring cloud metric collection see [Setup AmbientWeather Console]({{ site.baseurl }}{% link configuration/json.md %}#ambientweather-config).
+To learn more about configuring cloud metric collection see [Setup AmbientWeather Console]({% link configuration/json.md %}#ambientweather-config).
 
 ### Identifying Cloud Metrics
 

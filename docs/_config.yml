@@ -3,7 +3,14 @@ description: A local server for receiving data from your AmbientWeather console 
 repository: philosowaffle/ambientweather-local-server
 locale: en_US
 
-remote_theme: pmarsceill/just-the-docs
+theme: just-the-docs
+
+plugins:
+  - jekyll-feed
+  - jekyll-default-layout
+  - jekyll-optional-front-matter
+  - jekyll-relative-links
+  - jekyll-titles-from-headings
 
 exclude: ["node_modules/", "*.gemspec", "*.gem", "Gemfile", "Gemfile.lock", "package.json", "package-lock.json",  "script/", "LICENSE.txt", "lib/", "bin/", "README.md", "Rakefile"
 , "docs/tests/"
