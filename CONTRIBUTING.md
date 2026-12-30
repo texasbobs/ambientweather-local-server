@@ -22,4 +22,23 @@ The default checks tracked working files and nonignored untracked files. The las
 
 To opt in to the pre-commit hook, first check for an existing hook or hooks path. If none needs preserving, run `chmod +x .githooks/pre-commit` and `git config --local core.hooksPath .githooks`. Otherwise invoke the two commands in that hook from your existing pre-commit process. CI runs the synthetic tests and working-file scan on pushes and pull requests without deployment credentials.
 
+## Pull requests and review
+
+Open a pull request against `develop` unless a maintainer directs otherwise. Describe the user-visible change, compatibility impact and test evidence. Include synthetic regression data. Never request review by embedding private deployment evidence.
+
+A human maintainer must review and approve every pull request before merge. Required CI is evidence, not approval. The maintainer checks architectural scope, supported platforms, security and privacy, safety consequences, dependency licensing, documentation, migrations and full unfiltered tests. At least one qualified maintainer reviews safety-sensitive changes. Do not merge your own change solely because automation is green.
+
+### Maintainer GitHub settings
+
+Configure these settings manually in repository settings after reviewing the workflows and repository access:
+
+- Protect `main` and `develop`. Require pull requests and at least one approval. Dismiss stale approvals when commits change, and require approval from someone other than the last pusher where available.
+- Require successful `Build and regression` and `Repository privacy` checks on both branches. Require the branch to be up to date before merge. Restrict force pushes and branch deletion.
+- Require these exact status checks: `Build and regression / .NET regression (ubuntu-latest)`, `Build and regression / .NET regression (windows-latest)`, `Build and regression / Linux ARM64 self-contained publish`, `Build and regression / Docker multi-architecture build`, and `Repository privacy / Privacy scan and sentinel tests`.
+- Disable direct pushes and bypass for routine work. Keep administrator bypass only for documented emergencies.
+- Enable private vulnerability reporting, dependency graph, Dependabot alerts and security updates if available, and configure notification ownership. Review Actions settings for least-privilege default token permissions and approval of external fork workflows.
+- Keep release workflows maintainer-controlled and outside the pull-request path. Docker publication jobs are statically disabled in workflow code; re-enable them only in a separately approved public-release change. Any automatic publication must depend on a protected branch whose merges require human approval. Do not add repository secrets to pull-request validation. Review environment protection and required reviewers before publication.
+
+GitHub plan and organization policy can change which settings are available. Record unavailable protections and compensating review measures.
+
 These heuristics cannot establish anonymity. Review false positives by context and add narrow exceptions with synthetic tests. Include ignored outputs, Git history, media, compressed files and release bundles in the [release review](docs/RELEASE_REVIEW.md).

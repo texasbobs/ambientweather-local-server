@@ -15,3 +15,16 @@ See the [commissioning audit](PRIVACY_AUDIT.md) for outstanding items.
 Use a new empty directory populated from the approved commit with `git archive`, never a working directory or a private backup. Verify the revision, inspect the export and check the packaged bytes before signing. Use a fresh output directory outside the source tree. Keep local configuration and secrets on mounted storage at runtime. Never pass them as build arguments. Verify the reviewed default settings and example against the commit. An edited copy at an allowed path is still sensitive.
 
 The root `.dockerignore` permits exact build inputs only. Update it deliberately for new runtime sources. Build with the repository root as context and `docker/Dockerfile`. The final image copies the published API, public license, entrypoint and example configuration. Check the image and its layers before distribution. The web project explicitly enumerates its three JSON content files. Reject unexpected configuration, credentials, evidence, symbols with private paths and stale outputs. Verify both native and container builds after changing the input list.
+
+
+## Maintainer merge checklist
+
+- Require a human approval after the latest pushed commit. Confirm required checks passed for that exact head and review the complete diff, including generated files and templates.
+- Confirm the change follows the project mission, network-policy neutrality and least privilege. Review public API, configuration defaults, migration, privacy, security, license, optional integrations and observatory safety effects.
+- Require tests for functional changes. Read full unfiltered results. Treat failed or skipped tests, changed fixture hashes, warnings and unexplained CI differences as unresolved.
+- Review dependency changes and Dependabot updates for purpose, vulnerability status, license, platform support and lockfile changes. Merge updates individually after tests and human approval.
+- Verify release content, tags, provenance, container contents and privacy gates separately from merge checks. CI must not publish a release artifact from an untrusted pull request.
+
+## Repository configuration
+
+Branch protection, required status checks, approval counts, bypass permissions, Actions defaults, private vulnerability reporting and release environment protection require manual setup in GitHub repository settings. See [contributor governance](../CONTRIBUTING.md). Docker publication jobs remain statically disabled until a separately approved public-release change. This repository does not configure repository settings through code.

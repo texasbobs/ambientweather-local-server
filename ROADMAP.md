@@ -204,28 +204,28 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 - [ ] Phase 9.2: Contribution Governance and Pull Request Validation
   - [ ] Reconcile draft workflow location with the documentation and verify manual Docker regression execution for read-only mounts, effective identity, both startup paths and output permissions.
   - [ ] Resolve the documentation-only REXML lockfile exposure with a supported patched version and verify the Pages build. Upstream #42 alone is insufficient.
-  - [ ] Use Dependabot to propose automated dependency upgrade pull requests.
-  - [ ] Use GitHub Actions to run reproducible regression testing on every pull request from a clean, isolated workspace.
+  - [x] Use Dependabot to propose automated dependency upgrade pull requests.
+  - [x] Use GitHub Actions to run regression testing on every pull request from a clean, isolated runner.
   - [ ] Configure branch protection and required pull request status checks, where supported.
-  - [ ] Publish `docs/TESTING.md` with complete regression execution instructions.
-  - [ ] Publish `docs/DEPENDENCY_MAINTENANCE.md` with dependency review and upgrade procedures.
-  - [ ] Require security, licensing and backward compatibility assessments for dependency upgrades.
-  - [ ] Require maintainer approval before merging any automated dependency upgrade pull request.
-  - [ ] Validate .NET LTS compilation and the complete NUnit regression suite.
+  - [x] Publish `docs/TESTING.md` with complete regression execution instructions.
+  - [x] Publish `docs/DEPENDENCY_MAINTENANCE.md` with dependency review and upgrade procedures.
+  - [x] Require security, licensing and backward compatibility assessments for dependency upgrades.
+  - [x] Require maintainer approval before merging any automated dependency upgrade pull request.
+  - [x] Configure CI to validate .NET LTS compilation and the complete NUnit regression suite on Windows and Linux. A successful hosted run remains pending.
   - [ ] Replay committed hardware packet fixtures and test HTTP endpoints.
   - [ ] Check Prometheus metric compatibility and REST API contracts.
   - [ ] Validate ASCOM Alpaca protocol compliance and SafetyMonitor fail-safe behavior.
-  - [ ] Test offline operation and Windows, Linux and ARM64 build compatibility.
-  - [ ] Validate Docker image builds.
-  - [ ] Scan dependencies for vulnerabilities and run static code security analysis.
-  - [ ] Detect secrets and run credential exposure sentinel tests.
+  - [x] Test Windows and Linux builds and cross-publish a self-contained Linux ARM64 application in CI. Native ARM64 runtime qualification remains open.
+  - [x] Configure multi-architecture Docker image builds without publishing them. A successful hosted run remains pending.
+  - [ ] Enable GitHub dependency alerts and security updates where available, and add static code security analysis. CI NuGet audit warnings and Dependabot update checks are configured; see [dependency maintenance](docs/DEPENDENCY_MAINTENANCE.md).
+  - [x] Detect secrets and run synthetic credential exposure sentinel tests in privacy CI.
   - [ ] Assess credential exposure through logs, metrics, APIs and telemetry.
   - [ ] Review new network endpoints, external dependencies and authentication or authorization implications.
   - [ ] Review input validation, malformed requests, dependency and supply chain risks, resource exhaustion and denial-of-service risks, and observatory safety implications.
-  - [ ] Treat external pull request code as untrusted. Use least-privilege CI permissions, isolated runners and synthetic credentials. Never expose repository secrets to untrusted pull request workflows.
+  - [x] Treat external pull request code as untrusted. Use least-privilege CI permissions, isolated runners and no repository secrets in pull request workflows.
   - [ ] Evaluate each proposed change for alignment with ALS goals, user benefit, architectural and backward compatibility, Raspberry Pi performance and resource use, maintenance, licensing, documentation completeness, and unnecessary complexity or dependencies.
-  - [ ] Establish or update CONTRIBUTING.md, SECURITY.md, pull request templates, issue templates and a maintainer review checklist.
-  - [ ] Document branch protection and required status checks where supported, vulnerability reporting and release acceptance criteria.
+  - [x] Establish or update CONTRIBUTING.md, SECURITY.md, pull request templates, issue templates and a maintainer review checklist.
+  - [x] Document branch protection and required status checks where supported, vulnerability reporting and release acceptance criteria.
   - [ ] Require appropriate regression tests for defect corrections and new functionality.
   - [ ] Require explicit review of safety-critical changes and evidence of fail-safe behavior under failure conditions.
   - [ ] Keep automated checks advisory. Final acceptance and merge authorization remain a maintainer decision.

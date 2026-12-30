@@ -4,6 +4,7 @@ permissions:
   contents: read
 jobs:
   privacy:
+    name: Privacy scan and sentinel tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

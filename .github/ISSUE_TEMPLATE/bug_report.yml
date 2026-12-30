@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a reproducible ALS issue
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include credentials, personal addresses, station passkeys, private network details, raw captures, or identifying screenshots. Sanitize logs and configuration.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What happened and what did you expect?
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: ALS revision or release }
+    validations: { required: true }
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Windows x64, Linux x64, Linux ARM64, Docker, Other]
+    validations: { required: true }
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Sanitized reproduction steps and output
+      description: Use synthetic data. Remove usernames, paths, hostnames, IPs and credentials.
+    validations: { required: true }
