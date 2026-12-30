@@ -81,3 +81,9 @@ A temporary self-contained release was built with `dotnet publish Api/Api.csproj
 - [Checkpoint 8A.6](PHASE8A6_COMMISSIONING.md) enabled authenticated live writes with the protected VM credential. The maintainer verified all 21 fields, consistent timestamps, plausible values and legitimate zeros without comparing every value. Grafana verification remains pending. ALS runs under supervision with cloud polling, automatic startup and SafetyMonitor disabled.
 - Follow the [supervised preview procedure](PHASE8_ARCHITECTURE.md#phase-8a-supervised-development-preview). The seven-day run has not started and may proceed alongside further development. Grafana, NINA, rollback, real network faults, sustained resource trends, Windows, ARM64, Docker and live cloud qualification remain open.
 - Use of the permanent VM does not establish production qualification or authorize unattended observatory operation. Lightning protection remains unavailable.
+
+## Phase 8B production acceptance
+
+[Phase 8B](PHASE8B_PLAN.md) is accepted at commit `66d99574e58d9f70922cf5a96fbc83b4fd8f0a1f`. Independent maintainer readback confirmed 10 observation rows, both new lightning fields, legitimate zeros and continued archival of existing weather measurements. An exhaustive independent comparison of all 230 values was not performed. The production instance remains supervised, with SafetyMonitor, cloud enrichment and automatic startup disabled. No production backfill was performed.
+
+Outstanding qualification includes natural strike timestamp and distance verification, detector availability and battery status, Phase 7B lightning safety, NINA automatic reconnection and Checkpoint 8A.7. Public release gates remain the Docker image and layer inspection and disposition of historical privacy findings. See [Phase 8B acceptance and verification](PHASE8B_PLAN.md).

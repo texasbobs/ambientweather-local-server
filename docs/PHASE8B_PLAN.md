@@ -1,6 +1,6 @@
 # Phase 8B — Reported lightning telemetry in InfluxDB
 
-**Implementation approved. Production deployment pending.** This additive extension of [Phase 8](PHASE8_ARCHITECTURE.md) applies to future eligible reports only. See the [archive schema](INFLUXDB.md#reported-lightning-telemetry).
+**Accepted in production at commit `66d99574e58d9f70922cf5a96fbc83b4fd8f0a1f`.** Independent maintainer readback confirmed 10 observation rows, both new lightning fields, legitimate zeros and continued existing weather archival. The independent comparison did not exhaustively compare all 230 values. This additive extension of [Phase 8](PHASE8_ARCHITECTURE.md) applies to future eligible reports only. See the [archive schema](INFLUXDB.md#reported-lightning-telemetry).
 
 ## Additive schema
 
@@ -38,7 +38,7 @@ The [Phase 3 evidence table](PHASE3_ARCHITECTURE.md) records the [local protocol
 
 Keep lightning protection unavailable until independent [Phase 7B qualification](PHASE7_ARCHITECTURE.md#6-phase-7b-lightning--physical-prerequisite). Verify the existing refusal of lightning protection and unchanged safety diagnostics. No inference of detector availability, battery health, safe weather, event recency or a clear interval is permitted from this telemetry. Archive failures and historical readback cannot influence SafetyMonitor.
 
-## Isolated verification and deployment proposal
+## Isolated verification and production acceptance
 
 The local delivery exercise used a disposable InfluxDB OSS 2.9.1 instance and an isolated ALS process on loopback. The test used five synthetic uploads at distinct observation times, including a repeated historical strike, a decreasing count, zero values and a final weather-only report. A separate reader matched all 18 expected field values, point times and tags. Cloud conversion is covered by synthetic DTO tests. No production data was written.
 
@@ -46,10 +46,19 @@ A second exercise replayed all 16 sanitized WS-5000 fixtures through the accepte
 
 All 104 prior mappings matched the accepted source. All 109 output names appear in the schema. A clean isolated build had zero warnings and zero errors. The full suite passed 373 tests with no skips, including byte-limit splitting and recovery after an oversized line.
 
-### Proposed supervised rollout
+### Production deployment record
 
-After separate approval, build the reviewed commit from a clean export, re-run the regression and privacy gates and verify the self-contained Linux x64 manifest before and after transfer. Preserve the current release, private configuration, protected credential and state. Check control samples of ingestion cadence, archive delivery and service health before the change.
+The accepted commit was built from a clean export. Its self-contained Linux x64 manifest was verified locally and on the VM. The previous release and rollback target were preserved. Configuration and credential integrity were verified without exposing contents.
 
-During a supervised window, stop ALS gracefully, switch the versioned release link and restart manually with existing service hardening and integration settings. Leave automatic startup, cloud polling and SafetyMonitor disabled. Verify live ingestion and the existing weather fields, then compare only naturally reported lightning values against independent readback. Monitor queue depth, accepted batches, retries, failures and losses. Do not inject fixtures or replay missed reports in production.
+ALS was stopped gracefully, switched using the versioned release link and started manually with existing service hardening and integration settings. Automatic startup, cloud enrichment and SafetyMonitor remained disabled. Ten consecutive natural uploads passed. Each archived observation included 21 existing weather measurements, reported daily count zero and raw battery code zero. The writer recorded 10 accepted batches without retries, failures, uncertain deliveries or drops. No strike timestamp or distance was reported during the verification window.
 
-For a regression, stop the service, restore the previous link, restart and verify ingestion and delivery again. Record any gaps. Leave existing archived points intact. The previous writer simply stops adding the new fields. This procedure grants no deployment or unattended operation approval.
+The independent maintainer readback confirmed 10 observation rows, both new lightning fields, legitimate zeros and continued existing weather measurements. An exhaustive independent comparison of all 230 values was not performed. The protected private WSL evidence records expected values for independent comparison. Existing archived points remain intact. No synthetic production observations or historical backfill were used.
+
+## Remaining qualification
+
+- Natural strike timestamp and distance verification.
+- Detector availability and battery status qualification.
+- Phase 7B lightning safety qualification.
+- NINA automatic reconnection following ALS restart.
+- Checkpoint 8A.7, including recovery and seven-day endurance monitoring.
+- Public release gates for Docker image and layer inspection and historical privacy findings.

@@ -160,7 +160,11 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 - [x] Archive reported daily count, documented source-specific distance, last strike UTC milliseconds and raw detector battery code. Preserve zeros and repeated reports at observation time without inferring events or health.
 - [x] Preserve existing fields, bounded asynchronous delivery and failure isolation. Verify schema compatibility, timing and missing data in regression tests and isolated readback.
 - [x] Document the archive semantics and confirm lightning protection remains unavailable pending Phase 7B qualification.
-- [ ] Obtain maintainer acceptance and separate deployment authorization. Verify naturally reported telemetry after deployment without backfill.
+- [x] Phase 8B production deployment accepted at `66d9957`. Independent readback confirmed 10 rows, both new fields, zeros and continued existing weather archival. The 230 values were not exhaustively compared. No backfill.
+- [ ] Verify natural strike timestamp and distance and qualify detector availability and battery reporting.
+- [ ] Complete Phase 7B lightning safety qualification.
+- [ ] Complete NINA automatic reconnection testing and Checkpoint 8A.7, including recovery and seven-day endurance.
+- [ ] Keep public release blocked pending Docker image and layer inspection and disposition of historical privacy findings.
 
 ## Phase 9: Production Deployment
 
