@@ -86,7 +86,7 @@ public class RestApiTests
 		var integrations = status.GetProperty("integrations");
 		void Check(string key, bool requested, string state)
 		{
-			Assert.That(integrations.GetProperty(key).GetProperty("implemented").GetBoolean(), Is.EqualTo(state != "notImplemented"));
+			Assert.That(integrations.GetProperty(key).GetProperty("implemented").GetBoolean(), Is.True);
 			Assert.That(integrations.GetProperty(key).GetProperty("requested").GetBoolean(), Is.EqualTo(requested));
 			Assert.That(integrations.GetProperty(key).GetProperty("state").GetString(), Is.EqualTo(state));
 		}
@@ -95,7 +95,7 @@ public class RestApiTests
 		Check("ambientWeather", true, "invalidConfiguration");
 		Check("observingConditions", false, "disabled");
 		Check("safetyMonitor", true, "invalidConfiguration");
-		Check("influxDB", true, "notImplemented");
+		Check("influxDB", true, "invalidConfiguration");
 
 		var station = await Get(client, Site);
 		Assert.That(station.GetProperty("version").ValueKind, Is.EqualTo(JsonValueKind.Null));

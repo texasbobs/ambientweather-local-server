@@ -97,7 +97,7 @@ Status returns `apiVersion` equal to `v1`, `safetyEvaluation` equal to `unavaila
 | `ambientWeather` | `disabled`, `invalidConfiguration`, `registered` |
 | `observingConditions` | `disabled`, `invalidConfiguration`, `starting`, `active` or `discoveryFailed` (HTTP remains available) |
 | `safetyMonitor` | `disabled`, `invalidConfiguration`, `starting`, `active` or `discoveryFailed` |
-| `influxDB` | `notImplemented`, even if requested |
+| `influxDB` | `disabled`, `invalidConfiguration`, `registered` before the first result, `active` after HTTP 204, `degraded` after delivery failure. See [loss counters](INFLUXDB.md). |
 
 Status reports host registration and initialization. A registered collector may have failed a poll. Check the selected source's contact and individual readings. [SafetyMonitor](SAFETY_MONITOR.md) returns null safety.isSafe when disabled and false on a veto. Inspect reasons and excluded rules. Lightning protection is unavailable.
 

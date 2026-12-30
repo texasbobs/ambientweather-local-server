@@ -10,8 +10,11 @@ public sealed class WeatherPipeline
 	private readonly IWeatherIngestor _store;
 	private readonly IMetricsHandler[] _outputs;
 
-	internal WeatherPipeline(IWeatherIngestor store, IEnumerable<IMetricsHandler> outputs)
-		=> (_store, _outputs) = (store, outputs.ToArray());
+	private readonly Action<CommittedChangeSet>? _offer;
+
+	internal WeatherPipeline(IWeatherIngestor store, IEnumerable<IMetricsHandler> outputs,
+		Action<CommittedChangeSet>? offer = null)
+		=> (_store, _outputs, _offer) = (store, outputs.ToArray(), offer);
 
 	internal static WeatherPipeline Standalone(IEnumerable<IMetricsHandler> outputs)
 		=> new(new WeatherStore(new(), TimeProvider.System), outputs);
@@ -44,6 +47,12 @@ public sealed class WeatherPipeline
 		{
 			ReportLoss(dto.Source, dto.Mac);
 			throw;
+		}
+		if (result.Commit is { } commit)
+		{
+			// Never report optional output failure as a safety feed loss.
+			try { _offer?.Invoke(commit); }
+			catch (Exception) { }
 		}
 		if (result.Disposition == Disposition.CapacityExceeded)
 			Log.Warning("Weather station capacity reached.");

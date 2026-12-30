@@ -52,10 +52,7 @@ public class IntegrationConfigurationTests
 			["Prometheus"] = config.Observability.Metrics
 		};
 		Assert.That(switches.Where(p => p.Value.Enabled).Select(p => p.Key), Is.EqualTo(new[] { name }));
-		if (name != "InfluxDB")
-			Assert.That(diagnostics.ToString(), Is.Empty);
-		else
-			Assert.That(diagnostics.ToString(), Does.Contain($"Integrations:{name} is not implemented"));
+		Assert.That(diagnostics.ToString(), Is.Empty);
 	}
 
 	[TestCase("")]
@@ -92,6 +89,8 @@ public class IntegrationConfigurationTests
 	[TestCase("AmbientWeather:PollingFrequencySeconds", "PRIVATE_SENTINEL")]
 	[TestCase("Integrations:PRIVATE_SENTINEL:Enabled", "true")]
 	[TestCase("Integrations:InfluxDB", "PRIVATE_SENTINEL")]
+	[TestCase("Integrations:InfluxDB:Token", "PRIVATE_SENTINEL")]
+	[TestCase("Integrations:InfluxDB:AllowInsecureHttp", "PRIVATE_SENTINEL")]
 	[TestCase("Weather:MetricIdentityLimit", "0")]
 	public async Task InvalidStartupSettingsDoNotEchoValuesOrUnknownNames(string setting, string value)
 	{
@@ -199,7 +198,7 @@ public class IntegrationConfigurationTests
 		}
 		var errors = await host.Stop();
 		Assert.That(errors, Does.Contain("ObservingConditions is inactive"));
-		Assert.That(errors, Does.Contain("SafetyMonitor is inactive").And.Contain("Integrations:InfluxDB is not implemented"));
+		Assert.That(errors, Does.Contain("SafetyMonitor is inactive").And.Contain("InfluxDB is inactive"));
 		Assert.That(errors, Does.Contain("AmbientWeather polling is inactive").And.Not.Contain("PRIVATE_SENTINEL"));
 	}
 }

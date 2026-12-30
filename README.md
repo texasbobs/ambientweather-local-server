@@ -9,6 +9,7 @@ A self-hosted server for receiving metrics directly from the AmbientWeather Cons
 
 * Stays local on your network
 * Exposes AmbientWeather Console data as Prometheus metrics
+* Optionally archives normalized measurements in [InfluxDB v2](docs/INFLUXDB.md)
 * Optionally enriches additional data from AmbientWeather Network cloud
 
 Head on over to the [Install](https://philosowaffle.github.io/ambientweather-local-server/install) page to get started!

@@ -1,0 +1,79 @@
+# Phase 8 verification and handoff
+
+The optional [InfluxDB v2 writer](INFLUXDB.md) was implemented against 14d8b7e. No new package, persistent queue, cloud requirement or change to safety policy. The [architecture and preview plan](PHASE8_ARCHITECTURE.md) describes the integration boundary. **Phase 8 accepted.** Following HTTP 204, the maintainer independently verified all 42 expected field rows in InfluxDB Data Explorer and approved the existing schema unchanged.
+
+Grafana can derive historical dew point and dew point spread. ALS continues to calculate dew point for Alpaca ObservingConditions, SafetyMonitor and REST. No calculated fields were added to the archive.
+
+## Live acceptance
+
+The remote health endpoint reported v2.10.1. A private, temporary ALS process used an ephemeral loopback TCP port, REST and Prometheus diagnostics, explicit SingleSenderLocal binding and the operator-supplied restricted token file. HTTP was explicitly enabled for this LAN exercise. Prefer HTTPS in service. No credential appeared in captured process output. The test left the existing collector, station destination, remote container and historical fixture file alone.
+
+Two sanitized WS-5000 GETs from [observations.jsonl](fixtures/runtime/hardware/ws5000/observations.jsonl) were rebased in memory. Both returned 200. The writer recorded one attempt and one HTTP 204 batch, zero retries, failures, skips or drops, zero pending and active REST status. The test host shut down with exit code 0. No database cleanup was performed.
+
+| Fixture sequence | Observed UTC | Unix ms | Outdoor °C | Humidity % |
+|---|---|---:|---:|---:|
+| 5 | 2026-12-30T01:17:34Z | 1798593454000 | 6.388888888888889 | 38 |
+| 37 | 2026-12-30T01:18:34Z | 1798593514000 | 5.611110263400608 | 39 |
+
+Organization `ALS`, bucket `weather`, measurement `als_weather_v1`, tags `station=als-p8-ws5000-20261229-a` and `source=local`. The following 21 fields per timestamp were verified by replaying the same packets against a separate loopback receiver. The maintainer confirmed all 21 fields at both timestamps.
+
+| Unit | Fields |
+|---|---|
+| °C | `outdoor_temperature_c`, `indoor_temperature_c`, `temperature_2_c` |
+| % | `humidity_pct`, `indoor_humidity_pct` |
+| degrees | `wind_direction_deg`, `wind_direction_avg_10m_deg` |
+| m/s | `wind_speed_m_s`, `wind_speed_avg_10m_m_s`, `wind_gust_reported_m_s`, `wind_gust_daily_max_m_s` |
+| mm | `rain_hourly_reported_mm`, `rain_daily_mm`, `rain_weekly_mm`, `rain_monthly_mm`, `rain_yearly_mm`, `rain_event_mm` |
+| hPa | `pressure_relative_hpa`, `pressure_absolute_hpa` |
+| UV index | `uv_index` |
+| W/m² | `solar_radiation_w_m2` |
+
+Scoped Flux attempts by bucket name and ID both returned HTTP 404 with the supplied credential. The response does not establish whether read permission is absent. No privileges changed. In Data Explorer select ALS and run the following with read access. Expect 42 field rows across the two timestamps.
+
+~~~flux
+from(bucket: "weather")
+  |> range(start: 2026-12-30T01:17:34Z, stop: 2026-12-30T01:18:35Z)
+  |> filter(fn: (r) => r._measurement == "als_weather_v1" and
+      r.station == "als-p8-ws5000-20261229-a" and r.source == "local")
+~~~
+
+## Regression procedure
+
+Linux x64 WSL, .NET SDK 10.0.405, runtime 10.0.16. The baseline passed 336 of 336. For each formal run, copy the sorted tracked and nonignored untracked inventory from the lowercase WSL repository into a new empty directory. Compare the inventory and SHA-256 manifest before restore. From the isolated src directory run these commands with loopback access.
+
+~~~sh
+dotnet restore -m:1 -p:NuGetAudit=false
+dotnet build -m:1 --no-restore
+dotnet test --no-build --no-restore -m:1
+~~~
+
+The suite uses no live secret or database. Tests cover actual HTTP fixture replay to a private listener, startup precedence, redaction, file restrictions, numeric schema, source precision, stale boundaries, conflicts, duplicates, cancellation, retries, saturation and injected transport and worker failures. Controlled-time safety tests compare disabled output, a full queue and a throwing handoff through clear, trip, hold and recovery. The existing safety feed remains independent.
+
+Final clean solution build succeeded with zero warnings and zero errors. **368 NUnit tests passed, zero failed, zero skipped in 57 seconds.** All 122 source-tree files matched the intended SHA-256 manifest in both locations after execution. Documentation was updated afterward. The hardware fixture and independent audit report matched their baseline hashes. NuGet vulnerability auditing was disabled for these restores. No dependency changed.
+
+The live acknowledgment was obtained on the initial implementation. Subsequent changes hardened endpoint validation, isolated diagnostics, classified 408 as uncertain and added tests. The encoder was unchanged. The final tests used isolated receivers to avoid additional permanent test data.
+
+## Outage and recovery exercise
+
+A self-contained linux-x64 Release build ran three isolated loopback instances concurrently with private commissioned safety state, REST, Prometheus and ephemeral discovery ports. A synthetic HTTP receiver used a dummy credential. In the outage case it delayed each of the first three responses by two seconds and returned 503, then returned 204. No remote services were involved.
+
+Each instance received 1,600 sequential uploads with advancing observation seconds and then a fresh 40 mph wind hazard. The synthetic weather age limit was 3,600 seconds to load the queue. Safety used the shorter limits in the [illustrative policy](SAFETY_MONITOR.md), so early samples were stale for safety. Startup inhibition remained in effect. All three instances reached weather and safety version 1,601 and reported wind_high. During the outage the writer exposed degraded status while the safety decision sequence continued advancing.
+
+| Writer | Upload p95 / p99 ms | RSS at 1,600 KiB | CPU seconds | GC heap bytes | HTTP body bytes sent |
+|---|---:|---:|---:|---:|---:|
+| Disabled | 2.33 / 2.96 | 133,408 | 7.10 | 4,602,880 | 0 |
+| Healthy | 2.27 / 3.29 | 134,832 | 7.29 | 4,634,968 | 339,150 |
+| Outage | 2.43 / 4.26 | 134,988 | 7.88 | 4,802,152 | 74,613 |
+
+Latency covers the first 1,600 GETs including loopback connection setup. CPU is cumulative process time. The outage run included 45 additional seconds of observation. Heap sums reported generations 0, 1, 2 and LOH at the last scrape. Each process reported 13, 2 and 1 collections in generations 0, 1 and 2. Payload bytes include retries and exclude framing. The healthy receiver acknowledged 50 full batches before shutdown. The final single hazard was still inside its flush window on that run.
+
+The failed writer reached 256 pending commits with one 32-point batch in flight. It counted 1,313 queue evictions and 32 abandoned points after two retries, for 1,345 total drops. It issued one fixed warning, waited through backoff, acknowledged eight batches (256 points), returned to active and drained to zero. The three failed attempts were counted as uncertain. All hosts exited cleanly. The short run demonstrates bounded backlog and recovery. It cannot establish long-term memory behavior or a platform capacity guarantee.
+
+## Phase 8A status and remaining checks
+
+A temporary self-contained release was built with `dotnet publish Api/Api.csproj -c Release -r linux-x64 --self-contained true` from a separate source copy. The application sources matched the regression manifest. Included .NET and ASP.NET Core runtimes were 10.0.16. The verified sorted file checksum manifest had SHA-256 `46cce225d17b1f033001309cd173fc0daf7a70a7d2f7ac3069a014d3506ad87b`. This build predates the acceptance commit.
+
+- Keep the test points unless deletion is separately authorized.
+- Temporary VM deployment is approved but needs a target, service access and a protected VM-local credential. No independent live station feed was identified. Leave the capture process and its destination unchanged.
+- Follow the [supervised preview procedure](PHASE8_ARCHITECTURE.md#phase-8a-supervised-development-preview). The seven-day run has not started and may proceed alongside further development. Grafana, NINA, rollback, real network faults, sustained resource trends, Windows, ARM64, Docker and live cloud qualification remain open.
+- No permanent deployment or observatory authorization follows from these results. Lightning protection remains unavailable.

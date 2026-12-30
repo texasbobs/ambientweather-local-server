@@ -18,7 +18,7 @@ internal static class WeatherServices
 		if (metricsEnabled)
 			services.AddSingleton<IMetricsHandler>(_ => new PrometheusHandler(options.MetricIdentityLimit));
 		services.AddSingleton(provider => new WeatherPipeline(provider.GetRequiredService<IWeatherIngestor>(),
-			provider.GetServices<IMetricsHandler>()));
+			provider.GetServices<IMetricsHandler>(), provider.GetService<Action<CommittedChangeSet>>()));
 		return options;
 	}
 }

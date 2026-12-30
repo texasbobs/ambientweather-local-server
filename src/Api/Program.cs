@@ -169,6 +169,7 @@ static async Task RunServerAsync(string[] args)
 		alpaca.Commission(builder.Configuration["PreviousGuardSeconds"]);
 		return;
 	}
+	var influx = Api.Influx.InfluxWriter.Register(builder.Services, config, weather);
 	var app = builder.Build();
 	app.Lifetime.ApplicationStarted.Register(() => Log.Information("ALS started"));
 	app.Lifetime.ApplicationStopping.Register(() => Log.Information("ALS stopping"));
@@ -229,7 +230,7 @@ static async Task RunServerAsync(string[] args)
 		if (WeatherApi.ConflictsWithUpload(config.Api.IngestionPath))
 			Console.Error.WriteLine("ALS warning. REST API inactive. Choose an Api:IngestionPath outside the REST routes.");
 		else
-			app.MapWeatherApi(() => WeatherApi.Status(config, cloudRegistered, metricsReady, alpaca.State, alpaca.MonitorState, alpaca.ReadSafety()));
+			app.MapWeatherApi(() => WeatherApi.Status(config, cloudRegistered, metricsReady, alpaca.State, alpaca.MonitorState, alpaca.ReadSafety(), influx?.State ?? "invalidConfiguration"));
 	}
 
 	await app.RunAsync();

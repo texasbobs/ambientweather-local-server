@@ -116,7 +116,16 @@ public sealed class IntegrationSettings
 {
 	public IntegrationSwitch RestApi { get; } = new();
 	public AlpacaSettings Alpaca { get; } = new();
-	public IntegrationSwitch InfluxDB { get; } = new();
+	public InfluxSettings InfluxDB { get; } = new();
+}
+
+public sealed class InfluxSettings : IntegrationSwitch
+{
+	public string? Endpoint { get; set; }
+	public string? Org { get; set; }
+	public string? Bucket { get; set; }
+	public string? TokenFile { get; set; }
+	public bool AllowInsecureHttp { get; set; }
 }
 
 public sealed class AlpacaSettings

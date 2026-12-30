@@ -9,7 +9,14 @@
       "ObservingConditions": { "Enabled": false },
       "SafetyMonitor": { "Enabled": false }
     },
-    "InfluxDB": { "Enabled": false }
+    "InfluxDB": {
+      "Enabled": false,
+      "Endpoint": "https://influx.example.invalid",
+      "Org": "ALS",
+      "Bucket": "weather",
+      "TokenFile": "/etc/als/secrets/influxdb-token",
+      "AllowInsecureHttp": false
+    }
   },
 
   "AmbientWeather": {

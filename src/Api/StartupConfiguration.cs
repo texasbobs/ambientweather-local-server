@@ -10,13 +10,9 @@ internal static class StartupConfiguration
 	internal static AppConfiguration Load(IConfiguration provider, TextWriter diagnostics)
 	{
 		var config = new AppConfiguration();
-		var integrations = config.Integrations;
-		// The binder fills these existing, get-only objects. Enabled is the operator's request.
-		(string Key, IntegrationSwitch Setting)[] future =
-		[
-			("Integrations:InfluxDB", integrations.InfluxDB)
-		];
-
+		RequireObject("Integrations:InfluxDB");
+		CheckBoolean("Integrations:InfluxDB:Enabled");
+		CheckBoolean("Integrations:InfluxDB:AllowInsecureHttp");
 		RequireObject("Integrations");
 		RequireObject("Integrations:RestApi");
 		CheckBoolean("Integrations:RestApi:Enabled");
@@ -25,11 +21,6 @@ internal static class StartupConfiguration
 		CheckBoolean("Integrations:Alpaca:SafetyMonitor:Enabled");
 		RequireObject("Integrations:Alpaca:ObservingConditions");
 		CheckBoolean("Integrations:Alpaca:ObservingConditions:Enabled");
-		foreach (var (key, _) in future)
-		{
-			RequireObject(key);
-			CheckBoolean($"{key}:Enabled");
-		}
 		CheckBoolean("Observability:Metrics:Enabled");
 		CheckBoolean("Observability:Metrics:EnableDotNetRuntimeDebugMetrics");
 		CheckBoolean("AmbientWeather:EnrichFromAmbientWeatherNetwork");
@@ -48,9 +39,6 @@ internal static class StartupConfiguration
 		if (!IngestionRoute.IsValid(config.Api.IngestionPath) || provider.GetSection("Api:IngestionPath").GetChildren().Any())
 			throw new ConfigurationProblem("Set Api:IngestionPath to a literal absolute path without query, fragment, empty or dot segments. Avoid /metrics and /swagger.");
 
-		foreach (var (key, setting) in future)
-			if (setting.Enabled)
-				diagnostics.WriteLine($"ALS warning. {key} is not implemented and remains inactive. Set {key}:Enabled=false.");
 		return config;
 
 		void RequireObject(string key)

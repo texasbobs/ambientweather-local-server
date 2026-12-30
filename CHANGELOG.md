@@ -8,13 +8,15 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Added
 
+- [Phase 8 accepted](docs/PHASE8_COMPLETION.md) after the maintainer independently verified all 42 expected field rows in InfluxDB Data Explorer. The approved schema remains unchanged.
+- Optional [InfluxDB v2 writer](docs/INFLUXDB.md) for explicitly bound stations. Sends normalized local and cloud observations asynchronously with bounded retries, external token files and delivery health. Disabled by default.
 - Experimental opt-in [Phase 7A SafetyMonitor](docs/SAFETY_MONITOR.md) with configurable weather rules, repeated native gust detection, restart holds and REST decision reasons. Lightning protection remains unavailable.
 - Calculated outdoor Magnus dew point with provenance in REST, ObservingConditions and safety evaluation.
 
 - Added optional [Alpaca ObservingConditions V2](docs/ALPACA.md) with IPv4 discovery, management, current outdoor readings and REST integration status. Configure a station, source and stable public device GUID before enabling it on a trusted network.
 - Added an optional [REST API v1](docs/REST_API.md) for integration status, station discovery, current weather and sensor health. Set `Integrations:RestApi:Enabled=true` on a trusted network. The API defaults to disabled and has no built-in authentication.
 - Added `Api:IngestionPath` for an additional literal station upload path via file, environment or command line. The existing `/api/ambientweather/metrics` endpoint remains available and is still the default. See the [configuration examples](docs/configuration/json.md#additional-upload-path).
-- Added independent, disabled configuration switches for REST, Alpaca ObservingConditions, Alpaca SafetyMonitor and InfluxDB. Requests to enable the still-unavailable InfluxDB produce startup warnings. Prometheus and Ambient Weather cloud retain their existing switches.
+- Added independent, disabled configuration switches for REST, Alpaca ObservingConditions, Alpaca SafetyMonitor and InfluxDB. Prometheus and Ambient Weather cloud retain their existing switches.
 - Added sanitized startup diagnostics for invalid settings and incomplete cloud configuration.
 - Added in-memory, versioned station snapshots and typed change sets for local and cloud weather. Readings retain independent validity, observation time, freshness and strike history. Restart clears stored weather.
 - Original .NET 6 build, test, dependency and runtime baseline reports with separate synthetic HTTP fixtures.

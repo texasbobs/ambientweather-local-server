@@ -136,13 +136,23 @@ See the [architecture](docs/PHASE7_ARCHITECTURE.md), [configuration and commissi
 
 ## Phase 8: InfluxDB Integration
 
-- [ ] Implement optional InfluxDB integration.
-- [ ] Implement asynchronous data writing.
-- [ ] Implement bounded queues and retries.
-- [ ] Preserve observation timestamps.
-- [ ] Expose integration health and failure metrics.
-- [ ] Verify that database failures do not affect core functionality.
-- [ ] Document configuration and deployment.
+- [x] Obtain approval for the [Phase 8 architecture and preview plan](docs/PHASE8_ARCHITECTURE.md). Phase 7B remains independently gated.
+- [x] Implement independent, disabled-by-default InfluxDB configuration, protected credentials and the approved write protocol.
+- [x] Map committed changes to documented fields and units, preserving observation times and separate local and cloud series.
+- [x] Implement bounded asynchronous batching, retries, overload handling and outage recovery.
+- [x] Expose integration health and failure metrics. Verify ingestion and safety isolation under faults and saturation.
+- [x] Run clean regression, simulated outage and [live write acceptance](docs/PHASE8_COMPLETION.md). Document [configuration and schema](docs/INFLUXDB.md).
+- [x] Phase 8 accepted. The maintainer independently verified all 42 expected rows in Data Explorer and approved the schema unchanged.
+
+## Phase 8A: Early development preview on Linux x64
+
+Approved as a temporary supervised deployment. Seven days of endurance monitoring can run alongside further development. This supervised preview leaves all Phase 9 production requirements open.
+
+- [ ] Publish a self-contained Linux x64 build and run it under non-root systemd on the permanent VM.
+- [ ] Verify restricted configuration, credentials, persistent safety state, restart holds, upgrade and rollback.
+- [ ] Validate live WS-5000 ingestion without interrupting existing packet capture. Check remote InfluxDB and Grafana.
+- [ ] Exercise both Alpaca devices and communication loss in NINA with actuators isolated.
+- [ ] Complete extended resource checks. Record continuous operation, resource trends, data gaps and recovery evidence against the [preview criteria](docs/PHASE8_ARCHITECTURE.md#phase-8a-supervised-development-preview).
 
 ## Phase 9: Production Deployment
 
