@@ -262,6 +262,8 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [ ] Apply no age or freshness cutoff. Exclude per-field timestamps, status, freshness metadata and history. Preserve detailed diagnostics under `/health`.
   - [ ] Document consumer responsibility for recency and the distinction from safety-qualified readings. Preserve core validation, timestamp integrity and Alpaca freshness and safety behavior. Update API documentation, examples and regression tests.
 
+- [x] Resolve the focused incoming-request cancellation boundary: check cancellation before publication; once committed, complete safety and bounded integration handoffs independently of client disconnection. Directly verify unchanged authoritative state and safety fault generation before publication, plus post-commit safety/output completion. Clean isolated Release build and unfiltered NUnit suite passed 394/394. Hosted/deployment timing is not inferred from these local tests.
+
 ### Phase 9.4 Independent audit remediation
 
 - [x] Retire the legacy WebUI under finding 3.1 A06 (fully qualified and accepted). Remove its standalone restore, dependencies and unused assets. Any future administrative UI requires separate authorization, its own requirements and a security architecture review.

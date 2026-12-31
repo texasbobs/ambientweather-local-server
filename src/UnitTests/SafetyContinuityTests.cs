@@ -9,6 +9,21 @@ namespace UnitTests;
 
 public sealed partial class SafetyTests
 {
+	[Test]
+	public void PrePublicationRequestCancellationDoesNotAdvanceSafetyFaultGeneration()
+	{
+		Start();
+		var before = _store.Capture(false).Fault;
+		using var disconnected = new CancellationTokenSource();
+		disconnected.Cancel();
+		var pipeline = new WeatherPipeline(_store, []);
+
+		Assert.ThrowsAsync<OperationCanceledException>(() => pipeline.ProcessAsync(
+			new AmbientWeatherMetricsPostRequest { Humidity = 50 }, null, disconnected.Token));
+
+		Assert.That(_store.Capture(false).Fault, Is.EqualTo(before));
+	}
+
 	private sealed class ControlledSource(WeatherStore store) : IStationFeedSource
 	{
 		internal StationFeed Feed = null!;

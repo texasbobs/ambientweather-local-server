@@ -152,6 +152,87 @@ public class WeatherIntegrationTests
 		public Task ProcessAsync(IAmbientWeatherMetrics metrics) => Release.Task;
 	}
 
+	private sealed class CancellingOutput(CancellationTokenSource disconnected, Action<IAmbientWeatherMetrics> completed) : IMetricsHandler
+	{
+		public Task ProcessAsync(IAmbientWeatherMetrics metrics)
+		{
+			disconnected.Cancel();
+			completed(metrics);
+			return Task.CompletedTask;
+		}
+	}
+
+	private sealed class CancelDuringPreparation(WeatherStore store, CancellationTokenSource disconnected) : IWeatherIngestor
+	{
+		public WeatherObservation Prepare(IAmbientWeatherMetrics dto, string? rawDate)
+		{
+			var packet = store.Prepare(dto, rawDate);
+			disconnected.Cancel();
+			return packet;
+		}
+		public IngestResult Ingest(WeatherObservation packet) => store.Ingest(packet);
+	}
+
+	[Test]
+	public void CancellationBeforePreparationDoesNotPublishOrTriggerLossHandoff()
+	{
+		var clock = new WeatherClock();
+		var store = new WeatherStore(new(), clock);
+		using var disconnected = new CancellationTokenSource();
+		disconnected.Cancel();
+		var handoffs = 0;
+		var output = new Output();
+		var pipeline = new WeatherPipeline(store, [output], _ => handoffs++);
+
+		Assert.ThrowsAsync<OperationCanceledException>(() =>
+			pipeline.ProcessAsync(new Local { TempF = 50 }, clock.Date(), disconnected.Token));
+
+		Assert.That(store.Stations, Is.Empty);
+		Assert.That(handoffs, Is.Zero);
+		Assert.That(output.Calls, Is.Zero);
+	}
+
+	[Test]
+	public void CancellationAfterPreparationButBeforePublicationLeavesStateAndHandoffsUntouched()
+	{
+		var clock = new WeatherClock();
+		var store = new WeatherStore(new(), clock);
+		using var disconnected = new CancellationTokenSource();
+		var handoffs = 0;
+		var output = new Output();
+		var pipeline = new WeatherPipeline(new CancelDuringPreparation(store, disconnected), [output], _ => handoffs++);
+
+		Assert.ThrowsAsync<OperationCanceledException>(() =>
+			pipeline.ProcessAsync(new Local { TempF = 50 }, clock.Date(), disconnected.Token));
+
+		Assert.That(store.Stations, Is.Empty);
+		Assert.That(handoffs, Is.Zero);
+		Assert.That(output.Calls, Is.Zero);
+	}
+
+	[Test]
+	public async Task CancellationAfterPublicationCompletesSafetyHandoffAndEveryIntegrationOutput()
+	{
+		var clock = new WeatherClock();
+		var store = new WeatherStore(new(), clock);
+		using var disconnected = new CancellationTokenSource();
+		var handedOff = new List<CommittedChangeSet>();
+		var outputs = new List<IAmbientWeatherMetrics>();
+		var first = new CancellingOutput(disconnected, outputs.Add);
+		var second = new CancellingOutput(disconnected, outputs.Add);
+		var pipeline = new WeatherPipeline(store, [first, second], handedOff.Add);
+
+		var result = await pipeline.ProcessAsync(new Local { TempF = 50 }, clock.Date(), disconnected.Token);
+
+		Assert.That(result.Disposition, Is.EqualTo(Disposition.Published));
+		Assert.That(result.Commit, Is.Not.Null);
+		Assert.That(store.Read(result.Commit!.Station)!.Local!.Get(Fields.TempF).Current, Is.EqualTo(new Celsius(10)));
+		Assert.That(handedOff, Has.Count.EqualTo(1));
+		Assert.That(handedOff[0], Is.SameAs(result.Commit));
+		Assert.That(outputs, Has.Count.EqualTo(2));
+		Assert.That(outputs, Is.All.SameAs(outputs[0]));
+	}
+
 	[Test]
 	public async Task WaitingForOutputDoesNotBlockOtherWritersOrReaders()
 	{

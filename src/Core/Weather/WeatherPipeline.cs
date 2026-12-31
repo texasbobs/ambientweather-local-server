@@ -40,8 +40,16 @@ public sealed class WeatherPipeline
 		try
 		{
 			packet = _store.Prepare(dto, rawDate);
+			// This is the cancellation boundary: after the final check, publication
+			// and all required handoff/output work must complete independently of
+			// whether the HTTP client remains connected.
+			cancellationToken.ThrowIfCancellationRequested();
 			result = _store.Ingest(packet);
 			if (result.Disposition == Disposition.Unassigned && packet.Identity == null) ReportLoss(dto.Source);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			throw;
 		}
 		catch
 		{
@@ -58,14 +66,9 @@ public sealed class WeatherPipeline
 			Log.Warning("Weather station capacity reached.");
 		foreach (var output in _outputs)
 		{
-			cancellationToken.ThrowIfCancellationRequested();
 			try
 			{
 				await output.ProcessAsync(dto, packet.Stamp.ReceivedUtc, rawDate);
-			}
-			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-			{
-				throw;
 			}
 			catch (Exception)
 			{
