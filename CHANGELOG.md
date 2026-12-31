@@ -6,6 +6,10 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+### Removed
+
+- Retired the standalone legacy WebUI and its exclusive dependencies. The four-project solution and API deployment are unchanged. Swagger UI and the runtime OpenAPI document remain available.
+
 ### Documentation
 
 - Phase 9.1 onboarding and installation guidance accepted for review. Clarifies in-memory weather state, optional InfluxDB history, legacy Docker image status and current qualification limits.

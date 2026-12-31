@@ -9,7 +9,6 @@ on:
     - 'src/**'
     - 'docker/**'
     - 'api.configuration.example.json'
-    - 'webui.configuration.example.json'
     - '.github/workflows/docker_latest.yml'
 
 jobs:

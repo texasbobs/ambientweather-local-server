@@ -36,6 +36,9 @@ class PrivacyTests(unittest.TestCase):
             with self.subTest(case=i):
                 self.assertTrue(list(check.scan("grafana/test.json", text.encode())))
 
+    def test_binary_requires_review(self):
+        self.assertEqual([(0, "binary review")], list(check.scan("asset.ico", b"\0icon")))
+
     def test_reject_capture_and_key(self):
         self.assertTrue(list(check.scan("observations.jsonl", b'{"headers":[]}')))
         self.assertTrue(list(check.scan("private.pem", b"")))

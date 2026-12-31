@@ -1,6 +1,5 @@
 """Offline check for common deployment data. Diagnostics never include matched text."""
 import argparse
-import hashlib
 import ipaddress
 import json
 from pathlib import Path
@@ -8,19 +7,6 @@ import re
 import subprocess
 from urllib.parse import parse_qsl, urlsplit
 
-# Existing assets only. A content change requires private manual review.
-BINARY_BASELINE = {
-    "src/WebUI/wwwroot/css/open-iconic/font/fonts/open-iconic.eot":
-        "38ade9a063e0cca2363733603f4ed731b25adc3cfa512a1487f7214a44af4297",
-    "src/WebUI/wwwroot/css/open-iconic/font/fonts/open-iconic.otf":
-        "b0352db99004cd6672bff535c65ffd0f77a1c94ebd244f85bc072ee4743efdad",
-    "src/WebUI/wwwroot/css/open-iconic/font/fonts/open-iconic.ttf":
-        "a7e44ff02577bd12b561b224373ab7acfa358f21133e7474ed42dbf875582fcc",
-    "src/WebUI/wwwroot/css/open-iconic/font/fonts/open-iconic.woff":
-        "7193ea5654497d2356d0a690e3e50f39767fbff4335e57a3443c1435d648a1f2",
-    "src/WebUI/wwwroot/favicon.ico":
-        "26dc5ff4bfb9213291735808465e156d4a4691135f3815e3613761243e1f69c3",
-}
 DOC = tuple(map(ipaddress.ip_network, ("192.0.2.0/24", "198.51.100.0/24",
                                       "203.0.113.0/24", "2001:db8::/32")))
 IP = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?!\w|\.\d)|(?<![\w:])[a-fA-F0-9:]*::[a-fA-F0-9:]*(?!\w)|(?:[a-fA-F0-9]{1,4}:){7}[a-fA-F0-9]{1,4}")
@@ -68,8 +54,7 @@ def scan(path, data):
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         data = data.decode("utf-16").encode()
     if b"\0" in data:
-        if hashlib.sha256(data).hexdigest() != BINARY_BASELINE.get(path):
-            yield 0, "binary review"
+        yield 0, "binary review"
         return
     for n, line in enumerate(data.decode("utf8", "replace").splitlines(), 1):
         for label, rule in RULES.items():
@@ -99,8 +84,6 @@ def scan(path, data):
                     "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"):
                 continue
             prefix = line[:m.start()]
-            if path.endswith(".css") and line[m.start():].startswith("::" + "deep "):
-                continue
             if path == "docs/Gemfile.lock" and prefix.endswith(" ("):
                 continue
             if path == "docs/BASELINE_REPORT.md" and re.search(r"(?:Version=|System.Runtime |NUnit Adapter )$", prefix):

@@ -4,12 +4,14 @@ Use .NET 10 and Python 3.10 or newer. From a clean checkout, restore, build and 
 
 ```sh
 dotnet restore src/AmbientWeatherLocalServer.sln --locked-mode -m:1
-dotnet restore src/WebUI/WebUI.csproj --locked-mode -m:1
+dotnet list src/AmbientWeatherLocalServer.sln package --vulnerable --include-transitive --no-restore
 dotnet build src/AmbientWeatherLocalServer.sln --no-restore --configuration Release -m:1
 dotnet test src/AmbientWeatherLocalServer.sln --no-build --no-restore --configuration Release -m:1
 python3 -B tools/test_privacy_check.py
 python3 -B tools/privacy_check.py
 ```
+
+The solution includes all four projects. Check the API’s runtime `/swagger/v1/swagger.json` and `/swagger/index.html` with REST disabled and enabled. Confirm that the upload remains documented in both modes and that optional REST operations appear only when enabled.
 
 In the WSL development environment, keep .NET commands single-node with `-m:1`. Parallel MSBuild project traversal fails under the restricted local process/socket environment; `-m:1` restores and builds without changing the SDK installation. NuGet `NU1900` means package vulnerability data was unavailable, so dependency advisory verification is incomplete even when locked restore succeeds.
 

@@ -27,7 +27,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore src/AmbientWeatherLocalServer.sln --locked-mode
-      - run: dotnet restore src/WebUI/WebUI.csproj --locked-mode
       - run: dotnet build src/AmbientWeatherLocalServer.sln --no-restore --configuration Release
       - run: dotnet test src/AmbientWeatherLocalServer.sln --no-build --no-restore --configuration Release
   arm64-publish:

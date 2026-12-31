@@ -20,7 +20,7 @@ See [Phase 0 completion and limitations](docs/PHASE0_COMPLETION.md) and [WS-5000
 
 ## Phase 1: Platform Modernization
 
-- [x] Retarget all five projects to .NET 10 LTS. Standalone WebUI remains blocked by pre-existing missing contracts.
+- [x] Retarget all five projects to .NET 10 LTS. The separate WebUI lacked required contracts and was retired in Phase 9.4.
 - [x] Modernize NuGet dependencies and audit the resolved project graphs.
 - [x] Target .NET 10 in the PR build and test workflow. Hosted execution remains unverified.
 - [x] Pin Docker SDK and runtime to reviewed .NET 10 servicing manifests with AMD64/ARM64 support; add locked restore and non-publishing SBOM/scanning CI. GHCR is the intended future container registry; publication remains disabled pending hosted validation and separate release approval.
@@ -262,6 +262,7 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 
 ### Phase 9.4 Independent audit remediation
 
+- [x] Retire the legacy WebUI under finding 3.1 A06. Remove its standalone restore, dependencies and unused assets. Keep runtime Swagger UI. Any future administrative UI requires separate authorization, its own requirements and a security architecture review.
 - [x] Implement the .NET 10 plain Noble chiseled runtime candidate, direct API entrypoint, UID/GID 1017 persistent paths and shell-free container regression. Pin exact versions for the previously fixable Noble SDK packages and scan the actual remediated SDK build stage on AMD64 and ARM64. The container test now checks actual ALS InfluxWriter delivery through a test-trusted CA and rejection through the default trust store. Hosted image execution, test results, build logs, SBOM and Trivy results remain required before acceptance; the bundled SDK `Microsoft.Bcl.Cryptography` finding remains visible under the unchanged gate.
 - [ ] Close the [independent audit remediation register](docs/INDEPENDENT_AUDIT_REMEDIATION.md) before final production qualification. Reconcile every finding and verify each fix or retained behavior against its acceptance criteria.
 - [ ] Record release-candidate evidence for hosting, networking, cleanup, dependencies, documentation, workflows, Docker, cloud compatibility and sustained resource limits. Require explicit maintainer decisions on unresolved risk.
