@@ -4,6 +4,14 @@ Source: independent code-review-report.md, 29 December 2026, baseline 90d4713. O
 
 **Gate.** [Phase 9.4](https://github.com/philosowaffle/ambientweather-local-server/blob/main/ROADMAP.md#phase-94-independent-audit-remediation) owns all unrelated findings before final production qualification. Earlier work in 9.1–9.3 can supply evidence. Open means no closure claimed. Reported means the original audit supplied a positive observation that needs revalidation. Retain means preserve the identified behavior subject to the stated safeguards. Verify the exact release candidate, attach evidence, and obtain maintainer disposition for any exceptions. Scheduling an item grants no approval to remove interfaces, projects or dependencies.
 
+### Accepted hosted qualification record
+
+The container security acceptance policy was qualified on hosted PR Checks #18 and #19 for AMD64 and ARM64. PR Check #18 ran commit `0079b0e6c2aa49d768e598f05b5b3501e6de25fb`; its only policy blocks were the expected high SDK finding. PR Check #19 ran exception commit `5506403f3cf1e98cbc7ef46557c0a2cb0aab349c`. All four image scans and evidence checks passed. Runtime reported 26 medium disclosures and no blocks per architecture. Each SDK reported 60 disclosures, one approved exception for CVE-2026-128145 and no blocks. Both container regression jobs passed 17/17, and all four reports had zero secret findings. The raw reports and uploaded evidence are the qualification record. Do not repeat these accepted qualification tasks.
+
+The maintainer saved the `main` ruleset with `Container regression and security (amd64)` and `Container regression and security (arm64)` replacing the obsolete multi-architecture check. This records configuration only. A real pull request must still verify that both checks are enforced.
+
+The temporary SDK exception covers only CVE-2026-128145, Microsoft.Bcl.Cryptography 10.0.2, the exact `dotnet-user-jwts.deps.json` target, SDK index digest `sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60`, and AMD64/ARM64. It expires 2027-01-07. Reassess before public preview publication and remove it when a corrected compatible SDK image becomes available. The finding remains in all security reports. No other vulnerability has this exception.
+
 ## Documentation, configuration and release discrepancies
 
 | Finding / action | Disposition | Phase | Acceptance criteria | Verification |
@@ -34,15 +42,15 @@ Source: independent code-review-report.md, 29 December 2026, baseline 90d4713. O
 | 2.2 A10 wildcard listener | Retain LAN and container support | 9.4 | Document all-interface exposure, firewall and binding controls. Verify isolated LAN and bridged receiver | Open |
 | 2.3 A10 unauthenticated surfaces | Preserve protocol compatibility and restrict deployment | 9.4 | Document injection, enumeration and control risks. Verify trusted boundary controls and public ID redaction for each interface | Open |
 | 2.3 shared connection | Retain one serialized connection per direct device | 7A | Concurrent clients, cross-device isolation, reconnect during veto and documented ASCOM rationale | [Software verified](PHASE7A_ALPACA_VERIFICATION.md), client loss risk open |
-| 2.4 A10 CORS | Restrict browser origins | 9.4 | Untrusted origins receive no access grants on ingestion, metrics, documentation or optional APIs. Test nonbrowser clients separately | Open |
-| 2.5 A10 Swagger | Restrict production exposure | 9.4 | Production default hides UI and schema, explicit development access tested and existing tests updated intentionally | Open |
+| 2.4 A10 CORS | Restrict browser origins | 9.4 | Untrusted origins receive no access grants on ingestion, metrics, documentation or optional APIs. Test nonbrowser clients separately | Open. Implementation and origin behavior need review and tests. |
+| 2.5 A10 Swagger | Restrict production exposure | 9.4 | Production default hides UI and schema, explicit development access tested and existing tests updated intentionally | Open. Current startup calls `UseSwagger` and `UseSwaggerUI`; verify production exposure and implement/test a safe default if required. |
 | 2.6 UDP reuse | Retain shared UDP discovery | 7A / 9.4 | Preserve port sharing per [Alpaca reference §5.8.2](https://ascom-standards.org/AlpacaDeveloper/ASCOMAlpacaAPIReference.html), verify coexistence on target OS and document local trust | Loopback recovery verified, platform coexistence open |
-| 2.7a A03 root runtime | Enforce least privilege | 9.4 | Verify effective non-root UID and minimum writable directories | Source uses UID/GID 1017 and restricts writes to persistent data/output; hosted runtime regression pending |
-| 2.7b A03 read-only configuration and recursive ownership | Fix #41 | 9.4 | Read-only config works, mount remains unchanged, persistent data/output remain writable | Recursive startup mutations removed; hosted runtime regression pending |
-| 2.7c A04 Pyroscope | Remove unmaintained binary | 9.4 | No profiling binary/image/runtime dependency remains | Removed from Dockerfile and entrypoint; hosted image inspection pending |
+| 2.7a A03 root runtime | Enforce least privilege | 9.4 | Verify effective non-root UID and minimum writable directories | Closed for hosted container qualification: PR #18/#19 runtime regressions passed on both architectures. |
+| 2.7b A03 read-only configuration and recursive ownership | Fix #41 | 9.4 | Read-only config works, mount remains unchanged, persistent data/output remain writable | Closed for hosted container qualification: PR #18/#19 runtime regressions passed on both architectures. |
+| 2.7c A04 Pyroscope | Remove unmaintained binary | 9.4 | No profiling binary/image/runtime dependency remains | Closed: removed from Dockerfile/entrypoint; hosted image and SDK/runtime scan evidence in PR #19 is associated with the accepted commit. |
 | 2.8a A02 publishing on PR | Consolidate with 1.11 | 9.4 | Fork and internal PR traces show no secrets or publishing steps | Open |
-| 2.8b A01 actions | Validate versions and pin reviewed revisions | 9.4 | Verify each referenced action exists and record immutable revisions and update procedure | Open |
-| 2.8c A01 permissions | Limit job capabilities and runtime | 9.4 | Explicit minimum scopes and timeouts, write access limited to authorized publishing | Open |
+| 2.8b A01 actions | Validate versions and pin reviewed revisions | 9.4 | Verify each referenced action exists and record immutable revisions and update procedure | Immutable pins are in place; periodic validity/update review remains open. |
+| 2.8c A01 permissions | Limit job capabilities and runtime | 9.4 | Explicit minimum scopes and timeouts, write access limited to authorized publishing | Read-only workflow permissions and non-publishing container checks are qualified in PR #18/#19. Reconcile remaining workflow timeouts and publishing-job boundaries before release. |
 | 2.9 A21 Pages dependencies | Reassess Nokogiri and REXML | 9.4 | Resolve applicable advisories against current locks, install reproducibly and verify Pages build | Open |
 
 ## Code and asset maintenance
@@ -57,7 +65,7 @@ Source: independent code-review-report.md, 29 December 2026, baseline 90d4713. O
 | 3.6 A09 cloud attributes | Align serializer and DTO mapping | 9.4 | Exercise real decoder with sanitized aliases, nulls, timestamps and supported location shapes, reject unrelated errors | Open |
 | 3.7 A15 Device constructor | Assess compatible simplification | 9.4 | Preserve public construction and JSON bindings or obtain approval, verify every supported channel and missing values | Open |
 | 3.8a A17 SettingsDb.json | Confirm obsolete before removal | 9.4 | Verify publish, startup and existing installs without seed or retain documented requirement | Open |
-| 3.8b A03 literal directory | Correct Docker data path | 9.4 | Image has intended directory and ownership with no literal brace directory | Dockerfile explicitly creates `/app/data` and `/app/output`; hosted image inspection pending |
+| 3.8b A03 literal directory | Correct Docker data path | 9.4 | Image has intended directory and ownership with no literal brace directory | Closed: Dockerfile creates `/app/data` and `/app/output`; hosted container qualification passed on both architectures in PR #18/#19. |
 | 3.8c A12 image spelling | Consolidate with 1.4 | 9.4 | Verify renamed image in rendered documentation | Open |
 | 3.8d A23 Phase 7 architecture | Preserve amended design for inclusion | 7A | Review architecture alongside implementation and include in maintainer-authorized change | Present, uncommitted |
 | 3.9 local outputs | Keep build artifacts excluded | 9.4 | Verify clean checkout, ignore rules and artifact-free source manifests without deleting user files | Reported, isolated builds verified |
@@ -67,9 +75,9 @@ Source: independent code-review-report.md, 29 December 2026, baseline 90d4713. O
 
 | Finding / action | Disposition | Phase | Acceptance criteria | Verification |
 |---|---|---|---|---|
-| 5.1 .NET advisories | Refresh direct and transitive scan | 9.4 | Dated release-candidate results for solution and retained standalone projects, disposition for all advisories | Reported clean at audit, refresh open |
+| 5.1 .NET advisories | Refresh direct and transitive scan | 9.4 | Dated release-candidate results for solution and retained standalone projects, disposition for all advisories | Prior clean develop restore is recorded in dependency maintenance. A fresh release-candidate audit and disposition remains required before preview. |
 | 5.2A A18 cloud connection lifetime | Bound DNS staleness | 9.4 | Controlled endpoint rotation recovers without leaked handlers or breaking timeout and cancellation | Open |
-| 5.2B station retention | Retain bounds and measure | 9.4 | Confirm station, stream, metric and safety queue limits during sustained load on Pi | Software limits exercised, endurance open |
+| 5.2B station retention | Retain bounds and measure | 9.4 | Confirm station, stream, metric and safety queue limits during sustained load on Pi | Software limits exercised; Raspberry Pi sustained-load evidence remains open and is required for production qualification. |
 | 5.2C release checker | Retain failure isolation | 9.4 | Delayed release failures and shutdown cannot block local uploads | Reported, host evidence open |
 | 5.2C cloud worker | Document startup-only configuration | 9.4 | Verify disabled and invalid startup, restart after changes, recovery after faults and clean shutdown | Open |
 | 5.2C A16 UDP termination | Recreate socket with cancellable backoff | 7A | Occupied port and receive fault recover, direct HTTP remains available, shutdown stops retries | Software verified in AlpacaTests |
