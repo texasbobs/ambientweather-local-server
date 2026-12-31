@@ -29,6 +29,23 @@ jobs:
       - run: dotnet restore src/AmbientWeatherLocalServer.sln --locked-mode
       - run: dotnet build src/AmbientWeatherLocalServer.sln --no-restore --configuration Release
       - run: dotnet test src/AmbientWeatherLocalServer.sln --no-build --no-restore --configuration Release
+  credential-exposure:
+    name: Credential and telemetry exposure probes (Linux x64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore src/Api/Api.csproj --locked-mode
+      - run: dotnet build src/Api/Api.csproj --no-restore --configuration Release
+      - name: Run credential detector controls
+        run: python3 -B tools/test_credential_detectors.py
+      - name: Run loopback-only credential and telemetry probes
+        run: unshare -Urn bash -ec 'ip link set lo up; python3 -B tools/test_credentials.py src/Api/bin/Release/net10.0/Api.dll'
   arm64-publish:
     name: Linux ARM64 self-contained publish
     runs-on: ubuntu-24.04-arm

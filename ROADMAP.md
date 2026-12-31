@@ -232,7 +232,7 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [x] Enable dependency graph, Dependabot alerts and security updates. Reconcile vulnerability findings and verify CodeQL coverage of modernized code before release; see [dependency maintenance](docs/DEPENDENCY_MAINTENANCE.md).
   - [x] Verify hosted repository privacy checks passed, including synthetic credential exposure sentinel tests.
   - [x] Verify automatic NuGet dependency submission passed.
-  - [ ] Assess credential exposure through logs, metrics, APIs and telemetry.
+  - [ ] Assess credential exposure through logs, metrics, APIs and telemetry. Local remediation and qualification are complete, including redirect rejection and synthetic credential probes; hosted qualification evidence remains pending review before this item can close.
   - [ ] Review new network endpoints, external dependencies and authentication or authorization implications.
   - [ ] Review input validation, malformed requests, dependency and supply chain risks, resource exhaustion and denial-of-service risks, and observatory safety implications.
   - [x] Treat external pull request code as untrusted. Use least-privilege CI permissions, isolated runners and no repository secrets in pull request workflows.

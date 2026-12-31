@@ -38,7 +38,7 @@ The temporary SDK exception covers only CVE-2026-128145, Microsoft.Bcl.Cryptogra
 
 | Finding / action | Disposition | Phase | Acceptance criteria | Verification |
 |---|---|---|---|---|
-| 2.1 credentials | Retain sanitization, address upstream URL exposure | 9.4 | Synthetic sentinels absent in repository artifacts, errors, traces and logs. Document proxy redaction and upstream query-key risk | Reported, residual risk open |
+| 2.1 credentials | Retain sanitization, address upstream URL exposure | 9.4 | Synthetic sentinels absent in repository artifacts, errors, traces and logs. Redirects must not cause secondary requests or credential forwarding. Document proxy redaction and upstream query-key risk. Review full local and hosted evidence before closure. | Local implementation and qualification complete, hosted qualification pending; open |
 | 2.2 A10 wildcard listener | Retain LAN and container support | 9.4 | Document all-interface exposure, firewall and binding controls. Verify isolated LAN and bridged receiver | Open |
 | 2.3 A10 unauthenticated surfaces | Preserve protocol compatibility and restrict deployment | 9.4 | Document injection, enumeration and control risks. Verify trusted boundary controls and public ID redaction for each interface | Open |
 | 2.3 shared connection | Retain one serialized connection per direct device | 7A | Concurrent clients, cross-device isolation, reconnect during veto and documented ASCOM rationale | [Software verified](PHASE7A_ALPACA_VERIFICATION.md), client loss risk open |

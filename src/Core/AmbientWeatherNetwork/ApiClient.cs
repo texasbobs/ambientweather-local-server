@@ -16,7 +16,7 @@ public class ApiClient : IApiClient
 	private readonly HttpClient _httpClient;
 	private readonly bool _ownsClient;
 
-	public ApiClient() : this(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, true) { }
+	public ApiClient() : this(new HttpClient(CreateTransport()) { Timeout = TimeSpan.FromSeconds(10) }, true) { }
 
 	public ApiClient(HttpMessageHandler handler) : this(new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) }, true) { }
 
@@ -25,6 +25,11 @@ public class ApiClient : IApiClient
 		_httpClient = httpClient;
 		_ownsClient = ownsClient;
 	}
+
+	internal static SocketsHttpHandler CreateTransport() => new()
+	{
+		AllowAutoRedirect = false
+	};
 
 	public async Task<ICollection<UserDevice>> GetLatestFromDevicesAsync(string apiKey, string applicationKey, CancellationToken cancellationToken = default)
 	{
