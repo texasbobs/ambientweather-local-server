@@ -360,7 +360,27 @@ public sealed class InfluxTests
 		using var issued = serverRequest.Create(root.SubjectName,
 			X509SignatureGenerator.CreateForRSA(rootKey, RSASignaturePadding.Pkcs1),
 			DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1), certificateNonce);
-		using var certificate = issued.CopyWithPrivateKey(serverKey);
+		using var keyedLeaf = issued.CopyWithPrivateKey(serverKey);
+
+		static X509Certificate2 ImportServerCredential(X509Certificate2 leaf)
+		{
+			// Schannel needs a key container. UserKeySet without PersistKeySet
+			// lets certificate disposal remove the temporary user key.
+			var pfx = leaf.Export(X509ContentType.Pkcs12);
+			try
+			{
+				return X509CertificateLoader.LoadPkcs12(pfx, null, X509KeyStorageFlags.UserKeySet);
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(pfx);
+			}
+		}
+
+		using var windowsCredential = OperatingSystem.IsWindows() ? ImportServerCredential(keyedLeaf) : null;
+		var certificate = windowsCredential ?? keyedLeaf;
+		using (var signingKey = certificate.GetRSAPrivateKey())
+			Assert.That(signingKey, Is.Not.Null, "TLS server private key must be accessible.");
 
 		static string ChainStatus(X509Chain? chain) => chain == null ? "unavailable" :
 			chain.ChainStatus.Length == 0 ? "NoError" : string.Join(",", chain.ChainStatus.Select(s => s.Status));
@@ -391,11 +411,17 @@ public sealed class InfluxTests
 			using var listener = new TcpListener(IPAddress.Loopback, 0);
 			listener.Start();
 			var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+			using var shutdown = new CancellationTokenSource();
+			_settings.Endpoint = $"https://127.0.0.1:{port}";
+			HttpMessageHandler transport() => new DiagnosticTransport(
+				trusted ? TrustedTransport(root, Trace) : InfluxWriter.CreateTransport(), Trace);
+			using var writer = new InfluxWriter(_settings, Policy, _clock, transport);
+			Fill(writer, InfluxWriter.BatchSize);
 			var server = Task.Run(async () =>
 			{
 				try
 				{
-					using var connection = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(5));
+					using var connection = await listener.AcceptTcpClientAsync(shutdown.Token).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
 					Trace("server TCP accepted");
 					using var tls = new SslStream(connection.GetStream());
 					Trace("server TLS authentication started");
@@ -403,14 +429,14 @@ public sealed class InfluxTests
 					{
 						ServerCertificate = certificate,
 						EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
-					});
+					}, shutdown.Token);
 					Trace($"server authenticated {tls.SslProtocol}");
 					var window = new Queue<byte>(4);
 					var headers = new List<byte>();
 					while (true)
 					{
 						var next = new byte[1];
-						if (await tls.ReadAsync(next) == 0) { Trace("EOF reading headers"); return false; }
+						if (await tls.ReadAsync(next, shutdown.Token) == 0) { Trace("EOF reading headers"); return false; }
 						headers.Add(next[0]);
 						if (window.Count == 4) window.Dequeue();
 						window.Enqueue(next[0]);
@@ -426,13 +452,13 @@ public sealed class InfluxTests
 					var bodyOffset = 0;
 					while (bodyOffset < body.Length)
 					{
-						var read = await tls.ReadAsync(body.AsMemory(bodyOffset));
+						var read = await tls.ReadAsync(body.AsMemory(bodyOffset), shutdown.Token);
 						if (read == 0) { Trace("EOF reading body"); return false; }
 						bodyOffset += read;
 					}
 					Trace("server body received");
 					await tls.WriteAsync(System.Text.Encoding.ASCII.GetBytes(
-						"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
+						"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"), shutdown.Token);
 					Trace("server sent HTTP 204");
 					return true;
 				}
@@ -444,11 +470,6 @@ public sealed class InfluxTests
 				}
 			});
 
-			_settings.Endpoint = $"https://127.0.0.1:{port}";
-			HttpMessageHandler transport() => new DiagnosticTransport(
-				trusted ? TrustedTransport(root, Trace) : InfluxWriter.CreateTransport(), Trace);
-			using var writer = new InfluxWriter(_settings, Policy, _clock, transport);
-			Fill(writer, InfluxWriter.BatchSize);
 			try
 			{
 				await writer.StartAsync(default);
@@ -460,6 +481,9 @@ public sealed class InfluxTests
 			}
 			finally
 			{
+				// Release the server's key handle even when a client assertion fails.
+				shutdown.Cancel();
+				await ((Task)server).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 				TestContext.Error.WriteLine($"TLS trusted={trusted} state={writer.State} server={server.Status} | {string.Join(" | ", events)}");
 			}
 		}

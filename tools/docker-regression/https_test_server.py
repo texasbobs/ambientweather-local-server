@@ -15,9 +15,19 @@ class Sink(BaseHTTPRequestHandler):
         return super().parse_request()
 
     def handle_one_request(self):
-        super().handle_one_request()
-        if self.raw_requestline == b"":
+        # Only the first buffered read can establish that no request bytes
+        # arrived. Later failures must stay on the ordinary HTTP error path.
+        try:
+            first_bytes = self.rfile.peek(1)
+        except BrokenPipeError:
+            self.server.record("broken_pipe_before_request")
+            self.close_connection = True
+            return
+        if not first_bytes:
             self.server.record("eof_before_request")
+            self.close_connection = True
+            return
+        super().handle_one_request()
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length", "0"))
@@ -50,6 +60,7 @@ class TlsHTTPServer(ThreadingHTTPServer):
         self.counts = dict.fromkeys(("accepted", "attempts", "authenticated", "failures",
                                      "matched_sni", "http_started", "finished",
                                      "alerts", "requests", "eof_before_request",
+                                     "broken_pipe_before_request",
                                      "http_errors", "transport_errors"), 0)
         self.record()
         def observe_name(connection, name, ssl_context):

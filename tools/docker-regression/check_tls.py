@@ -27,6 +27,11 @@ def qualifies(case, delta, total_requests):
         return False
     if total_requests != 1 or delta["transport_errors"]:
         return False
+    if delta["broken_pipe_before_request"]:
+        return (case == "untrusted" and delta["broken_pipe_before_request"] == 1
+                and delta["authenticated"] == 1
+                and not any(delta[k] for k in ("http_started", "requests", "failures", "alerts",
+                                               "eof_before_request", "http_errors")))
     if case == "trusted":
         return (delta["authenticated"] == delta["http_started"] == delta["requests"] == 1
                 and not any(delta[k] for k in ("alerts", "failures", "http_errors", "eof_before_request")))

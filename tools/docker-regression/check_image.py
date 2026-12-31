@@ -11,6 +11,23 @@ PROHIBITED = {
     "pyroscope", "entrypoint.sh", "sh", "bash", "dash", "ash", "busybox", "zsh", "ksh",
     "apt", "apt-get", "apt-cache", "dpkg", "dpkg-deb", "apk", "yum", "dnf", "rpm",
 }
+DPKG_DIRS = {"etc/dpkg", "etc/dpkg/origins", "var/lib/dpkg"}
+DPKG_FILES = {"etc/dpkg/origins/debian", "etc/dpkg/origins/ubuntu", "var/lib/dpkg/status"}
+
+
+def provenance(name, member):
+    if name in DPKG_DIRS:
+        return member.isdir()
+    if name in DPKG_FILES:
+        return member.isreg() and not member.mode & 0o111
+    return (name == "etc/dpkg/origins/default" and member.issym()
+            and member.linkname in {"ubuntu", "/etc/dpkg/origins/ubuntu"})
+
+
+def forbidden(path):
+    return any(part in PROHIBITED or part.startswith(".env.") or
+               part.endswith((".pdb", ".csproj", ".sln", ".slnx"))
+               for part in path.lower().split("/"))
 
 
 def inspect(stream, example):
@@ -21,13 +38,13 @@ def inspect(stream, example):
             path = PurePosixPath(member.name.lstrip("/"))
             name = str(path)
             missing.discard(name)
+            if provenance(name, member):
+                continue
             # docker export can expose the underlying COPY beneath the config mount.
             if name == "app/configuration.local.json" and member.isfile() and member.size == len(example):
                 if archive.extractfile(member).read() == example:
                     continue
-            if any(part in PROHIBITED or part.startswith(".env.") or
-                   part.endswith((".pdb", ".csproj", ".sln", ".slnx"))
-                   for part in name.lower().split("/")):
+            if forbidden(name) or ((member.issym() or member.islnk()) and forbidden(member.linkname)):
                 prohibited.add(name)
     return sorted(missing), sorted(prohibited)
 
