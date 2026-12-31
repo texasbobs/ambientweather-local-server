@@ -17,6 +17,7 @@
 !src/Api/Influx/InfluxWriter.cs
 !src/Api/Influx/LineProtocol.cs
 !src/Api/IngestionRoute.cs
+!src/Api/ApplicationHost.cs
 !src/Api/Program.cs
 !src/Api/Properties/AssemblyInfo.cs
 !src/Api/ReleaseCheckService.cs
