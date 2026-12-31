@@ -167,6 +167,8 @@ Formal regression verification must use a clean, isolated workspace created from
 
 All functional changes must include appropriate automated tests.
 
+Whenever application behavior, public contracts, configuration, packaging or deployment behavior changes, review and update all affected regression tests in the same implementation commit. This includes hosted CI test harnesses, container regression scripts and integration tests. Local NUnit success alone does not establish compatibility with hosted regression harnesses.
+
 Testing should cover:
 
 - Weather packet parsing.

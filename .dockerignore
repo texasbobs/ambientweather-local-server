@@ -2,7 +2,6 @@
 **
 !LICENSE
 !api.configuration.example.json
-!docker/entrypoint.sh
 !src/Directory.Build.props
 !src/Api/packages.lock.json
 !src/Common/packages.lock.json
