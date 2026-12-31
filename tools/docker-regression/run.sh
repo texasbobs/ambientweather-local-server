@@ -414,8 +414,8 @@ if start_container "$API_NAME" "$CONFIG" "$DATA_VOLUME" "$OUTPUT_VOLUME"; then
     verify_effective_app_identity "$API_NAME" "API mode"
     CURRENT=$(curl --silent --show-error --fail --max-time 3 \
       "http://127.0.0.1:${API_PORT}/api/v1/weather/stations/container-regression/current?source=local" 2>/dev/null || true)
-    if python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); assert d["evaluatedUtc"].endswith("Z"); assert d["fields"]["TempF"]["current"] == 22.5' <<<"$CURRENT" >/dev/null 2>&1; then
-      record_pass "REST snapshot preserves invariant decimal parsing and UTC evaluation timestamps"
+    if python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); assert set(d) == {"stationId","source","observedUtc","measurements"}; assert d["stationId"] == "container-regression"; assert d["source"] == "local"; assert d["observedUtc"].endswith("Z"); assert d["measurements"]["outdoor_temperature_c"] == 22.5' <<<"$CURRENT" >/dev/null 2>&1; then
+      record_pass "REST lightweight snapshot preserves invariant decimal parsing, UTC observation time and its approved schema"
     else
       record_failure "REST snapshot did not expose the expected invariant value and UTC timestamp"
     fi
