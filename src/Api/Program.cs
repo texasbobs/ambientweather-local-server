@@ -185,15 +185,8 @@ static async Task RunServerAsync(string[] args)
 		return Task.CompletedTask;
 	}));
 
-	app.UseCors(options =>
-	{
-		options
-		.SetIsOriginAllowed((_) => true)
-		.AllowAnyHeader();
-	});
-
-	app.UseSwagger();
-	app.UseSwaggerUI();
+	if (config.Documentation.OpenApiEnabled) app.UseSwagger();
+	if (config.Documentation.SwaggerUIEnabled) app.UseSwaggerUI();
 
 	app.Use(async (context, next) =>
 	{

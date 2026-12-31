@@ -30,7 +30,37 @@ public class IntegrationConfigurationTests
 		Assert.That(config.Integrations.Alpaca.ObservingConditions.Enabled, Is.False);
 		Assert.That(config.Integrations.Alpaca.SafetyMonitor.Enabled, Is.False);
 		Assert.That(config.Integrations.InfluxDB.Enabled, Is.False);
+		Assert.That(config.Documentation.SwaggerUIEnabled, Is.False);
+		Assert.That(config.Documentation.OpenApiEnabled, Is.False);
 		Assert.That(diagnostics.ToString(), Is.Empty);
+	}
+
+	[TestCase(false, false)]
+	[TestCase(false, true)]
+	[TestCase(true, true)]
+	public void DocumentationSwitchesAreIndependentAndDefaultOff(bool ui, bool openApi)
+	{
+		var provider = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+		{
+			["Documentation:SwaggerUIEnabled"] = ui.ToString(),
+			["Documentation:OpenApiEnabled"] = openApi.ToString()
+		}).Build();
+		var config = StartupConfiguration.Load(provider, TextWriter.Null);
+		Assert.That(config.Documentation.SwaggerUIEnabled, Is.EqualTo(ui));
+		Assert.That(config.Documentation.OpenApiEnabled, Is.EqualTo(openApi));
+	}
+
+	[Test]
+	public void SwaggerUiWithoutOpenApiIsRejectedSanitized()
+	{
+		var provider = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+		{
+			["Documentation:SwaggerUIEnabled"] = "true",
+			["Documentation:OpenApiEnabled"] = "false"
+		}).Build();
+		var error = Assert.Throws<ConfigurationProblem>(() => StartupConfiguration.Load(provider, TextWriter.Null));
+		Assert.That(error!.Message, Does.Contain("Documentation:SwaggerUIEnabled").And.Contain("Documentation:OpenApiEnabled"));
+		Assert.That(error.Message, Does.Not.Contain("true").And.Not.Contain("false"));
 	}
 
 	[TestCase("RestApi")]
@@ -86,6 +116,8 @@ public class IntegrationConfigurationTests
 	[TestCase("Integrations:RestApi:Enabled", "PRIVATE_SENTINEL")]
 	[TestCase("Integrations:Alpaca:SafetyMonitor:Enabled", "PRIVATE_SENTINEL")]
 	[TestCase("Observability:Metrics:Enabled", "PRIVATE_SENTINEL")]
+	[TestCase("Documentation:SwaggerUIEnabled", "PRIVATE_SENTINEL")]
+	[TestCase("Documentation:OpenApiEnabled", "PRIVATE_SENTINEL")]
 	[TestCase("AmbientWeather:PollingFrequencySeconds", "PRIVATE_SENTINEL")]
 	[TestCase("Integrations:PRIVATE_SENTINEL:Enabled", "true")]
 	[TestCase("Integrations:InfluxDB", "PRIVATE_SENTINEL")]
@@ -108,6 +140,15 @@ public class IntegrationConfigurationTests
 		await host.WaitUntilReady();
 		using var response = await host.Client.GetAsync(Legacy + "?tempf=64");
 		Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+		using var originRequest = new HttpRequestMessage(HttpMethod.Get, Legacy + "?tempf=65");
+		originRequest.Headers.Add("Origin", "https://untrusted.invalid");
+		using var originResponse = await host.Client.SendAsync(originRequest);
+		Assert.That(originResponse.Headers.Contains("Access-Control-Allow-Origin"), Is.False);
+		using var preflight = new HttpRequestMessage(HttpMethod.Options, Legacy);
+		preflight.Headers.Add("Origin", "https://untrusted.invalid");
+		preflight.Headers.Add("Access-Control-Request-Method", "GET");
+		using var preflightResponse = await host.Client.SendAsync(preflight);
+		Assert.That(preflightResponse.Headers.Contains("Access-Control-Allow-Origin"), Is.False);
 		foreach (var path in new[] { "/metrics", "/data/report/" })
 		{
 			using var absent = await host.Client.GetAsync(path);

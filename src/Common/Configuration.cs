@@ -57,6 +57,7 @@ public class AppConfiguration
 	public ApiSettings Api { get; set; }
 	public AmbientWeatherSettings AmbientWeatherSettings { get; set; }
 	public Observability Observability { get; set; }
+	public DocumentationSettings Documentation { get; set; } = new();
 	public Developer Developer { get; set; }
 	public IntegrationSettings Integrations { get; set; } = new();
 
@@ -154,6 +155,12 @@ public sealed class ObservingConditionsSettings : IntegrationSwitch
 public class Metrics : IntegrationSwitch
 {
 	public bool EnableDotNetRuntimeDebugMetrics { get; set; }
+}
+
+public sealed class DocumentationSettings
+{
+	public bool SwaggerUIEnabled { get; set; }
+	public bool OpenApiEnabled { get; set; }
 }
 
 public class Developer

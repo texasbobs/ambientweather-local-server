@@ -11,7 +11,7 @@ python3 -B tools/test_privacy_check.py
 python3 -B tools/privacy_check.py
 ```
 
-The solution includes all four projects. Check the API’s runtime `/swagger/v1/swagger.json` and `/swagger/index.html` with REST disabled and enabled. Confirm that the upload remains documented in both modes and that optional REST operations appear only when enabled.
+The solution includes all four projects. Check all documentation settings: both disabled (UI and document return 404), document enabled/UI disabled (document 200, UI 404), both enabled (document and UI 200), and invalid UI enabled/document disabled (sanitized startup failure). Confirm the upload remains documented and optional REST operations appear only when REST is enabled. Verify GET and preflight requests carry no unintended CORS headers on ingestion, metrics, REST, Alpaca and documentation. CORS is not authentication. Enabled services still require administrator-managed trusted-network deployment.
 
 In the WSL development environment, keep .NET commands single-node with `-m:1`. Parallel MSBuild project traversal fails under the restricted local process/socket environment; `-m:1` restores and builds without changing the SDK installation. NuGet `NU1900` means package vulnerability data was unavailable, so dependency advisory verification is incomplete even when locked restore succeeds.
 

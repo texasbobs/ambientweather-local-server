@@ -111,7 +111,7 @@ internal sealed class AlpacaServer
 		}
 		var protocol = new AlpacaProtocol([.. devices]);
 		app.Lifetime.ApplicationStarted.Register(() => _discovery.StartListening(app.Urls));
-		var group = app.MapGroup("").WithMetadata(new DisableCorsAttribute()).ExcludeFromDescription();
+		var group = app.MapGroup("").ExcludeFromDescription();
 		foreach (var path in devices.Select(d => d.Registration.Path).Append("/management/").Append("/setup/"))
 			group.Map(path + "{**path}", (Func<HttpContext, Task<IResult>>)protocol.Handle);
 	}

@@ -231,7 +231,12 @@ public class IngestionEndpointTests
 			if (name == "duplicate") expected = 400;
 			if (name == "soil1") expected = 200;
 			if (name is "fraction" or "distance") expected = 200;
+			if (name == "preflight") expected = 405;
 			Assert.That((int)response.StatusCode, Is.EqualTo(expected), $"Synthetic online case '{name}' returned an unexpected status.");
+			if (name == "preflight")
+			{
+				Assert.That(response.Headers.Contains("Access-Control-Allow-Origin"), Is.False);
+			}
 		}
 	}
 

@@ -1,4 +1,5 @@
 {
+  "Documentation": { "SwaggerUIEnabled": false, "OpenApiEnabled": false },
   "Api": {
     "IngestionPath": "/api/ambientweather/metrics"
   },

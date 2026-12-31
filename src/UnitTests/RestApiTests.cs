@@ -63,8 +63,26 @@ public class RestApiTests
 			using var response = await host.Client.GetAsync(path);
 			Assert.That((int)response.StatusCode, Is.EqualTo(404));
 		}
-		var swagger = await host.Client.GetStringAsync("/swagger/v1/swagger.json");
-		Assert.That(swagger, Does.Not.Contain("/api/v1/").And.Contain(Upload));
+		foreach (var path in new[] { "/swagger", "/swagger/index.html", "/swagger/v1/swagger.json" })
+		{
+			using var response = await host.Client.GetAsync(path);
+			Assert.That(response.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.NotFound));
+		}
+	}
+
+	[Test]
+	public async Task OpenApiCanBeEnabledWithoutSwaggerUi()
+	{
+		await using var host = new EndpointHost(arguments: ["--Documentation:OpenApiEnabled=true"]);
+		await host.WaitUntilReady();
+		using var document = await host.Client.GetAsync("/swagger/v1/swagger.json");
+		Assert.That(document.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.OK));
+		Assert.That(await document.Content.ReadAsStringAsync(), Does.Contain(Upload));
+		foreach (var path in new[] { "/swagger", "/swagger/index.html" })
+		{
+			using var response = await host.Client.GetAsync(path);
+			Assert.That(response.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.NotFound));
+		}
 	}
 
 	[Test]
@@ -73,12 +91,18 @@ public class RestApiTests
 		await using var host = new EndpointHost(arguments: [Enable, "--Observability:Metrics:Enabled=true",
 			"--Integrations:Alpaca:SafetyMonitor:Enabled=true", "--Integrations:InfluxDB:Enabled=true",
 			"--AmbientWeather:EnrichFromAmbientWeatherNetwork=true", "--AmbientWeather:UserApiKey=SENTINEL-CLOUD",
-			"--Weather:Stations:0:Id=garden", "--Weather:Stations:0:LocalMac=SENTINEL-LOOKUP"]);
+			"--Weather:Stations:0:Id=garden", "--Weather:Stations:0:LocalMac=SENTINEL-LOOKUP",
+			"--Documentation:OpenApiEnabled=true", "--Documentation:SwaggerUIEnabled=true"]);
 		await host.WaitUntilReady();
 		var client = host.Client;
 		client.DefaultRequestHeaders.Add("Origin", "https://untrusted.invalid");
 		using var response = await client.GetAsync(Status);
 		Assert.That(response.Headers.Contains("Access-Control-Allow-Origin"), Is.False);
+		using var preflight = new HttpRequestMessage(HttpMethod.Options, Status);
+		preflight.Headers.Add("Origin", "https://untrusted.invalid");
+		preflight.Headers.Add("Access-Control-Request-Method", "GET");
+		using var preflightResponse = await client.SendAsync(preflight);
+		Assert.That(preflightResponse.Headers.Contains("Access-Control-Allow-Origin"), Is.False);
 		var status = await Get(client, Status);
 		Assert.That(status.GetProperty("apiVersion").GetString(), Is.EqualTo("v1"));
 		Assert.That(status.GetProperty("safetyEvaluation").GetString(), Is.EqualTo("unsafe"));
@@ -109,6 +133,9 @@ public class RestApiTests
 		Assert.That((await Get(client, Site)).GetProperty("identityQuality").GetString(), Is.EqualTo("administrative"));
 		var swagger = await client.GetStringAsync("/swagger/v1/swagger.json");
 		Assert.That(swagger, Does.Contain(Stations + "/{id}/current").And.Not.Contain("SENTINEL"));
+		using var ui = await client.GetAsync("/swagger/index.html");
+		Assert.That(ui.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.OK));
+		Assert.That(ui.Headers.Contains("Access-Control-Allow-Origin"), Is.False);
 	}
 
 	[Test]

@@ -264,10 +264,19 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 
 ### Phase 9.4 Independent audit remediation
 
-- [x] Retire the legacy WebUI under finding 3.1 A06 (fully qualified and accepted). Remove its standalone restore, dependencies and unused assets. Keep runtime Swagger UI. Any future administrative UI requires separate authorization, its own requirements and a security architecture review.
+- [x] Retire the legacy WebUI under finding 3.1 A06 (fully qualified and accepted). Remove its standalone restore, dependencies and unused assets. Any future administrative UI requires separate authorization, its own requirements and a security architecture review.
 - [x] Implement the .NET 10 plain Noble chiseled runtime candidate, direct API entrypoint, UID/GID 1017 persistent paths and shell-free container regression. Pin exact versions for the previously fixable Noble SDK packages and scan the actual remediated SDK build stage on AMD64 and ARM64. The container test now checks actual ALS InfluxWriter delivery through a test-trusted CA and rejection through the default trust store. Functional acceptance is complete. Hosted container policy qualification passed in PR Check #19. CVE-2026-128145 in SDK-bundled `Microsoft.Bcl.Cryptography` 10.0.2 remains visible and is accepted only under the temporary exception for the pinned SDK index digest on AMD64/ARM64, expiring 2027-01-07. Reassess before public preview publication and remove the exception when a corrected compatible SDK image becomes available.
 - [ ] Close remaining entries in the [independent audit remediation register](docs/INDEPENDENT_AUDIT_REMEDIATION.md) before final production qualification. Accepted WebUI and hosted container qualification entries are closed; distinguish open preview gates from proposed deferrals and reconcile every finding against evidence.
 - [ ] Record release-candidate evidence for hosting, networking, cleanup, dependencies, documentation, workflows, Docker, cloud compatibility and sustained resource limits. Reassess the temporary SDK exception before preview and obtain explicit maintainer dispositions for unresolved risks. The next substantive review is deployment exposure, CORS and production Swagger.
+
+### Phase 9.6 Pre-release documentation and requirements consolidation
+
+- [ ] Reconcile existing documentation into one maintained, comprehensive EARS requirements set with stable requirement identifiers. Do not create duplicate reference documents where existing architecture, configuration and development records can be updated.
+- [ ] Create and maintain requirements-to-test traceability, including automated, hosted, hardware, operational and explicitly unverified evidence.
+- [ ] Reconcile architecture descriptions and architectural decision records with the implemented system and approved decisions.
+- [ ] Consolidate configuration contracts, defaults, precedence, migration behavior and supported platform/integration combinations.
+- [ ] Establish agent development guidance tied to repository authority, privacy, testing, review and change-control requirements.
+- [ ] Keep this phase documentation-only until separately scheduled. Preserve public preview gates, safety requirements and unresolved qualification items.
 
 ### Phase 9.5 Final production qualification
 
@@ -284,6 +293,10 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 - Historical weather queries.
 - Optional webhook notifications.
 - Additional third-party integrations.
+
+### Version 1.1 optional application telemetry
+
+- [ ] Consider opt-in application telemetry export to a separately configured InfluxDB bucket, with explicit Prometheus metric selection, reviewed OpenTelemetry spans, span-derived performance metrics and a dedicated Grafana application performance dashboard. Keep telemetry privacy-preserving, avoid sensitive request data, bound resource use, and ensure telemetry failures never interrupt weather ingestion, safety evaluation or other integrations. This is proposed future scope and is not approved for implementation by this roadmap entry.
 
 ## Scope Boundaries
 

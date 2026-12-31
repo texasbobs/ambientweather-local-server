@@ -22,6 +22,7 @@ This local-only example matches built-in integration defaults. Put it in `config
 ```json
 {
   "Api": { "IngestionPath": "/api/ambientweather/metrics" },
+  "Documentation": { "SwaggerUIEnabled": false, "OpenApiEnabled": false },
   "AmbientWeather": { "EnrichFromAmbientWeatherNetwork": false },
   "Observability": { "Metrics": { "Enabled": false } },
   "Integrations": {
@@ -40,11 +41,15 @@ The GET receiver and in-memory observation store always run. Weather state is lo
 | Setting | Effect of true |
 |---|---|
 | `Observability:Metrics:Enabled` | Enables Prometheus weather output and the `/metrics` scrape endpoint. This remains the only Prometheus switch. |
+| `Documentation:SwaggerUIEnabled` | Enables Swagger UI at `/swagger` only when `Documentation:OpenApiEnabled` is also true. Defaults to false. |
+| `Documentation:OpenApiEnabled` | Enables the OpenAPI document at `/swagger/v1/swagger.json`. Defaults to false. |
 | `AmbientWeather:EnrichFromAmbientWeatherNetwork` | Requests cloud polling. Both keys and a positive polling interval are required. Incomplete settings leave polling inactive with a startup warning. |
 | `Integrations:RestApi:Enabled` | Enables the [read-only REST API v1]({% link REST_API.md %}) on the existing listener. No authentication is provided. Use a trusted network. |
 | `Integrations:Alpaca:ObservingConditions:Enabled` | Enables [ObservingConditions and UDP discovery]({% link ALPACA.md %}) with a configured station, source and unique device GUID. |
 | `Integrations:Alpaca:SafetyMonitor:Enabled` | Enables the experimental [SafetyMonitor](../SAFETY_MONITOR.md). Requires its own identity, policy and offline commissioning. Lightning protection remains unavailable. |
 | `Integrations:InfluxDB:Enabled` | Enables [best-effort InfluxDB v2 writes](../INFLUXDB.md). Configure Endpoint, Org, Bucket, TokenFile and explicit weather bindings. AllowInsecureHttp defaults to false. |
+
+Swagger UI and OpenAPI are independently switchable except that UI requires the document. Enabling UI without OpenAPI fails startup with a sanitized error. Command-line values override environment values, which override the local file. CORS is not configured. CORS is not authentication, and browser controls do not secure these network services. Any enabled listener surface remains subject to administrator-managed trusted-network deployment.
 
 The two Alpaca switches are independent. There is no parent enable switch. Use only documented integration settings. Unknown settings in that new section, malformed boolean values and invalid upload paths cause startup to fail. Check standard error for corrective guidance. Never put credentials in a route or command line.
 
@@ -62,7 +67,7 @@ Enter only the absolute path starting with a single slash. Use letters A–Z or 
 
 When REST is enabled, choose an upload path separate from its five routes. If paths collide, ALS warns and leaves REST inactive to preserve uploads.
 
-The receiver keeps `/api/ambientweather/metrics` available alongside the selected path. Both accept normal queries and a leading empty segment such as `?&tempf=67`. The recorded WS-5000 used a manually configured path. Confirm the factory path and query delimiter on your firmware before relying on its defaults.
+The `/swagger` subtree remains reserved for ingestion-path validation even while documentation is disabled. The receiver keeps `/api/ambientweather/metrics` available alongside the selected path. Both accept normal queries and a leading empty segment such as `?&tempf=67`. The recorded WS-5000 used a manually configured path. Confirm the factory path and query delimiter on your firmware before relying on its defaults.
 
 ## AmbientWeather Config
 

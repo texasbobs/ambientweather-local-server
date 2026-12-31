@@ -1,7 +1,6 @@
 using Common;
 using Common.Contracts;
 using Core.Weather;
-using Microsoft.AspNetCore.Cors;
 using System.Buffers.Text;
 using System.Text;
 
@@ -38,7 +37,7 @@ internal static class WeatherApi
 
 	internal static void MapWeatherApi(this WebApplication app, Func<StatusDto> status)
 	{
-		var api = app.MapGroup("/api/v1").WithMetadata(new DisableCorsAttribute());
+		var api = app.MapGroup("/api/v1");
 		api.AddEndpointFilter(async (context, next) =>
 		{
 			var http = context.HttpContext;
