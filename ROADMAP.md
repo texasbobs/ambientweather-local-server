@@ -256,6 +256,7 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [x] Verify graceful host shutdown cancels active cloud and release requests within the bounded shutdown deadline.
   - [x] Include these tests in the existing unfiltered NUnit suite run by automated pull request validation.
   - [x] Local software acceptance passed in the isolated full regression run; production, hardware and deployment gates elsewhere in this roadmap remain open.
+  - [x] Hosted qualification passed through PR Check #33 after correcting the Docker context allowlist to include `src/Api/ApplicationHost.cs`. PR Check #32's archived evidence showed both regression jobs passing and both container jobs failing on that missing source file. PR Check #33 is recorded from the maintainer's report; its artifact bundle is not present in the local archive.
 - [ ] Phase 9 REST refinement — complete the [lightweight current snapshot](docs/REST_API.md#phase-9-lightweight-snapshot) before the first public release.
   - [ ] Return station ID, source, one observation timestamp and each latest available measurement once across all sensor families. Preserve zero and numerical precision, use descriptive unit-suffixed names and omit unavailable or never-reported measurements.
   - [ ] Apply no age or freshness cutoff. Exclude per-field timestamps, status, freshness metadata and history. Preserve detailed diagnostics under `/health`.
@@ -276,14 +277,14 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 - [ ] Close remaining entries in the [independent audit remediation register](docs/INDEPENDENT_AUDIT_REMEDIATION.md) before final production qualification. Accepted WebUI and hosted container qualification entries are closed; distinguish open preview gates from proposed deferrals and reconcile every finding against evidence.
 - [ ] Record release-candidate evidence for hosting, networking, cleanup, dependencies, documentation, workflows, Docker and sustained resource limits. The dedicated cloud functionality review is deferred until after v1. Reassess the temporary SDK exception before preview and obtain explicit maintainer dispositions for unresolved risks. Deployment CORS/Swagger and credential/logging/telemetry remediations are qualified and closed above.
 
-### Phase 9.6 Pre-release documentation and requirements consolidation
+### Phase 9.6 Final requirements reconciliation, traceability and release-readiness audit
 
-- [ ] Reconcile existing documentation into one maintained, comprehensive EARS requirements set with stable requirement identifiers. Do not create duplicate reference documents where existing architecture, configuration and development records can be updated.
-- [ ] Create and maintain requirements-to-test traceability, including automated, hosted, hardware, operational and explicitly unverified evidence.
-- [ ] Reconcile architecture descriptions and architectural decision records with the implemented system and approved decisions.
-- [ ] Consolidate configuration contracts, defaults, precedence, migration behavior and supported platform/integration combinations.
-- [ ] Establish agent development guidance tied to repository authority, privacy, testing, review and change-control requirements.
-- [ ] Keep this phase documentation-only until separately scheduled. Preserve public preview gates, safety requirements and unresolved qualification items.
+- [x] Establish the initial root `REQUIREMENTS.md` baseline during Phase 9.3 follow-up; Phase 9.6 is not the initial requirements-creation phase.
+- [ ] Reconcile the complete requirements set against historical phase specifications, approved decisions, configuration contracts, changelog, acceptance records and remediation findings. Preserve conflicts and unresolved decisions for maintainer review.
+- [ ] Audit every stable requirement's authoritative source and verification trace, including automated, hosted, hardware, operational and explicitly unverified evidence; retain accepted evidence without repeating qualification.
+- [ ] Reconcile architecture, defaults, precedence, migration behavior, supported platform/integration combinations and release documentation with approved requirements.
+- [ ] Complete the final release-readiness audit: confirm open requirements, approved deferrals, hosted and hardware gates, privacy/dependency findings, packaging evidence and maintainer dispositions are explicit.
+- [ ] Keep this phase documentation-only unless separately authorized. Preserve public preview gates, safety requirements and unresolved qualification items.
 
 ### Phase 9.5 Final production qualification
 

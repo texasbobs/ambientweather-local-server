@@ -215,6 +215,15 @@ In summaries, validation reports, review requests and other repository work repo
 
 Update relevant documentation when application behavior changes.
 
+Before implementation, review `REQUIREMENTS.md` and the relevant authoritative
+source documents. When approved behavior changes, update the affected
+requirements and source-to-verification traceability in the same change. Obtain
+maintainer approval before changing an established requirement. Preserve stable
+requirement identifiers; do not reuse or renumber identifiers when wording or
+status changes. Whenever production source files are added, moved or renamed,
+check `.dockerignore` and the Docker build context allowlist for the required
+source and build inputs.
+
 ## 14. Licensing
 
 - Preserve the original GPL version 3 license and applicable copyright notices.
@@ -226,7 +235,7 @@ Update relevant documentation when application behavior changes.
 
 Before implementing a task:
 
-1. Review relevant source code and project documentation.
+1. Review `REQUIREMENTS.md`, relevant source code and project documentation.
 2. Identify affected components and existing behavior.
 3. Identify assumptions, compatibility risks, and dependencies.
 4. Propose an implementation approach for significant architectural changes.

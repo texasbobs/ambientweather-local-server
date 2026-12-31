@@ -33,6 +33,8 @@ Hosted records already accepted include the first Windows/Linux and ARM64 publis
 
 Phase 9.3 host integration coverage is part of the unfiltered NUnit suite. `ApplicationHostIntegrationTests` builds and starts the actual API host with test-only DI overrides and synthetic release, cloud and Influx transports; no test transport can be selected through production configuration. Its loopback cases cover delayed release failure around local uploads, cloud outage/recovery at a nondefault interval, completed pipeline handling, fail-closed safety status, Influx retry/delivery, and graceful host shutdown with active cloud and release requests. Existing configuration tests cover precedence and disabled/inactive services; existing Influx and safety tests retain queue-bound, saturation and safety-transition coverage.
 
+The maintainer reports hosted Phase 9.3 qualification passed through PR Check #33 after the Docker context allowlist was corrected to include `src/Api/ApplicationHost.cs`. PR Check #32 artifacts recorded both .NET regression jobs passing 390/390 and both container jobs failing because the application host source was missing from the context. The PR Check #33 artifact bundle is not present in the local archive; see the accepted record in [`docs/INDEPENDENT_AUDIT_REMEDIATION.md`](INDEPENDENT_AUDIT_REMEDIATION.md).
+
 These software tests do not replace physical hardware, firmware, native ARM64 runtime, or deployment qualification. Browser-based Pages checks and a hosted Pages run, Ruby dependency advisory automation, CodeQL coverage verification, and actual enforcement of the updated `main` ruleset also remain distinct release checks.
 
 Build the documentation locally with the committed Ruby dependency lockfile; no Jekyll container is needed:
