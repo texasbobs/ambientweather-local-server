@@ -45,7 +45,26 @@ jobs:
       - name: Run credential detector controls
         run: python3 -B tools/test_credential_detectors.py
       - name: Run loopback-only credential and telemetry probes
-        run: unshare -Urn bash -ec 'ip link set lo up; python3 -B tools/test_credentials.py src/Api/bin/Release/net10.0/Api.dll'
+        run: |
+          runner_uid="$(id -u)"
+          runner_gid="$(id -g)"
+          runner_home="$HOME"
+          runner_path="$PATH"
+          runner_dotnet_root="${DOTNET_ROOT:-}"
+          sudo -- unshare --net -- bash -ec '
+            runner_uid=$1
+            runner_gid=$2
+            runner_home=$3
+            runner_path=$4
+            runner_dotnet_root=$5
+            test "$SUDO_UID" = "$runner_uid"
+            test "$SUDO_GID" = "$runner_gid"
+            ip link set lo up
+            child_env=("HOME=$runner_home" "PATH=$runner_path" "ALS_PROBE_UID=$runner_uid" "ALS_PROBE_HOME=$runner_home" "ALS_PROBE_PATH=$runner_path")
+            if [ -n "$runner_dotnet_root" ]; then child_env+=("DOTNET_ROOT=$runner_dotnet_root"); fi
+            exec setpriv --reuid="$runner_uid" --regid="$runner_gid" --init-groups \
+              env "${child_env[@]}" python3 -B tools/test_credentials.py src/Api/bin/Release/net10.0/Api.dll
+          ' bash "$runner_uid" "$runner_gid" "$runner_home" "$runner_path" "$runner_dotnet_root"
   arm64-publish:
     name: Linux ARM64 self-contained publish
     runs-on: ubuntu-24.04-arm
