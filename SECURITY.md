@@ -9,3 +9,14 @@ Security fixes are developed on the current `develop` branch. A public release s
 Do not file exploitable details, credentials, personal data, raw captures or infrastructure identifiers in a public issue. Use GitHub private vulnerability reporting if enabled. If unavailable, contact maintainers through a private channel listed on the project GitHub profile and request a confidential route. Include affected revision, impact and a minimal sanitized reproduction. Never attach live tokens or unredacted configuration.
 
 Maintainers should acknowledge privately, assess scope and impact, coordinate a fix and disclosure, and rotate exposed credentials with their owner. A source correction does not revoke an exposed credential. Avoid publishing proof-of-concept details before coordinated resolution.
+
+## Container acceptance
+
+Evaluate the application/runtime and SDK build stage separately on Linux AMD64 and ARM64. All four must pass. Scan all severities and secrets. Retain every vulnerability, including accepted risks.
+
+- Block secrets, failed scans or SBOM generation, missing or malformed evidence, unavailable advisory data, unknown severity and indeterminate remediation status. Exceptions cannot override these failures.
+- Remediate applicable available fixes at every severity. A published package version triggers a block pending remediation, documented evidence that the fix is unavailable for the affected image, or a specific maintainer exception.
+- Require explicit maintainer approval for every unresolved high or critical finding, even when no applicable fix exists.
+- Permit medium and low findings without an available fix subject to documented release disclosure.
+
+Record exceptions in `tools/container_policy.json` with the exact CVE, package, installed version, affected image and architecture, rationale, maintainer approval reference and expiration date. See [dependency maintenance](docs/DEPENDENCY_MAINTENANCE.md) for the full scope and [release review](docs/RELEASE_REVIEW.md) for verification. Functional qualification grants no vulnerability approvals.

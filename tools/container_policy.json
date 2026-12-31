@@ -1,0 +1,17 @@
+{
+  "exceptions": [],
+  "unavailable": [
+    {
+      "image": "app",
+      "architectures": ["amd64", "arm64"],
+      "manifest": "sha256:b0d2fb5222beaf8dd6501192a8cafbef42a04fcfcc72602ecd4c4e756aacc2fb",
+      "target": "/scan/als-app-image.tar (ubuntu 24.04)",
+      "package": "libc6",
+      "installed": "2.39-0ubuntu8.13",
+      "fixed": "2.39-0ubuntu8.14",
+      "cves": ["CVE-2026-146837", "CVE-2026-146838", "CVE-2026-148716"],
+      "rationale": "PR Check #16 review found no compatible refreshed Microsoft chiseled runtime carrying the Ubuntu fix.",
+      "expires": "2027-01-07"
+    }
+  ]
+}

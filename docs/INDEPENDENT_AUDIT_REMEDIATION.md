@@ -49,7 +49,7 @@ Source: independent code-review-report.md, 29 December 2026, baseline 90d4713. O
 
 | Finding / action | Disposition | Phase | Acceptance criteria | Verification |
 |---|---|---|---|---|
-| 3.1 A06 WebUI | Maintainer approved retirement | 9.4 | Preserve the four-project solution, API deployment and Swagger UI. Remove exclusive dependencies, assets and CI references. | Removed locally. Compare retained lockfiles with `da55f77` and revalidate on hosted CI. |
+| 3.1 A06 WebUI | Maintainer approved retirement | 9.4 | Preserve the four-project solution, API deployment and Swagger UI. Remove exclusive dependencies, assets and CI references. | Retirement fully qualified and accepted by the maintainer. |
 | 3.2 A07 legacy Prometheus path | Remove verified dead code | 9.4 | Prove no calls, compare metric names, labels, values and packet handling before and after cleanup | Open |
 | 3.3 A08 IIoWrapper | Trace registrations and consumers | 9.4 | Remove unused abstraction and DI if confirmed, verify settings and startup on supported paths | Open |
 | 3.4 A08 Polly and Flurl wrappers | Distinguish active configuration from dead wrappers | 9.4 | Remove only unused paths, verify HTTP timeout, cancellation, redaction and offline operation | Open |

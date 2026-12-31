@@ -112,57 +112,37 @@ jobs:
           scan_image='aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36'
           mkdir -p '${{ runner.temp }}/trivy-cache' '${{ runner.temp }}/trivy-home'
           scan_image_archive() {
-            local archive_name=$1 sbom_name=$2 report_name=$3 report_path scan_status function_status=0
-            if ! docker run --rm --user "$(id -u):$(id -g)" \
+            local archive_name=$1 sbom_name=$2 report_name=$3 scan_status=0 sbom_status=0
+            docker run --rm --user "$(id -u):$(id -g)" \
               --env HOME=/scan/trivy-home \
               --volume "${{ runner.temp }}:/scan:rw" \
               "$scan_image" image --input "/scan/$archive_name" \
               --cache-dir /scan/trivy-cache \
               --format cyclonedx --output "/scan/$sbom_name" \
-              2>"${{ runner.temp }}/$report_name-sbom.stderr.log"; then
-              function_status=1
-            fi
-            if docker run --rm --user "$(id -u):$(id -g)" \
+              2>"${{ runner.temp }}/$report_name-sbom.stderr.log" || sbom_status=$?
+            docker run --rm --user "$(id -u):$(id -g)" \
               --env HOME=/scan/trivy-home \
               --volume "${{ runner.temp }}:/scan:rw" \
               "$scan_image" image --input "/scan/$archive_name" \
               --cache-dir /scan/trivy-cache \
               --scanners vuln,secret \
               --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
-              --exit-code 1 --format json \
-              --output "/scan/$report_name" \
-              2>"${{ runner.temp }}/$report_name-scan.stderr.log"; then
-              scan_status=0
-            else
-              scan_status=$?
-            fi
-            if [[ $scan_status -ne 0 ]]; then
-              function_status=1
-            fi
-            report_path='${{ runner.temp }}/'"$report_name"
-            if [[ -f "$report_path" ]]; then
-              python3 - "$report_path" <<'PY'
-          import json
-          import pathlib
-          import sys
-
-          report_path = pathlib.Path(sys.argv[1])
-          report = json.loads(report_path.read_text(encoding="utf-8"))
-          for result in report.get("Results", []):
-              if "Secrets" in result:
-                  result["Secrets"] = [
-                      {key: finding[key] for key in ("RuleID", "Category", "Severity", "Title", "StartLine", "EndLine", "Layer") if key in finding}
-                      for finding in result["Secrets"]
-                  ]
-          report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-          PY
-            fi
-            return "$function_status"
+              --exit-code 0 --format json \
+              --output "/scan/$report_name.private" \
+              2>"${{ runner.temp }}/$report_name-scan.stderr.log" || scan_status=$?
+            printf '%s %s\n' "$sbom_status" "$scan_status" > "${{ runner.temp }}/$report_name.status"
+            [[ $sbom_status == 0 && $scan_status == 0 ]]
           }
           scan_status=0
           scan_image_archive als-app-image.tar "als-${{ matrix.arch }}-app.cdx.json" "als-${{ matrix.arch }}-app-scan.json" || scan_status=1
           scan_image_archive als-sdk-build-image.tar "als-${{ matrix.arch }}-sdk-build.cdx.json" "als-${{ matrix.arch }}-sdk-build-scan.json" || scan_status=1
           exit "$scan_status"
+      - name: Test container acceptance policy
+        if: always()
+        run: python3 -B tools/test_container_policy.py
+      - name: Evaluate runtime and SDK independently
+        if: always()
+        run: python3 -B tools/container_policy.py "${{ runner.temp }}" "${{ matrix.arch }}" "${{ github.sha }}"
       - name: Upload SBOM and scan report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -174,6 +154,9 @@ jobs:
             ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-build.cdx.json
             ${{ runner.temp }}/als-${{ matrix.arch }}-app-scan.json
             ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-build-scan.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-*-scan.json.status
+            ${{ runner.temp }}/als-${{ matrix.arch }}-*-policy.json
+            ${{ runner.temp }}/trivy-cache/db/metadata.json
             ${{ runner.temp }}/image-*-inspect.json
             ${{ runner.temp }}/image-*-history.txt
             ${{ runner.temp }}/image-inputs.txt
