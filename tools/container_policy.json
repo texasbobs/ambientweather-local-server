@@ -1,5 +1,34 @@
 {
-  "exceptions": [],
+  "exceptions": [
+    {
+      "image": "sdk-build",
+      "arch": "amd64",
+      "manifest": "sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60",
+      "target": "usr/share/dotnet/sdk/10.0.405/DotnetTools/dotnet-user-jwts/10.0.16-servicing.26569.110/tools/net10.0/any/dotnet-user-jwts.deps.json",
+      "package": "Microsoft.Bcl.Cryptography",
+      "installed": "10.0.2",
+      "fixed": "10.0.16, 11.0.1",
+      "cve": "CVE-2026-128145",
+      "severity": "HIGH",
+      "rationale": "Maintainer-approved temporary acceptance. This vulnerable component is in unused SDK development tooling and is not distributed with ALS. No compatible corrected upstream SDK image was available at the last verified investigation. Residual build-environment risk is acknowledged and temporarily accepted.",
+      "approval": "maintainer-approved PR #18",
+      "expires": "2027-01-07"
+    },
+    {
+      "image": "sdk-build",
+      "arch": "arm64",
+      "manifest": "sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60",
+      "target": "usr/share/dotnet/sdk/10.0.405/DotnetTools/dotnet-user-jwts/10.0.16-servicing.26569.110/tools/net10.0/any/dotnet-user-jwts.deps.json",
+      "package": "Microsoft.Bcl.Cryptography",
+      "installed": "10.0.2",
+      "fixed": "10.0.16, 11.0.1",
+      "cve": "CVE-2026-128145",
+      "severity": "HIGH",
+      "rationale": "Maintainer-approved temporary acceptance. This vulnerable component is in unused SDK development tooling and is not distributed with ALS. No compatible corrected upstream SDK image was available at the last verified investigation. Residual build-environment risk is acknowledged and temporarily accepted.",
+      "approval": "maintainer-approved PR #18",
+      "expires": "2027-01-07"
+    }
+  ],
   "unavailable": [
     {
       "image": "app",

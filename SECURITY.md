@@ -20,3 +20,8 @@ Evaluate the application/runtime and SDK build stage separately on Linux AMD64 a
 - Permit medium and low findings without an available fix subject to documented release disclosure.
 
 Record exceptions in `tools/container_policy.json` with the exact CVE, package, installed version, affected image and architecture, rationale, maintainer approval reference and expiration date. See [dependency maintenance](docs/DEPENDENCY_MAINTENANCE.md) for the full scope and [release review](docs/RELEASE_REVIEW.md) for verification. Functional qualification grants no vulnerability approvals.
+
+
+### Temporary SDK tooling exception
+
+The maintainer approved a temporary exception for CVE-2026-128145 in Microsoft.Bcl.Cryptography 10.0.2, bundled with the SDK's unused dotnet-user-jwts tooling. It applies only to the pinned .NET SDK 10.0.405 Noble image on AMD64 and ARM64, expires January 7, 2027, and accepts residual build-environment risk. The vulnerable tooling is not distributed with ALS. Reassess before public preview publication and remove the exception when a corrected compatible SDK image becomes available. The finding remains in all scanner reports and SBOM evidence.
