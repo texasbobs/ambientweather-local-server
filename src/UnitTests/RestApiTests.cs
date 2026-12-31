@@ -44,10 +44,12 @@ public class RestApiTests
 		var date = Uri.EscapeDataString(DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
 		await host.Client.GetStringAsync($"{Upload}?dateutc={date}&tempf=68&humidity=50&dewpoint=32");
 		var current = await Get(host.Client, Site + "/current" + LocalSource);
-		var calculated = current.GetProperty("calculatedDewPoint");
+		Assert.That(current.TryGetProperty("calculatedDewPoint", out _), Is.False);
+		var health = await Get(host.Client, Site + "/health" + LocalSource);
+		var calculated = health.GetProperty("calculatedDewPoint");
 		Assert.That(calculated.GetProperty("celsius").GetDouble(), Is.EqualTo(9.255).Within(.01));
 		Assert.That(calculated.GetProperty("method").GetString(), Is.EqualTo("magnusWater"));
-		Assert.That(current.GetProperty("fields").GetProperty("DewPoint").GetProperty("current").GetDouble(), Is.Zero);
+		Assert.That(current.GetProperty("measurements").GetProperty("dew_point_c").GetDouble(), Is.Zero);
 		var status = await Get(host.Client, Status);
 		Assert.That(status.GetProperty("safetyEvaluation").GetString(), Is.EqualTo("unavailable"));
 		Assert.That(status.GetProperty("safety").GetProperty("isSafe").ValueKind, Is.EqualTo(JsonValueKind.Null));
@@ -158,34 +160,19 @@ public class RestApiTests
 		Assert.That(details.GetProperty("availableSources")[0].GetString(), Is.EqualTo("local"));
 		var current = await Get(client, site + "/current" + LocalSource);
 		Assert.That(current.GetProperty("stationId").GetString(), Is.EqualTo(id));
-		Assert.That(current.GetProperty("version").GetInt64(), Is.EqualTo(1));
-		Assert.That(current.GetProperty("evaluatedUtc").GetString(), Does.EndWith("Z"));
-		var packet = current.GetProperty("contact").GetProperty("lastPacket");
-		Assert.That(packet.GetProperty("observedUtc").GetString(), Does.EndWith("Z"));
-		Assert.That(packet.GetProperty("receivedUtc").GetString(), Does.EndWith("Z"));
-		var fields = current.GetProperty("fields");
-		Assert.That(fields.EnumerateObject().Select(f => f.Name), Is.EquivalentTo(Fields.For(Source.Local).Select(f => f.Name)));
-		Assert.That(fields.GetProperty("TempF").GetProperty("unit").GetString(), Is.EqualTo("degC"));
-		Assert.That(fields.GetProperty("TempF").GetProperty("current").GetDouble(), Is.Zero);
-		Assert.That(fields.GetProperty("Humidity").GetProperty("current").GetDouble(), Is.Zero);
-		Assert.That(fields.GetProperty("Humidity2").GetProperty("current").ValueKind, Is.EqualTo(JsonValueKind.Null));
-		Assert.That(fields.GetProperty("Humidity2").GetProperty("status").GetProperty("validity").GetString(), Is.EqualTo("missing"));
-		var lightning = current.GetProperty("lightning");
-		Assert.That(lightning.GetProperty("dailyCount").GetInt32(), Is.Zero);
-		Assert.That(lightning.GetProperty("detectorHealth").GetString(), Is.EqualTo("unknown"));
-		var strike = lightning.GetProperty("lastEvent");
-		Assert.That(strike.GetProperty("eventUtc").GetString(), Is.EqualTo("2020-09-13T12:26:40Z"));
-		var distance = strike.GetProperty("distance");
-		Assert.That(distance.GetProperty("raw").GetDecimal(), Is.EqualTo(2.125m));
-		Assert.That(distance.GetProperty("unit").GetString(), Is.EqualTo("km"));
-		Assert.That(distance.GetProperty("evidence").GetString(), Is.EqualTo("documented"));
-		Assert.That(distance.GetProperty("verifiedKm").ValueKind, Is.EqualTo(JsonValueKind.Null));
+		Assert.That(current.EnumerateObject().Select(p => p.Name), Is.EquivalentTo(["stationId", "source", "observedUtc", "measurements"]));
+		Assert.That(current.GetProperty("observedUtc").GetString(), Does.EndWith("Z"));
+		var fields = current.GetProperty("measurements");
+		Assert.That(fields.GetProperty("outdoor_temperature_c").GetDouble(), Is.Zero);
+		Assert.That(fields.GetProperty("humidity_pct").GetDouble(), Is.Zero);
+		Assert.That(fields.TryGetProperty("humidity_2_pct", out _), Is.False);
+		Assert.That(fields.GetProperty("lightning_daily_count").GetInt32(), Is.Zero);
+		Assert.That(fields.GetProperty("lightning_last_strike_utc").GetString(), Is.EqualTo("2020-09-13T12:26:40Z"));
+		Assert.That(fields.GetProperty("lightning_distance_reported_km").GetDecimal(), Is.EqualTo(2.125m));
 
 		using var second = await client.GetAsync(Upload + "?tempf=50");
-		var temperature = (await Get(client, site + "/current" + LocalSource)).GetProperty("fields").GetProperty("TempF");
-		Assert.That(temperature.GetProperty("current").ValueKind, Is.EqualTo(JsonValueKind.Null));
-		Assert.That(temperature.GetProperty("untimed").GetProperty("value").GetDouble(), Is.EqualTo(10));
-		Assert.That(temperature.GetProperty("lastValid").GetProperty("value").GetDouble(), Is.Zero);
+		var temperature = (await Get(client, site + "/current" + LocalSource)).GetProperty("measurements");
+		Assert.That(temperature.GetProperty("outdoor_temperature_c").GetDouble(), Is.Zero);
 		var health = await Get(client, site + "/health" + LocalSource);
 		Assert.That(health.GetProperty("fields").GetProperty("TempF").GetProperty("hasUntimed").GetBoolean(), Is.True);
 		Assert.That(health.GetProperty("fields").GetProperty("Humidity").GetProperty("presentInLastPacket").GetBoolean(), Is.False);
@@ -217,7 +204,7 @@ public class RestApiTests
 		using var upload = await automatic.Client.GetAsync(Upload + "?mac=SENTINEL-MAC&humidity=25");
 		var publicId = (await Get(automatic.Client, Stations)).GetProperty("stationIds")[0].GetString();
 		var view = await Get(automatic.Client, Stations + "/" + publicId + "/current" + LocalSource);
-		Assert.That(view.GetProperty("identityQuality").GetString(), Is.EqualTo("automatic"));
+		Assert.That(view.GetProperty("stationId").GetString(), Is.EqualTo(publicId));
 		using var wrongMethod = await automatic.Client.PostAsync(Status, null);
 		Assert.That((int)wrongMethod.StatusCode, Is.EqualTo(405));
 	}
@@ -257,6 +244,49 @@ public class RestApiTests
 	private static WeatherDto<MeasurementDto> Current(IWeatherReader reader, string source = "local") =>
 		((Ok<WeatherDto<MeasurementDto>>)WeatherApi.Read("garden", source, reader, field => field)).Value!;
 
+	private static CurrentSnapshotDto Snapshot(IWeatherReader reader, string source = "local") =>
+		((Ok<CurrentSnapshotDto>)WeatherApi.Current("garden", source, reader)).Value!;
+
+	[Test]
+	public void LightweightSnapshotUsesNamedFieldsKeepsStaleAndMixedAgeValuesAndPreservesHealthEvidence()
+	{
+		var clock = new WeatherClock();
+		var store = Store(clock);
+		store.Ingest(store.Prepare(new Local { TempF = 32, Humidity = 0, SoilTemp1 = 68, Batt1 = 0 }, clock.Date()));
+		clock.Advance(181);
+		store.Ingest(store.Prepare(new Local { Humidity = 25, SoilTemp1 = 70 }, clock.Date()));
+		var snapshot = Snapshot(store);
+		Assert.That(snapshot.Measurements["outdoor_temperature_c"], Is.EqualTo(0d));
+		Assert.That(snapshot.Measurements["humidity_pct"], Is.EqualTo(25d));
+		Assert.That(snapshot.Measurements["soil_temperature_1_c"], Is.EqualTo(21.11111111111111d));
+		Assert.That(snapshot.Measurements["battery_batt_1_raw"], Is.EqualTo(0));
+		Assert.That(snapshot.Measurements.ContainsKey("humidity_2_pct"), Is.False);
+		Assert.That(snapshot.Measurements.ContainsKey("tempF_c"), Is.False);
+		Assert.That(snapshot.ObservedUtc, Is.EqualTo(clock.Now.UtcDateTime));
+		var health = Current(store);
+		Assert.That(health.Fields["TempF"].Status.Freshness, Is.EqualTo("stale"));
+		Assert.That(health.Fields["Humidity"].Status.Freshness, Is.EqualTo("fresh"));
+		Assert.That(health.Fields["Humidity2"].Status.Availability, Is.EqualTo("neverSeen"));
+	}
+
+	[Test]
+	public void LightweightSnapshotKeepsSourceIsolationAndOptionalChannelPrecision()
+	{
+		var clock = new WeatherClock();
+		var store = Store(clock);
+		store.Ingest(store.Prepare(new Local { TempF = 32, HourlyRainIn = 0.123456789123f }, clock.Date()));
+		store.Ingest(store.Prepare(clock.Cloud() with { TempF = 50, HourlyRainIn = 0.123456789123f, Humidity10 = 0 }, clock.Date())!);
+		var local = Snapshot(store);
+		var cloud = Snapshot(store, "cloud");
+		Assert.That(local.Source, Is.EqualTo("local"));
+		Assert.That(local.Measurements["rain_hourly_reported_mm"], Is.EqualTo((double)0.123456789123f * 25.4).Within(1e-12));
+		Assert.That(local.Measurements.ContainsKey("humidity_10_pct"), Is.False);
+		Assert.That(cloud.Measurements["rain_hourly_rate_mm_h"], Is.EqualTo((double)0.123456789123f * 25.4).Within(1e-12));
+		Assert.That(cloud.Measurements["humidity_10_pct"], Is.EqualTo(0d));
+		Assert.That(cloud.Measurements["outdoor_temperature_c"], Is.EqualTo(10d));
+		Assert.That(local.Measurements["outdoor_temperature_c"], Is.EqualTo(0d));
+	}
+
 	[Test]
 	public void BothCatalogsProjectEverySlotWithSourceSpecificUnits()
 	{
@@ -272,8 +302,11 @@ public class RestApiTests
 		{
 			var response = Current(store, source);
 			var fields = response.Fields;
+			var snapshot = Snapshot(store, source);
 			Assert.That(response.Source, Is.EqualTo(source));
 			Assert.That(fields.Count, Is.EqualTo(155));
+			Assert.That(snapshot.Measurements.Count, Is.EqualTo(155));
+			Assert.That(snapshot.Measurements.Keys, Does.Not.Contain("TempF").And.Not.Contain("tempF_c"));
 			Assert.That(fields.Keys, Is.EquivalentTo(values.Keys.Except(["dateutc"])));
 			foreach (var (name, field) in fields)
 			{

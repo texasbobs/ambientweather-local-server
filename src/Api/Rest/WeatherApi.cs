@@ -62,8 +62,8 @@ internal static class WeatherApi
 			new StationsDto(reader.Stations.Select(PublicId).Order(StringComparer.Ordinal).ToArray()));
 		api.MapGet(StationPath, Station).Produces<StationDto>().Produces<ErrorDto>(404);
 		api.MapGet(StationPath + "/current", (string id, string? source, IWeatherReader reader) =>
-			Read(id, source, reader, field => field))
-			.Produces<WeatherDto<MeasurementDto>>().Produces<ErrorDto>(400).Produces<ErrorDto>(404);
+			Current(id, source, reader))
+			.Produces<CurrentSnapshotDto>().Produces<ErrorDto>(400).Produces<ErrorDto>(404);
 		api.MapGet(StationPath + "/health", (string id, string? source, IWeatherReader reader) =>
 			Read(id, source, reader, field => field.Status))
 			.Produces<WeatherDto<SensorDto>>().Produces<ErrorDto>(400).Produces<ErrorDto>(404);
@@ -107,6 +107,17 @@ internal static class WeatherApi
 		if (view == null || stream == null)
 			return Error(404, "source_unavailable", "This source has not reported for this station.");
 		return TypedResults.Ok(WeatherResponses.Create(id, view, selected, stream, select));
+	}
+
+	internal static IResult Current(string id, string? source, IWeatherReader reader)
+	{
+		if (source is not ("local" or "cloud")) return Error(400, "invalid_source", "Specify exactly one source, local or cloud.");
+		if (Find(reader, id) is not { } station) return UnknownStation();
+		var view = reader.Read(station);
+		var selected = source == "local" ? Source.Local : Source.Cloud;
+		var stream = selected == Source.Local ? view?.Local : view?.Cloud;
+		return view == null || stream == null ? Error(404, "source_unavailable", "This source has not reported for this station.")
+			: TypedResults.Ok(WeatherResponses.Current(id, selected, stream));
 	}
 
 	private static IResult UnknownStation() => Error(404, "station_not_found", "Unknown station.");

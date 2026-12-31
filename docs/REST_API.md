@@ -101,11 +101,11 @@ Status returns `apiVersion` equal to `v1`, `safetyEvaluation` equal to `unavaila
 
 Status reports host registration and initialization. A registered collector may have failed a poll. Check the selected source's contact and individual readings. [SafetyMonitor](SAFETY_MONITOR.md) returns null safety.isSafe when disabled and false on a veto. Inspect reasons and excluded rules. Lightning protection is unavailable.
 
-Both current and health include nullable calculatedDewPoint with celsius, observedUtc, ageSeconds, method magnusWater and inputs TempF and Humidity. The [Magnus calculation](PHASE7_ARCHITECTURE.md#phase-7a-amendments) requires fresh trusted outdoor values with matching observation time. The reported DewPoint field remains independent.
+The health response includes nullable calculatedDewPoint with celsius, observedUtc, ageSeconds, method magnusWater and inputs TempF and Humidity. The [Magnus calculation](PHASE7_ARCHITECTURE.md#phase-7a-amendments) requires fresh trusted outdoor values with matching observation time. The reported DewPoint field remains independent.
 
-## Current and health schemas
+## Health response schema
 
-Both responses contain these properties. Timestamps are ISO 8601 UTC strings with a `Z` suffix. Durations are seconds and may be fractional. Unavailable values and unknown ages are JSON null. A numeric zero is data.
+The `/health` response contains these properties. Timestamps are ISO 8601 UTC strings with a `Z` suffix. Durations are seconds and may be fractional. Unavailable values and unknown ages are JSON null. A numeric zero is data.
 
 | Property | Meaning |
 |---|---|
@@ -191,14 +191,22 @@ Unregistered routes return the host's 404 and unsupported methods normally retur
 
 ## Phase 9 lightweight snapshot
 
-**Planned before public release.** The deployed Phase 8A API still uses the response shape documented above. The following requirements apply to the future `GET /api/v1/weather/stations/{id}/current?source=local|cloud` response.
+The `GET /api/v1/weather/stations/{id}/current?source=local|cloud` route returns a lightweight projection:
+
+```json
+{"stationId":"garden","source":"local","observedUtc":"2026-01-02T03:04:05Z","measurements":{"outdoor_temperature_c":20,"humidity_pct":0}}
+```
+
+This route contains exactly `stationId`, `source`, `observedUtc` and `measurements`. `observedUtc` is the selected source stream's latest accepted observation timestamp and is null when unavailable. `measurements` contains the most recent value available in authoritative weather state, including stale values. REST applies no freshness threshold or additional validity filtering. A measurement with no available value is omitted. A numeric zero is included. Values retain normalized precision with no additional rounding. Counts and discrete states are JSON integers. Strike times are ISO 8601 UTC strings. Source-specific distance values remain raw numeric km for local and miles for cloud; their physical units still require hardware verification.
+
+Names use descriptive lowercase snake case and match InfluxDB field names wherever the measurement semantics match. Examples include `outdoor_temperature_c`, `humidity_pct`, `wind_speed_m_s`, `rain_daily_mm`, `rain_hourly_reported_mm` (local amount) and `rain_hourly_rate_mm_h` (cloud rate), `lightning_daily_count`, `lightning_last_strike_utc`, `lightning_distance_reported_km` (local) and `lightning_distance_reported_mi` (cloud). The unresolved interval gust is exposed as `wind_gust_interval_raw`; ALS does not assign it a physical unit. Battery fields retain raw channel names and values without inferring health or hardware association. Leak states remain integer codes.
 
 - Read one atomic view of the requested station and source. Return only the station ID, source, one UTC observation timestamp and the latest available measurement values. Preserve source timestamp integrity. Never substitute receipt or request time.
-- Cover every available measurement, including optional sensors and channels. Report each measurement once using descriptive, consistently named fields with unambiguous unit suffixes. Preserve numerical precision and legitimate zeros. Omit unavailable values and sensors that have never reported.
+- Cover every available measurement, including optional sensors and channels. Report each measurement once using descriptive, consistently named fields. Preserve numerical precision and legitimate zeros. Omit measurements without an available value.
 - Apply no age or freshness cutoff. Omit per-field timestamps, validation status, freshness metadata, historical values and duplicate representations. Preserve detailed sensor diagnostics under `/health`.
 
-Consumers decide whether observations are recent enough for their purpose. Sensors can update at different times. A single snapshot timestamp cannot establish the age of every value. Document its meaning for partial updates and direct consumers needing per-sensor timing to `/health`.
+Consumers decide whether observations are recent enough for their purpose. Sensors can update at different times. The timestamp identifies the latest accepted observation for the source stream; it does not establish the age of each measurement in a mixed-age snapshot. Direct consumers needing per-sensor timing or diagnostics must read `/health`.
 
 Latest available values may be stale. Inclusion in the snapshot does not establish safety qualification. Keep validation, timestamp integrity, ordering and freshness enforcement intact internally. Preserve ObservingConditions availability checks and all SafetyMonitor decisions, holds and recovery requirements. Neither device may derive eligibility from the lightweight REST projection.
 
-When implementing, update the API reference, schema, examples and migration guidance. Add regression tests for optional channels, missing and never-reported sensors, zeros, precision, mixed-age partial updates, source isolation, timestamp integrity, excluded metadata, diagnostic continuity and unchanged Alpaca behavior with stale or invalid evidence.
+The snapshot timestamp describes the selected source stream, not the age of every measurement. Sensors may update at different times. Consumers decide whether values are recent enough for their purpose; use `/health` for per-sensor timing and detailed diagnostics. Snapshot inclusion does not establish safety qualification. Internal validation, freshness enforcement, Alpaca availability and SafetyMonitor decisions remain independent. Existing consumers of the prior detailed `/current` schema must migrate to this flat projection; detailed status data is available from `/health`.

@@ -18,6 +18,9 @@ public sealed record WeatherDto<T>(string StationId, string IdentityQuality, lon
 	string Source, ContactDto Contact, LightningDto Lightning, IReadOnlyDictionary<string, T> Fields,
 	Core.Weather.OutdoorDewPoint? CalculatedDewPoint = null);
 
+public sealed record CurrentSnapshotDto(string StationId, string Source, DateTime? ObservedUtc,
+	IReadOnlyDictionary<string, object> Measurements);
+
 public sealed record SensorDto(string Validity, string Reason, string Freshness, double? AgeSeconds,
 	string Availability, string Health, bool PresentInLastPacket, bool HasCurrent, bool TrustedTiming,
 	StampDto? LastSupplied, StampDto? LastValid, bool HasUntimed);

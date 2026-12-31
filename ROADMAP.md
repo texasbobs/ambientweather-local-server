@@ -257,10 +257,10 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [x] Include these tests in the existing unfiltered NUnit suite run by automated pull request validation.
   - [x] Local software acceptance passed in the isolated full regression run; production, hardware and deployment gates elsewhere in this roadmap remain open.
   - [x] Hosted qualification passed through PR Check #33 after correcting the Docker context allowlist to include `src/Api/ApplicationHost.cs`. PR Check #32's archived evidence showed both regression jobs passing and both container jobs failing on that missing source file. PR Check #33 is recorded from the maintainer's report; its artifact bundle is not present in the local archive.
-- [ ] Phase 9 REST refinement — complete the [lightweight current snapshot](docs/REST_API.md#phase-9-lightweight-snapshot) before the first public release.
-  - [ ] Return station ID, source, one observation timestamp and each latest available measurement once across all sensor families. Preserve zero and numerical precision, use descriptive unit-suffixed names and omit unavailable or never-reported measurements.
-  - [ ] Apply no age or freshness cutoff. Exclude per-field timestamps, status, freshness metadata and history. Preserve detailed diagnostics under `/health`.
-  - [ ] Document consumer responsibility for recency and the distinction from safety-qualified readings. Preserve core validation, timestamp integrity and Alpaca freshness and safety behavior. Update API documentation, examples and regression tests.
+- [x] Phase 9 REST refinement — implement the [lightweight current snapshot](docs/REST_API.md#phase-9-lightweight-snapshot) before the first public release.
+  - [x] Return station ID, source, one observation timestamp and each latest available measurement once across all sensor families. Preserve zero and numerical precision, use descriptive names aligned with InfluxDB where semantics match, and omit measurements without an available value.
+  - [x] Apply no age or freshness cutoff. Exclude per-field timestamps, status, freshness metadata and history. Preserve detailed diagnostics under `/health`.
+  - [x] Document consumer responsibility for recency, mixed-age readings and the distinction from safety-qualified readings. Preserve core validation, timestamp integrity and Alpaca freshness and safety behavior. Update API documentation, examples and regression tests.
 
 - [x] Resolve the focused incoming-request cancellation boundary: check cancellation before publication; once committed, complete safety and bounded integration handoffs independently of client disconnection. Directly verify unchanged authoritative state and safety fault generation before publication, plus post-commit safety/output completion. Clean isolated Release build and unfiltered NUnit suite passed 394/394. Hosted/deployment timing is not inferred from these local tests.
 
