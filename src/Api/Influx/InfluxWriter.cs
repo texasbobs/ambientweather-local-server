@@ -21,14 +21,15 @@ internal sealed class InfluxWriter : BackgroundService
 	internal long Dropped, Skipped, Attempts, Accepted, Retries, Failed, Uncertain, LastSuccess;
 	private DateTimeOffset _nextWarning;
 
-	internal static InfluxWriter? Register(IServiceCollection services, AppConfiguration config, WeatherOptions options)
+	internal static InfluxWriter? Register(IServiceCollection services, AppConfiguration config, WeatherOptions options,
+		Func<HttpMessageHandler>? transportOverride = null)
 	{
 		var settings = config.Integrations.InfluxDB;
 		if (!settings.Enabled) return null;
 		try
 		{
 			var writer = new InfluxWriter(settings, new(options, config.AmbientWeatherSettings.PollingFrequencySeconds),
-				TimeProvider.System, () => CreateTransport());
+				TimeProvider.System, transportOverride ?? (() => CreateTransport()));
 			if (config.Observability.Metrics.Enabled)
 			{
 				try { writer.RegisterMetrics(); }

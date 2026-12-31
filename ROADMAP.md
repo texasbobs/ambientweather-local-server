@@ -247,16 +247,15 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [ ] Keep automated checks advisory. Final acceptance and merge authorization remain a maintainer decision.
 - [ ] Establish release packaging and versioning.
 - [ ] Phase 9.3: Application Host Testability and Integration Testing
-  - [ ] Refactor startup to expose a testable application builder.
-  - [ ] Support dependency injection overrides for external HTTP transports in tests.
-  - [ ] Integration test actual hosted services.
-  - [ ] R1 — Observe one delayed offline release failure with successful local ingestion before and after it.
-  - [ ] R3 — Verify one-at-a-time polling at a nondefault interval, populated recovery, handler completion and collector shutdown during an active request.
-  - [ ] Verify local ingestion while external requests are pending.
-  - [ ] Verify cloud polling failure and recovery over HTTP.
-  - [ ] Verify graceful host shutdown during active network requests.
-  - [ ] Include these integration tests in automated pull request validation.
-  - [ ] Require all deferred integration tests to pass before the first public production release.
+  - [x] Extract an internal application host builder and add test-only DI/transport overrides that cannot be enabled through production configuration.
+  - [x] Exercise actual hosted services using synthetic release, cloud and Influx transports over isolated loopback HTTP.
+  - [x] R1 — Observe a delayed synthetic release-check failure with successful local ingestion before and after it.
+  - [x] R3 — Verify serialized cloud polling at a nondefault seven-second interval, populated recovery, awaited metrics-handler completion, and host cancellation during an active request.
+  - [x] Verify local ingestion while a synthetic cloud request is pending and while Influx delivery retries.
+  - [x] Verify cloud polling failure/recovery and Influx 503-to-204 delivery recovery through the actual host.
+  - [x] Verify graceful host shutdown cancels active cloud and release requests within the bounded shutdown deadline.
+  - [x] Include these tests in the existing unfiltered NUnit suite run by automated pull request validation.
+  - [x] Local software acceptance passed in the isolated full regression run; production, hardware and deployment gates elsewhere in this roadmap remain open.
 - [ ] Phase 9 REST refinement — complete the [lightweight current snapshot](docs/REST_API.md#phase-9-lightweight-snapshot) before the first public release.
   - [ ] Return station ID, source, one observation timestamp and each latest available measurement once across all sensor families. Preserve zero and numerical precision, use descriptive unit-suffixed names and omit unavailable or never-reported measurements.
   - [ ] Apply no age or freshness cutoff. Exclude per-field timestamps, status, freshness metadata and history. Preserve detailed diagnostics under `/health`.
