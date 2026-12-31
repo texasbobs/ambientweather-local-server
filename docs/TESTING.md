@@ -15,7 +15,23 @@ The solution includes all four projects. Check all documentation settings: both 
 
 In the WSL development environment, keep .NET commands single-node with `-m:1`. Parallel MSBuild project traversal fails under the restricted local process/socket environment; `-m:1` restores and builds without changing the SDK installation. NuGet `NU1900` means package vulnerability data was unavailable, so dependency advisory verification is incomplete even when locked restore succeeds.
 
-CI runs the build and test suite on Windows and Linux. The Linux ARM64 job restores in locked mode and publishes a self-contained application. Container CI builds and exercises AMD64 and ARM64 images without publishing, generates CycloneDX SBOMs and runs a full-severity Trivy vulnerability and secret scan. Review scan artifacts; do not suppress findings. These jobs do not replace physical hardware, firmware or deployment qualification.
+## CI coverage
+
+`.github/workflows/pr_check.yml` runs on pull requests and pushes to `main` and `develop`; it has no path filters. `workflow_dispatch` runs the same workflow. There is no separate Docker-regression workflow: the hosted container checks are jobs in this workflow, and `tools/docker-regression/run.sh` is also available for local use.
+
+| Coverage | Hosted execution | Boundary |
+|---|---|---|
+| Full solution restore, Release build and unfiltered NUnit suite | Windows x64 and Linux x64 | No native Linux ARM64 full-suite job |
+| Self-contained application publish | Linux ARM64 | Publish verification does not run the application on native ARM64 hardware |
+| Container build, runtime regression, SBOM, vulnerability and secret scanning | Native AMD64 and ARM64 runners; `push: false` | Does not publish an image or replace release-candidate image review |
+| Credential and telemetry exposure probes | Isolated Linux x64 loopback namespace | Uses synthetic credentials and no repository secrets |
+| Repository privacy scan and scanner sentinel tests | Separate `.github/workflows/privacy.yml` on pushes and pull requests | Scans candidate Git data with policy code checked out from the base revision on pull requests |
+
+Locked NuGet restore reports package advisories but does not currently fail on every warning; see [dependency maintenance](DEPENDENCY_MAINTENANCE.md). Trivy scans both container images and the SDK build stage across all severities and for secrets; scan execution and policy failures block those jobs. The locked Ruby dependency set had a separate RubySec review, but the Pages workflow does not run a recurring Ruby advisory scan. Dependabot proposes supported dependency updates for maintainer review; modernized-code CodeQL coverage is a separate open release check.
+
+Hosted records already accepted include the first Windows/Linux and ARM64 publish qualification in PR Check #15, AMD64/ARM64 container regression and security qualification in PR Checks #18/#19, and credential/telemetry probe qualification in PR Check #23. The detailed disposition is in [`docs/INDEPENDENT_AUDIT_REMEDIATION.md`](INDEPENDENT_AUDIT_REMEDIATION.md). Do not repeat those historical artifact reviews.
+
+These jobs do not replace physical hardware, firmware, native ARM64 runtime, or deployment qualification. Phase 9.3 service-level host tests for delayed release-check behavior, cloud polling failure/recovery, and shutdown during in-flight requests remain separate pre-release work; do not treat the existing HTTP and container probes as that coverage. Browser-based Pages checks and a hosted Pages run, Ruby dependency advisory automation, CodeQL coverage verification, and actual enforcement of the updated `main` ruleset also remain distinct release checks.
 
 Build the documentation locally with the committed Ruby dependency lockfile; no Jekyll container is needed:
 
