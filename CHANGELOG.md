@@ -6,6 +6,10 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+### Changed
+
+- Centralized application build metadata in `src/Directory.Build.props`. Development builds use `0.0.0-dev`; release builds derive the application version from the selected tag. Logs, build metrics, OpenTelemetry resources and Alpaca driver metadata now report the same assembly informational version. REST/OpenAPI and Alpaca interface versions remain independent protocol versions.
+
 ### Removed
 
 - Retired the standalone legacy WebUI and its exclusive dependencies. The four-project solution and API deployment are unchanged. Swagger UI and the runtime OpenAPI document remain available.

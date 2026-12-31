@@ -1,4 +1,5 @@
 using Api.Alpaca;
+using Common;
 using Common.Contracts;
 using Core.Weather;
 using NUnit.Framework;
@@ -124,6 +125,7 @@ public class AlpacaTests
 		var client = host.Client;
 		await Request(client, Monitor + "connected", "Connected=true");
 		Assert.That((await Request(client, Monitor + "interfaceversion")).GetProperty("Value").GetInt32(), Is.EqualTo(3));
+		Assert.That((await Request(client, Monitor + "driverversion")).GetProperty("Value").GetString(), Is.EqualTo(Constants.AppVersion));
 		var state = (await Request(client, Monitor + "devicestate")).GetProperty("Value");
 		Assert.That(state[0].GetProperty("Name").GetString(), Is.EqualTo("IsSafe"));
 		Assert.That(state[0].GetProperty("Value").GetBoolean(), Is.False);
@@ -220,7 +222,9 @@ public class AlpacaTests
 		var status = JsonSerializer.Deserialize<JsonElement>(await client.GetStringAsync("/api/v1/status"));
 		Assert.That(status.GetProperty("integrations").GetProperty("observingConditions").GetProperty("state").GetString(), Is.EqualTo("active"));
 		Assert.That((await Request(client, "/management/apiversions")).GetProperty("Value")[0].GetInt32(), Is.EqualTo(1));
-		Assert.That((await Request(client, "/management/v1/description")).GetProperty("Value").GetProperty("Location").GetString(), Is.Not.Empty);
+		var description = (await Request(client, "/management/v1/description")).GetProperty("Value");
+		Assert.That(description.GetProperty("Location").GetString(), Is.Not.Empty);
+		Assert.That(description.GetProperty("ManufacturerVersion").GetString(), Is.EqualTo(Constants.AppVersion));
 		var devices = await Request(client, "/management/v1/configureddevices?clienttransactionID=4294967295");
 		Assert.That(devices.GetProperty("ClientTransactionID").GetUInt32(), Is.EqualTo(uint.MaxValue));
 		var list = devices.GetProperty("Value");
@@ -371,6 +375,7 @@ public class AlpacaTests
 		Assert.That((await Request(client, Device + "connected")).GetProperty("Value").GetBoolean(), Is.True);
 		Assert.That((await Request(client, Device + "connecting")).GetProperty("Value").GetBoolean(), Is.False);
 		Assert.That((await Request(client, Device + "interfaceversion")).GetProperty("Value").GetInt32(), Is.EqualTo(2));
+		Assert.That((await Request(client, Device + "driverversion")).GetProperty("Value").GetString(), Is.EqualTo(Constants.AppVersion));
 		Assert.That((await Request(client, Device + "supportedactions")).GetProperty("Value").GetArrayLength(), Is.Zero);
 		foreach (var member in new[] { "name", "description", "driverinfo", "driverversion" })
 			Assert.That((await Request(client, Device + member)).GetProperty("Value").GetString(), Is.Not.Empty);

@@ -132,6 +132,8 @@ public class RestApiTests
 			await Get(client, path);
 		Assert.That((await Get(client, Site)).GetProperty("identityQuality").GetString(), Is.EqualTo("administrative"));
 		var swagger = await client.GetStringAsync("/swagger/v1/swagger.json");
+		using var swaggerDocument = JsonDocument.Parse(swagger);
+		Assert.That(swaggerDocument.RootElement.GetProperty("info").GetProperty("version").GetString(), Is.EqualTo("v1"));
 		Assert.That(swagger, Does.Contain(Stations + "/{id}/current").And.Not.Contain("SENTINEL"));
 		using var ui = await client.GetAsync("/swagger/index.html");
 		Assert.That(ui.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.OK));

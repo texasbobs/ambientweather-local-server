@@ -1,3 +1,4 @@
+using Common;
 using Core.Safety;
 
 namespace Api.Alpaca;
@@ -35,8 +36,8 @@ internal sealed class SafetyMonitor(Registration registration, Func<Decision> re
 			{
 				"name" => new(registration.DeviceName),
 				"description" => new("ALS weather safety policy. No lightning protection."),
-				"driverinfo" => new("ALS SafetyMonitor 1.0, calculated Magnus dew spread when enabled"),
-				"driverversion" => new("1.0"),
+				"driverinfo" => new($"ALS SafetyMonitor {Constants.AppVersion}, calculated Magnus dew spread when enabled"),
+				"driverversion" => new(Constants.AppVersion),
 				"interfaceversion" => new(3),
 				"supportedactions" => new(Array.Empty<string>()),
 				"connected" => new(_connected),

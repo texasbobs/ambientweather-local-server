@@ -24,11 +24,12 @@ RUN mkdir -p /build/runtime/data /build/runtime/output \
 	&& chmod 0770 /build/runtime/data /build/runtime/output
 COPY src/ ./src/
 ARG TARGETARCH
-ARG VERSION
+ARG ALS_VERSION
 
 RUN dotnet restore src/Api/Api.csproj --locked-mode
 RUN dotnet publish src/Api/Api.csproj -c Release --arch "$TARGETARCH" --no-restore \
-	--no-self-contained -o /build/published/api -p:VersionSuffix="$VERSION" \
+	--no-self-contained -o /build/published/api \
+	-p:ALS_VERSION="$ALS_VERSION" \
 	-p:DebugType=None -p:DebugSymbols=false
 
 ###################

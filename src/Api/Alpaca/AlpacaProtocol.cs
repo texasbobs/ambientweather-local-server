@@ -1,3 +1,4 @@
+using Common;
 using Microsoft.AspNetCore.Http.Features;
 using System.Globalization;
 using System.Net;
@@ -28,7 +29,7 @@ internal sealed class AlpacaProtocol(Device[] devices)
 				var links = string.Join(" ", _registrations.Select(r => $"<a href=\"{r.Setup}\">{WebUtility.HtmlEncode(r.DeviceName)}</a>"));
 				return Results.Content($"""
 					<!doctype html><title>{ServerName} setup</title>
-					<h1>{ServerName}</h1><p>Manufacturer ALS, Alpaca driver 1.0</p>
+					<h1>{ServerName}</h1><p>Manufacturer ALS, application version {Constants.AppVersion}</p>
 					{links}
 					<p>On the server edit configuration.local.json and restart ALS.
 					Set Api.HostUrl for HTTP and Integrations.Alpaca.DiscoveryPort for UDP.
@@ -49,7 +50,7 @@ internal sealed class AlpacaProtocol(Device[] devices)
 				result = path switch
 				{
 					"/management/apiversions" => new(new[] { 1 }),
-					"/management/v1/description" => new(new { ServerName, Manufacturer = "ALS", ManufacturerVersion = "1.0", Location = "Local network" }),
+					"/management/v1/description" => new(new { ServerName, Manufacturer = "ALS", ManufacturerVersion = Constants.AppVersion, Location = "Local network" }),
 					"/management/v1/configureddevices" => new(_registrations),
 					_ => throw new InvalidDataException()
 				};

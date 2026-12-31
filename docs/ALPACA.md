@@ -81,7 +81,7 @@ HTTP 200 requires checking `ErrorNumber` and `ErrorMessage`. Success has code 0 
 
 ## Device members
 
-GET `name`, `description`, `driverinfo`, `driverversion`, `interfaceversion` (2) and `supportedactions` (empty) expose metadata. PUT `connect` and `disconnect` change one shared logical connection to the in-process store. The device starts disconnected. Operations finish immediately, so GET `connecting` returns false. GET `connected` reads the state and legacy PUT accepts `Connected=true` or `false`. Repeated calls are idempotent. Connection state says nothing about station contact. PUT `action`, `commandblind`, `commandbool` and `commandstring` are unsupported.
+GET `name`, `description`, `driverinfo`, `driverversion`, `interfaceversion` (2) and `supportedactions` (empty) expose metadata. `driverversion` and the management `ManufacturerVersion` report the ALS application version; `interfaceversion` remains the ASCOM ObservingConditions interface version. PUT `connect` and `disconnect` change one shared logical connection to the in-process store. The device starts disconnected. Operations finish immediately, so GET `connecting` returns false. GET `connected` reads the state and legacy PUT accepts `Connected=true` or `false`. Repeated calls are idempotent. Connection state says nothing about station contact. PUT `action`, `commandblind`, `commandbool` and `commandstring` are unsupported.
 
 GET the lower-case property name for an individual reading. All values use the store's validated canonical units. A valid zero is preserved. Missing or unusable current data never causes substitution of historical readings, indoor values or zero.
 

@@ -1,3 +1,4 @@
+using Common;
 using Common.Contracts;
 using Core.Weather;
 using System.Globalization;
@@ -66,8 +67,8 @@ internal sealed class ObservingConditions(DeviceBinding binding, IWeatherReader 
 		{
 			"name" => new(binding.Registration.DeviceName),
 			"description" => new("Ambient Weather Local Server observing conditions"),
-			"driverinfo" => new("ALS ObservingConditions 1.0, authoritative weather store"),
-			"driverversion" => new("1.0"),
+			"driverinfo" => new($"ALS ObservingConditions {Constants.AppVersion}, authoritative weather store"),
+			"driverversion" => new(Constants.AppVersion),
 			"interfaceversion" => new(2),
 			"supportedactions" => new(Array.Empty<string>()),
 			"connected" => new(_connected),

@@ -4,6 +4,8 @@ title: Phase 7A SafetyMonitor
 
 # Experimental SafetyMonitor
 
+The Alpaca `driverversion` reports the ALS application version. `interfaceversion` remains the ASCOM SafetyMonitor interface version 3.
+
 **No lightning protection.** Phase 7B requires [physical verification](PHASE7_ARCHITECTURE.md#6-phase-7b-lightning--physical-prerequisite) and separate implementation. A request to enable lightning invalidates the policy. Never use ALS alone to protect equipment. Commission with actuators isolated, independent interlocks and a verified procedure for revoking permission on disconnect, timeout, stale responses or errors. Do not automate reopening.
 
 The device defaults off. No evaluator, queue or state access is needed when disabled. REST, ObservingConditions, cloud polling and Prometheus are independent. Use a trusted, restricted network. Anyone with HTTP access can inject observations or disconnect clients. Check station placement, acquisition cadence, upload delay, source time accuracy, closure time and worst-case loss detection independently.
