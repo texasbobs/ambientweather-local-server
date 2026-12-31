@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
+from check_documentation import Response, validate_documentation, validate_invalid_startup
 from check_image import inspect
 from check_tls import main, qualifies, rejection_metrics
 from https_test_server import Sink
@@ -153,6 +154,72 @@ class EvidenceTests(unittest.TestCase):
                                                          accepted=0, retry=0, uncertain=0).items())
                 with patch("sys.stdin", io.StringIO(metrics)):
                     self.assertEqual(main("untrusted", baseline, snapshot, "assert"), 0)
+
+
+class DocumentationTests(unittest.TestCase):
+    schema = Response(200, {"Content-Type": "application/json"},
+                      b'{"openapi":"3.1.0","paths":{"/api/ambientweather/metrics":{}}}')
+    ui = Response(200, {"Content-Type": "text/html; charset=utf-8"}, b"swagger-ui")
+
+    @classmethod
+    def responses(cls, mode):
+        result = {
+            ("GET", "/api/v1/status"): Response(200, {"Content-Type": "application/json"}),
+            ("OPTIONS", "/api/v1/status"): Response(405, {}),
+            ("GET", "/swagger"): Response(404, {}),
+            ("GET", "/swagger/index.html"): Response(404, {}),
+            ("GET", "/swagger/v1/swagger.json"): Response(404, {}),
+        }
+        if mode == "openapi-only":
+            result[("GET", "/swagger/v1/swagger.json")] = cls.schema
+        elif mode == "enabled":
+            result[("GET", "/swagger/index.html")] = cls.ui
+            result[("GET", "/swagger/v1/swagger.json")] = cls.schema
+        return result
+
+    def test_documentation_modes(self):
+        for mode in ("default", "openapi-only", "enabled"):
+            with self.subTest(mode=mode):
+                validate_documentation(mode, self.responses(mode))
+
+    def test_documentation_routes_fail_closed(self):
+        cases = (
+            ("default", ("GET", "/swagger/v1/swagger.json"), self.schema),
+            ("openapi-only", ("GET", "/swagger/index.html"), self.ui),
+            ("enabled", ("GET", "/swagger/index.html"), Response(404, {})),
+        )
+        for mode, key, response in cases:
+            with self.subTest(mode=mode, key=key):
+                results = self.responses(mode)
+                results[key] = response
+                with self.assertRaises(ValueError):
+                    validate_documentation(mode, results)
+
+    def test_invalid_openapi_document_contract_fails(self):
+        results = self.responses("openapi-only")
+        results[("GET", "/swagger/v1/swagger.json")] = Response(
+            200, {"Content-Type": "application/json"}, b'{"paths":{}}')
+        with self.assertRaises(ValueError):
+            validate_documentation("openapi-only", results)
+
+    def test_cors_headers_are_rejected_on_normal_and_preflight_requests(self):
+        for request in (("GET", "/api/v1/status"), ("OPTIONS", "/api/v1/status")):
+            with self.subTest(request=request):
+                results = self.responses("default")
+                results[request] = Response(200, {"Access-Control-Allow-Origin": "*"})
+                with self.assertRaises(ValueError):
+                    validate_documentation("default", results)
+
+    def test_invalid_documentation_startup_is_sanitized(self):
+        validate_invalid_startup(
+            1, "ALS host failed. Documentation:SwaggerUIEnabled requires Documentation:OpenApiEnabled.")
+        with self.assertRaises(ValueError):
+            validate_invalid_startup(
+                1, "ALS host failed. PRIVATE_SENTINEL Documentation:SwaggerUIEnabled requires "
+                "Documentation:OpenApiEnabled.")
+        with self.assertRaises(ValueError):
+            validate_invalid_startup(
+                0, "ALS host failed. Documentation:SwaggerUIEnabled requires Documentation:OpenApiEnabled.")
 
 
 if __name__ == "__main__":

@@ -299,6 +299,80 @@ PY
   chmod 444 "$2"
 }
 
+make_documentation_config() {
+  if ! python3 - "$CONFIG" "$1" "$2" "$3" <<'PY'
+import json, pathlib, sys
+source, destination, ui, openapi = sys.argv[1:]
+config = json.loads(pathlib.Path(source).read_text(encoding="utf-8"))
+config["Documentation"] = {
+    "SwaggerUIEnabled": ui == "true",
+    "OpenApiEnabled": openapi == "true",
+}
+if ui == "true" and openapi == "false":
+    config["AmbientWeather"]["ApplicationKey"] = "PRIVATE_SENTINEL"
+    config["AmbientWeather"]["UserApiKey"] = "PRIVATE_SENTINEL"
+pathlib.Path(destination).write_text(json.dumps(config) + "\n", encoding="utf-8")
+PY
+  then
+    return 1
+  fi
+  chmod 444 "$1"
+}
+
+run_documentation_case() {
+  local mode=$1 ui=$2 openapi=$3 config name port
+  config="$WORK_DIR/configuration-documentation-${mode}.json"
+  name=$(new_name "docs-${mode}")
+  if ! make_documentation_config "$config" "$ui" "$openapi"; then
+    record_failure "$mode documentation fixture could not be created"
+    return
+  fi
+  if ! start_container "$name" "$config" "$DATA_VOLUME" "$OUTPUT_VOLUME"; then
+    record_failure "$mode documentation container failed to launch"
+    return
+  fi
+  port=$(wait_for_metrics "$name" || true)
+  if [[ -n $port ]] && python3 tools/docker-regression/check_documentation.py "$mode" \
+    "http://127.0.0.1:${port}"; then
+    record_pass "$mode Swagger/OpenAPI configuration and CORS behavior"
+  else
+    record_failure "$mode Swagger/OpenAPI configuration or CORS behavior did not match policy"
+    capture_container_diagnostics "$name" "documentation-${mode}"
+  fi
+  stop_cleanly "$name" "$mode documentation container" || true
+}
+
+verify_invalid_documentation_configuration() {
+  local config name state exit_code attempt diagnostic
+  config="$WORK_DIR/configuration-documentation-invalid.json"
+  name=$(new_name docs-invalid)
+  diagnostic="$WORK_DIR/documentation-invalid-diagnostic.txt"
+  if ! make_documentation_config "$config" true false; then
+    record_failure "invalid documentation fixture could not be created"
+    return
+  fi
+  if ! start_container "$name" "$config" "$DATA_VOLUME" "$OUTPUT_VOLUME"; then
+    record_failure "invalid documentation container could not be started for validation"
+    return
+  fi
+  state=running
+  for ((attempt = 0; attempt < WAIT_SECONDS; attempt++)); do
+    state=$(docker inspect --format '{{.State.Status}}' "$name" 2>/dev/null || true)
+    [[ $state == exited || $state == dead ]] && break
+    sleep 1
+  done
+  exit_code=$(docker inspect --format '{{.State.ExitCode}}' "$name" 2>/dev/null || echo unavailable)
+  docker logs "$name" 2>&1 | safe_text >"$diagnostic"
+  if [[ $state == exited ]] && python3 tools/docker-regression/check_documentation.py \
+    invalid "$exit_code" "$diagnostic"; then
+    record_pass "Swagger UI without OpenAPI fails startup with a sanitized diagnostic"
+  else
+    record_failure "invalid documentation configuration did not produce the sanitized startup failure"
+    echo "Sanitized diagnostics: $ARTIFACT_DIR/documentation-invalid.txt"
+    cp "$diagnostic" "$ARTIFACT_DIR/documentation-invalid.txt"
+  fi
+}
+
 CONFIG="$WORK_DIR/configuration-readonly.json"
 if ! make_config "$CONFIG" || ! chmod 444 "$CONFIG"; then
   echo "Unable to create the temporary read-only container configuration." >&2
@@ -331,6 +405,11 @@ if start_container "$API_NAME" "$CONFIG" "$DATA_VOLUME" "$OUTPUT_VOLUME"; then
   API_PORT=$(wait_for_metrics "$API_NAME" || true)
   if [[ -n $API_PORT ]]; then
     record_pass "read-only config mount allowed API startup"
+    if python3 tools/docker-regression/check_documentation.py default "http://127.0.0.1:${API_PORT}"; then
+      record_pass "default configuration keeps Swagger UI and OpenAPI disabled without permissive CORS"
+    else
+      record_failure "default documentation routes or CORS behavior did not match policy"
+    fi
     verify_local_ingestion "$API_PORT" "API mode"
     verify_effective_app_identity "$API_NAME" "API mode"
     CURRENT=$(curl --silent --show-error --fail --max-time 3 \
@@ -382,6 +461,13 @@ else
   record_failure "container failed to launch with a read-only configuration mount"
   capture_container_diagnostics "$API_NAME" api-startup
 fi
+
+if [[ $(docker inspect --format '{{.State.Running}}' "$API_NAME" 2>/dev/null || echo false) == true ]]; then
+  stop_cleanly "$API_NAME" "API container after persistence check" || true
+fi
+run_documentation_case openapi-only false true
+run_documentation_case enabled true true
+verify_invalid_documentation_configuration
 
 RO_HASH_AFTER=$(sha256sum "$CONFIG" | awk '{print $1}')
 RO_PERMISSIONS_AFTER=$(stat -c '%a:%u:%g' "$CONFIG")
