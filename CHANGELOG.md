@@ -48,6 +48,8 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Security
 
+- Removed the unused build-time OpenAPI generator that bundled Microsoft.OpenApi 2.0.0 (CVE-2026-49451). Runtime Swagger JSON, UI and XML comments continue to use the same Swashbuckle components.
+
 - Integrated reusable measurement and source-specific timestamp validation into local and cloud Prometheus ingestion. Semantically invalid fields are omitted while valid siblings are retained. Invalid cloud timestamps no longer receive a receipt-time substitute.
 - Removed the synchronous GitHub release lookup from API startup. Release checks now run in the background after a 15-second delay with a 3-second request timeout. Ambient Weather cloud polling uses a 10-second request timeout and cancellation-aware polling delays at the existing configured interval.
 - Removed the station passkey fallback from Prometheus labels. Stations without a public MAC now use `none` and can share a time series. Outgoing HTTP labels, logs, validation errors and OTLP spans now omit sensitive request details. Review [Phase 2.3 compatibility and operator guidance](docs/PHASE2_3_SECURITY.md) before upgrading.

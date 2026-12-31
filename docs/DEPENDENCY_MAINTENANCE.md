@@ -16,6 +16,14 @@ The separately restored .NET 6 `main` snapshot still reports seven vulnerable pa
 
 NuGet lists newer major versions for Serilog.AspNetCore, Serilog.Settings.Configuration, Serilog.Sinks.Grafana.Loki, Swashbuckle.AspNetCore and NUnit on `develop`. Defer those major upgrades until after the public preview and review them individually for .NET 10 compatibility. The direct OpenTelemetry HTTP and ASP.NET Core instrumentation references had no call sites and were removed after a clean restore, the full 373-test regression suite, and privacy checks passed. The configured OTLP exporter remains; `Tracing.cs` documents why automatic HTTP instrumentation is excluded to avoid collecting request paths, query keys, user agents and exception events. Current transitive servicing candidates include Microsoft.Extensions 10.0.16, FSharp.Core 10.1.405 and Microsoft.OpenApi 2.13.1; no direct overrides were added. `prometheus-net` 8.2.1 pins Microsoft.Extensions.Http 3.1.0 and Microsoft.Extensions.ObjectPool 7.0.0, so do not override those beyond the parent constraints. The separate WebUI build currently fails on missing `SettingsGetResponse` and `SystemInfoGetResponse` types; the failure reproduces from the committed baseline and is unrelated to this dependency removal.
 
+## Priority 2A — build-time OpenAPI dependency
+
+PR Check #15 found CVE-2026-49451 in the SDK build stage on both architectures. The Swashbuckle.AspNetCore 10.3.1 metapackage pulled in Microsoft.Extensions.ApiDescription.Server 10.0.0. Its GetDocument.Insider tool bundled Microsoft.OpenApi 2.0.0 outside the runtime NuGet graph. A clean NuGet advisory report alone cannot verify the contents of that tool.
+
+ALS has no consumer for build-time documents. `src/Api/Api.csproj` now references Swashbuckle.AspNetCore.Swagger, Swashbuckle.AspNetCore.SwaggerGen and Swashbuckle.AspNetCore.SwaggerUI directly. All three retain their MIT license and version 10.3.1. Only `src/Api/packages.lock.json` and `src/UnitTests/packages.lock.json` lose the metapackage and generator. Microsoft.OpenApi remains transitive at 2.7.5. XML file generation and runtime comment loading in `src/Api/Program.cs` are unchanged.
+
+For local verification, compare the complete Swagger v1 JSON and UI assets with the baseline with REST disabled and enabled. Check the upload summary from XML comments, route visibility, schemas and absence of synthetic credentials. Inspect a fresh package cache, resolved assets and publish outputs for the removed tool. On hosted AMD64 and ARM64 builds, review both the SDK build stage and final image CycloneDX inventories and full Trivy vulnerability and secret reports. Confirm the embedded copy and CVE are gone and review remaining findings independently. Priority 1 functional acceptance leaves all security gates in force.
+
 ## Container dependency servicing
 
 The reviewed multi-platform image references are:
