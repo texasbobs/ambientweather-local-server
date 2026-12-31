@@ -31,6 +31,10 @@ The root `.dockerignore` permits exact build inputs only. Update it deliberately
 - Review dependency changes and Dependabot updates for purpose, vulnerability status, license, platform support and lockfile changes. Merge updates individually after tests and human approval.
 - Verify release content, tags, provenance, container contents and privacy gates separately from merge checks. CI must not publish a release artifact from an untrusted pull request.
 
+## Release notes
+
+`CHANGELOG.md` is the only release-notes source. A maintainer reviews the `Unreleased` entries and moves approved text into the version-specific `## [X.Y.Z]` section before creating the release tag. Keep historical notes and attribution in the changelog; do not maintain a parallel release-notes file or synthesize release prose from commits. The release workflow extracts the matching section from the tagged commit and fails for a missing, duplicate or empty section. A dry run must verify the requested tag selects exactly its reviewed section before any publication is authorized. Release tags and publication remain subject to the separate version approval and release gates.
+
 ## Repository configuration
 
 The `main` ruleset requires pull requests, five CI checks, an up-to-date branch and resolved conversations. `develop` blocks deletion and force pushes but temporarily permits direct pushes. Full-SHA action pinning, external contributor workflow approval, read-only default tokens, security features and Pages environment approval are configured. See [contributor governance](https://github.com/philosowaffle/ambientweather-local-server/blob/main/CONTRIBUTING.md) for exact settings and required check names. Docker publication jobs remain statically disabled until a separately approved public-release change.

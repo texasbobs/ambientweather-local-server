@@ -25,6 +25,12 @@ jobs:
           ref: refs/tags/${{ inputs.version }}
           persist-credentials: false
 
+      - name: Select reviewed release notes from the tagged changelog
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_NOTES_PATH: ${{ runner.temp }}/release-notes.md
+        run: python3 -B tools/extract_release_notes.py "$RELEASE_VERSION" "$RELEASE_NOTES_PATH"
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
 
@@ -73,4 +79,4 @@ jobs:
           tag: ${{ github.event.inputs.version }}
           allowUpdates: true
           replacesArtifacts: true
-          bodyFile:  ${{ github.workspace }}/vNextReleaseNotes.md
+          bodyFile: ${{ runner.temp }}/release-notes.md

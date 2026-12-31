@@ -77,6 +77,15 @@ Original upstream release and starting point for this fork.
 
 Upstream repository: https://github.com/philosowaffle/ambientweather-local-server
 
+### Added
+
+- [#18] Added metrics for barometric pressure and DateUtc. — @agspoon
+
+### Fixed
+
+- [#18] Fixed DateUtc conversion and corrected the humidity metric spelling. — @agspoon
+- [#23] Fixed cloud metric enrichment that could replace a station MAC address with `none`.
+
 ## Versioning Policy
 
 - Major: Breaking changes to public interfaces or supported configuration.
@@ -95,6 +104,8 @@ Record notable changes under the Unreleased section using the following categori
 - Fixed
 - Security
 
-Assign release versions only with maintainer approval.
+Before preparing a release, a maintainer reviews the Unreleased entries and moves the approved content into one versioned section using the heading `## [X.Y.Z]`. Assign release versions only with maintainer approval. Keep release notes in that versioned section; do not maintain a separate release-notes file or generate prose from commits.
+
+The disabled GitHub release workflow extracts the exact versioned section from the tagged `CHANGELOG.md` using `tools/extract_release_notes.py`. The release tag and section version must match (a leading `v` on a tag is accepted). The workflow must fail if the section is absent, duplicated or empty. This extraction selects reviewed text; it does not generate or edit release notes.
 
 Preserve upstream release history and attribution.
