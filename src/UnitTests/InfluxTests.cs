@@ -362,13 +362,28 @@ public sealed class InfluxTests
 						EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
 					});
 					var window = new Queue<byte>(4);
+					var headers = new List<byte>();
 					while (true)
 					{
 						var next = new byte[1];
 						if (await tls.ReadAsync(next) == 0) return false;
+						headers.Add(next[0]);
 						if (window.Count == 4) window.Dequeue();
 						window.Enqueue(next[0]);
 						if (window.SequenceEqual(new byte[] { 13, 10, 13, 10 })) break;
+					}
+					var headerText = System.Text.Encoding.ASCII.GetString(headers.ToArray());
+					var contentLength = headerText.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)
+						.Where(line => line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+						.Select(line => int.Parse(line[(line.IndexOf(':') + 1)..].Trim(), System.Globalization.CultureInfo.InvariantCulture))
+						.DefaultIfEmpty(0).Single();
+					var body = new byte[contentLength];
+					var bodyOffset = 0;
+					while (bodyOffset < body.Length)
+					{
+						var read = await tls.ReadAsync(body.AsMemory(bodyOffset));
+						if (read == 0) return false;
+						bodyOffset += read;
 					}
 					await tls.WriteAsync(System.Text.Encoding.ASCII.GetBytes(
 						"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));

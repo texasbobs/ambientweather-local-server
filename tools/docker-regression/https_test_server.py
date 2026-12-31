@@ -35,9 +35,10 @@ class TlsHTTPServer(ThreadingHTTPServer):
         "ALERT_UNSUPPORTED_CERTIFICATE",
     )
 
-    def __init__(self, address, handler, context, rejection_file):
+    def __init__(self, address, handler, context, rejection_file, failure_file):
         self.context = context
         self.rejection_file = rejection_file
+        self.failure_file = failure_file
         self.rejection_lock = threading.Lock()
         self.certificate_rejections = 0
         super().__init__(address, handler)
@@ -48,6 +49,9 @@ class TlsHTTPServer(ThreadingHTTPServer):
             return self.context.wrap_socket(connection, server_side=True), address
         except ssl.SSLError as error:
             reason = (error.reason or "").upper()
+            with self.rejection_lock:
+                failures = int(self.failure_file.read_text(encoding="ascii").strip() or "0") + 1
+                self.failure_file.write_text(f"{failures}\n", encoding="ascii")
             if any(alert in reason for alert in self.certificate_alerts):
                 with self.rejection_lock:
                     self.certificate_rejections += 1
@@ -63,17 +67,19 @@ def main():
     parser.add_argument("--key", required=True, type=Path)
     parser.add_argument("--counter", required=True, type=Path)
     parser.add_argument("--certificate-rejections", required=True, type=Path)
+    parser.add_argument("--tls-failures", required=True, type=Path)
     parser.add_argument("--ready", required=True, type=Path)
     args = parser.parse_args()
 
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(args.certificate, args.key)
-    server = TlsHTTPServer(("0.0.0.0", args.port), Sink, context, args.certificate_rejections)
+    server = TlsHTTPServer(("0.0.0.0", args.port), Sink, context, args.certificate_rejections, args.tls_failures)
     server.counter = 0
     server.counter_lock = threading.Lock()
     server.counter_file = args.counter
     server.counter_file.write_text("0\n", encoding="ascii")
     args.certificate_rejections.write_text("0\n", encoding="ascii")
+    args.tls_failures.write_text("0\n", encoding="ascii")
     args.ready.write_text("ready\n", encoding="ascii")
     server.serve_forever(poll_interval=0.2)
 

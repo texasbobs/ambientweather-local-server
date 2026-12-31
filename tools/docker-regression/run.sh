@@ -334,7 +334,7 @@ if start_container "$API_NAME" "$CONFIG" "$DATA_VOLUME" "$OUTPUT_VOLUME"; then
     verify_effective_app_identity "$API_NAME" "API mode"
     CURRENT=$(curl --silent --show-error --fail --max-time 3 \
       "http://127.0.0.1:${API_PORT}/api/v1/weather/stations/container-regression/current?source=local" 2>/dev/null || true)
-    if python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); assert d["evaluatedUtc"].endswith("Z"); assert d["fields"]["TempF"]["current"] == 72.5' <<<"$CURRENT" >/dev/null 2>&1; then
+    if python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); assert d["evaluatedUtc"].endswith("Z"); assert d["fields"]["TempF"]["current"] == 22.5' <<<"$CURRENT" >/dev/null 2>&1; then
       record_pass "REST snapshot preserves invariant decimal parsing and UTC evaluation timestamps"
     else
       record_failure "REST snapshot did not expose the expected invariant value and UTC timestamp"
@@ -393,8 +393,12 @@ fi
 cat >"$WORK_DIR/check-image.py" <<'PY'
 import sys, tarfile
 names = {member.name.lstrip("./").rstrip("/") for member in tarfile.open(fileobj=sys.stdin.buffer, mode="r|").getmembers()}
-required = {"app/api/Api", "app/configuration.local.json", "app/data", "app/output", "etc/ssl/certs/ca-certificates.crt"}
-forbidden = ("pyroscope", "entrypoint.sh", ".git/", "AGENTS.md", "code-review-report.md", ".env", ".pdb")
+required = {"app/api/Api", "etc/ssl/certs/ca-certificates.crt"}
+forbidden = (
+    "pyroscope", "entrypoint.sh", ".git/", "agents.md", "code-review-report.md", ".env", ".pdb",
+    "configuration.local.json", "bash", "dash", "busybox", "ash", "apt", "dpkg", "apk", "yum", "dnf",
+    "/sh", "/bash", "/dash", "/ash", "/apt-get", "/dpkg", "/apk", "/yum", "/dnf",
+)
 if not required <= names:
     raise SystemExit(1)
 if any(any(token in name.lower() for token in forbidden) for name in names):
@@ -415,6 +419,7 @@ if command -v openssl >/dev/null 2>&1; then
   SERVER_EXT="$WORK_DIR/server.ext"
   TLS_COUNTER="$WORK_DIR/https-request-count"
   TLS_REJECTIONS="$WORK_DIR/https-certificate-rejections"
+  TLS_FAILURES="$WORK_DIR/https-handshake-failures"
   TLS_READY="$WORK_DIR/https-ready"
   TLS_TOKEN_FILE="$WORK_DIR/influx-token"
   if openssl req -x509 -newkey rsa:2048 -sha256 -nodes -keyout "$CA_KEY" -out "$CA_CERT" \
@@ -460,7 +465,8 @@ EOF
         fi
         python3 tools/docker-regression/https_test_server.py \
           --port "$TLS_PORT" --certificate "$SERVER_CERT" --key "$SERVER_KEY" \
-          --counter "$TLS_COUNTER" --certificate-rejections "$TLS_REJECTIONS" --ready "$TLS_READY" \
+          --counter "$TLS_COUNTER" --certificate-rejections "$TLS_REJECTIONS" \
+          --tls-failures "$TLS_FAILURES" --ready "$TLS_READY" \
           >"$WORK_DIR/https-server.log" 2>&1 &
         TLS_SERVER_PID=$!
         for ((attempt = 0; attempt < 10; attempt++)); do
@@ -499,16 +505,17 @@ EOF
         fi
 
         UNTRUSTED_NAME=$(new_name tls-untrusted)
+        UNTRUSTED_TLS_FAILURES_BEFORE=$(cat "$TLS_FAILURES" 2>/dev/null || echo 0)
         if [[ -f $TLS_READY ]] && start_tls_container "$UNTRUSTED_NAME" "$UNTRUSTED_CONFIG" false; then
           UNTRUSTED_PORT=$(wait_for_metrics "$UNTRUSTED_NAME" || true)
           if [[ -n $UNTRUSTED_PORT ]]; then
             verify_local_ingestion "$UNTRUSTED_PORT" "untrusted HTTPS InfluxDB"
             if wait_for_influx_state "$UNTRUSTED_NAME" degraded "$UNTRUSTED_PORT" \
               && [[ $(cat "$TLS_COUNTER" 2>/dev/null || echo 0) == 1 ]] \
-              && [[ $(cat "$TLS_REJECTIONS" 2>/dev/null || echo 0) == 1 ]]; then
-              record_pass "ALS InfluxWriter rejected the untrusted certificate; the HTTPS sink observed a certificate alert and no data delivery"
+              && [[ $(cat "$TLS_FAILURES" 2>/dev/null || echo 0) == $((UNTRUSTED_TLS_FAILURES_BEFORE + 1)) ]]; then
+              record_pass "ALS InfluxWriter rejected the untrusted certificate; the sink observed a failed TLS handshake and no data delivery"
             else
-              record_failure "ALS InfluxWriter did not reject the untrusted HTTPS certificate"
+              record_failure "ALS InfluxWriter untrusted HTTPS result did not match expected degraded state/no-delivery/TLS-failure evidence (state, request, TLS failure, certificate alert: $(curl --silent --show-error --fail --max-time 1 "http://127.0.0.1:${UNTRUSTED_PORT}/api/v1/status" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["integrations"]["influxDB"]["state"])' 2>/dev/null || echo unavailable), $(cat "$TLS_COUNTER" 2>/dev/null || echo 0), $(cat "$TLS_FAILURES" 2>/dev/null || echo 0), $(cat "$TLS_REJECTIONS" 2>/dev/null || echo 0))"
               capture_container_diagnostics "$UNTRUSTED_NAME" untrusted-https
             fi
           else

@@ -81,6 +81,7 @@ jobs:
       - name: Run container regressions
         run: bash tools/docker-regression/run.sh "als:ci-${{ matrix.arch }}-${{ github.sha }}"
       - name: Save application and remediated SDK build environment for isolated scan
+        if: always()
         run: |
           set -euo pipefail
           docker image save "als:ci-${{ matrix.arch }}-${{ github.sha }}" --output "${{ runner.temp }}/als-app-image.tar"
@@ -106,6 +107,7 @@ jobs:
           EOF
       - name: Generate SBOMs and scan application/runtime and SDK images
         id: image-scan
+        if: always()
         run: |
           set -euo pipefail
           scan_image='aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36'
