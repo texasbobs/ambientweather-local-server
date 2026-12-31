@@ -301,6 +301,39 @@ public sealed class InfluxTests
 		Assert.That(writer.Dropped, Is.EqualTo(32));
 	}
 
+	// Only record categories and numeric codes. Messages can contain request data.
+	private static string TransportFailure(Exception error)
+	{
+		var causes = new List<string>();
+		for (Exception? cause = error; cause != null; cause = cause.InnerException)
+			causes.Add(cause switch
+			{
+				HttpRequestException http => $"HttpRequestException({http.HttpRequestError})",
+				System.ComponentModel.Win32Exception native => $"{native.GetType().Name}(0x{native.NativeErrorCode:X8})",
+				_ => cause.GetType().Name
+			});
+		return string.Join(" -> ", causes);
+	}
+
+	private sealed class DiagnosticTransport(HttpMessageHandler inner, Action<string> trace) : DelegatingHandler(inner)
+	{
+		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+		{
+			trace("client send started");
+			try
+			{
+				var response = await base.SendAsync(request, ct);
+				trace($"client received HTTP {(int)response.StatusCode}");
+				return response;
+			}
+			catch (Exception error)
+			{
+				trace($"client failure {TransportFailure(error)}");
+				throw;
+			}
+		}
+	}
+
 	[Test]
 	public async Task InfluxWriterAcceptsTrustedHttpsAndRejectsUntrustedHttps()
 	{
@@ -329,49 +362,61 @@ public sealed class InfluxTests
 			DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1), certificateNonce);
 		using var certificate = issued.CopyWithPrivateKey(serverKey);
 
-		static SocketsHttpHandler TrustedTransport(X509Certificate2 trustRoot)
+		static string ChainStatus(X509Chain? chain) => chain == null ? "unavailable" :
+			chain.ChainStatus.Length == 0 ? "NoError" : string.Join(",", chain.ChainStatus.Select(s => s.Status));
+
+		static SocketsHttpHandler TrustedTransport(X509Certificate2 trustRoot, Action<string> trace)
 		{
 			var handler = InfluxWriter.CreateTransport();
-			handler.SslOptions.RemoteCertificateValidationCallback = (_, remote, _, errors) =>
+			handler.SslOptions.RemoteCertificateValidationCallback = (_, remote, platformChain, errors) =>
 			{
+				trace($"policy={errors} platformChain={ChainStatus(platformChain)}");
 				if (remote == null || errors.HasFlag(SslPolicyErrors.RemoteCertificateNameMismatch)) return false;
 				using var leaf = remote as X509Certificate2 ?? new X509Certificate2(remote);
 				using var chain = new X509Chain();
 				chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
 				chain.ChainPolicy.CustomTrustStore.Add(trustRoot);
 				chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-				return chain.Build(leaf);
+				var valid = chain.Build(leaf);
+				trace($"customRootValid={valid} customChain={ChainStatus(chain)}");
+				return valid;
 			};
 			return handler;
 		}
 
 		async Task<bool> Send(bool trusted)
 		{
+			var events = new System.Collections.Concurrent.ConcurrentQueue<string>();
+			void Trace(string message) => events.Enqueue(message);
 			using var listener = new TcpListener(IPAddress.Loopback, 0);
 			listener.Start();
 			var port = ((IPEndPoint)listener.LocalEndpoint).Port;
 			var server = Task.Run(async () =>
 			{
-				using var connection = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(5));
-				using var tls = new SslStream(connection.GetStream());
 				try
 				{
+					using var connection = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(5));
+					Trace("server TCP accepted");
+					using var tls = new SslStream(connection.GetStream());
+					Trace("server TLS authentication started");
 					await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
 					{
 						ServerCertificate = certificate,
 						EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
 					});
+					Trace($"server authenticated {tls.SslProtocol}");
 					var window = new Queue<byte>(4);
 					var headers = new List<byte>();
 					while (true)
 					{
 						var next = new byte[1];
-						if (await tls.ReadAsync(next) == 0) return false;
+						if (await tls.ReadAsync(next) == 0) { Trace("EOF reading headers"); return false; }
 						headers.Add(next[0]);
 						if (window.Count == 4) window.Dequeue();
 						window.Enqueue(next[0]);
 						if (window.SequenceEqual(new byte[] { 13, 10, 13, 10 })) break;
 					}
+					Trace("server headers received");
 					var headerText = System.Text.Encoding.ASCII.GetString(headers.ToArray());
 					var contentLength = headerText.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)
 						.Where(line => line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
@@ -382,29 +427,41 @@ public sealed class InfluxTests
 					while (bodyOffset < body.Length)
 					{
 						var read = await tls.ReadAsync(body.AsMemory(bodyOffset));
-						if (read == 0) return false;
+						if (read == 0) { Trace("EOF reading body"); return false; }
 						bodyOffset += read;
 					}
+					Trace("server body received");
 					await tls.WriteAsync(System.Text.Encoding.ASCII.GetBytes(
 						"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
+					Trace("server sent HTTP 204");
 					return true;
 				}
-				catch (AuthenticationException) { return false; }
-				catch (IOException) { return false; }
+				catch (Exception error)
+				{
+					Trace($"server failure {TransportFailure(error)}");
+					if (error is AuthenticationException or IOException) return false;
+					throw;
+				}
 			});
 
 			_settings.Endpoint = $"https://127.0.0.1:{port}";
-			Func<HttpMessageHandler> transport = trusted
-				? () => TrustedTransport(root)
-				: InfluxWriter.CreateTransport;
+			HttpMessageHandler transport() => new DiagnosticTransport(
+				trusted ? TrustedTransport(root, Trace) : InfluxWriter.CreateTransport(), Trace);
 			using var writer = new InfluxWriter(_settings, Policy, _clock, transport);
 			Fill(writer, InfluxWriter.BatchSize);
-			await writer.StartAsync(default);
-			Assert.That(() => writer.State, Is.EqualTo(trusted ? "active" : "degraded").After(5000, 10));
-			await writer.StopAsync(default);
-			var requestReachedServer = await server.WaitAsync(TimeSpan.FromSeconds(5));
-			Assert.That(requestReachedServer, Is.EqualTo(trusted));
-			return requestReachedServer;
+			try
+			{
+				await writer.StartAsync(default);
+				Assert.That(() => writer.State, Is.EqualTo(trusted ? "active" : "degraded").After(5000, 10));
+				await writer.StopAsync(default);
+				var requestReachedServer = await server.WaitAsync(TimeSpan.FromSeconds(5));
+				Assert.That(requestReachedServer, Is.EqualTo(trusted));
+				return requestReachedServer;
+			}
+			finally
+			{
+				TestContext.Error.WriteLine($"TLS trusted={trusted} state={writer.State} server={server.Status} | {string.Join(" | ", events)}");
+			}
 		}
 
 		Assert.That(await Send(trusted: true), Is.True, "ALS InfluxWriter should deliver over explicitly trusted TLS.");

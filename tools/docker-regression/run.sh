@@ -138,7 +138,7 @@ start_container() {
 start_tls_container() {
   local name=$1 config=$2 trusted=$3 launch_output
   CONTAINERS+=("$name")
-  local -a tls_args=(--add-host als-host.invalid:host-gateway)
+  local -a tls_args=(--add-host "${TLS_HOST}:host-gateway")
   if [[ $trusted == true ]]; then
     tls_args+=(--env SSL_CERT_FILE=/run/als-regression-ca/ca.pem
       --mount "type=bind,src=$WORK_DIR/ca.pem,dst=/run/als-regression-ca/ca.pem,readonly")
@@ -188,6 +188,7 @@ wait_for_influx_state() {
       "http://127.0.0.1:${port}/api/v1/status" 2>/dev/null || true)
     if python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); raise SystemExit(0 if d["integrations"]["influxDB"]["state"] == sys.argv[1] else 1)' \
       "$expected" <<<"$status" >/dev/null 2>&1; then
+      echo "Observed InfluxDB state $expected"
       return 0
     fi
     if [[ $(docker inspect --format '{{.State.Running}}' "$name" 2>/dev/null || echo false) != true ]]; then
@@ -390,36 +391,37 @@ else
   record_failure "read-only config bytes, mode, or host ownership changed"
 fi
 
-cat >"$WORK_DIR/check-image.py" <<'PY'
-import sys, tarfile
-names = {member.name.lstrip("./").rstrip("/") for member in tarfile.open(fileobj=sys.stdin.buffer, mode="r|").getmembers()}
-required = {"app/api/Api", "etc/ssl/certs/ca-certificates.crt"}
-forbidden = (
-    "pyroscope", "entrypoint.sh", ".git/", "agents.md", "code-review-report.md", ".env", ".pdb",
-    "configuration.local.json", "bash", "dash", "busybox", "ash", "apt", "dpkg", "apk", "yum", "dnf",
-    "/sh", "/bash", "/dash", "/ash", "/apt-get", "/dpkg", "/apk", "/yum", "/dnf",
-)
-if not required <= names:
-    raise SystemExit(1)
-if any(any(token in name.lower() for token in forbidden) for name in names):
-    raise SystemExit(1)
-PY
-if docker export "$API_NAME" 2>/dev/null | python3 "$WORK_DIR/check-image.py" >/dev/null 2>&1; then
+if docker export "$API_NAME" 2>/dev/null | python3 tools/docker-regression/check_image.py >/dev/null; then
   record_pass "image contains expected runtime files and excludes build metadata, secrets and PDB symbols"
 else
   record_failure "image contents do not match the reviewed runtime file set"
 fi
 
+tls_evidence() {
+  python3 tools/docker-regression/check_tls.py "$1" "$WORK_DIR/$1-before.json" "$TLS_SNAPSHOT" "$2"
+}
+
+verify_test_chain() {
+  local result
+  docker cp -L "$API_NAME:/etc/ssl/certs/ca-certificates.crt" "$WORK_DIR/runtime-ca.pem" || return 1
+  openssl verify -trusted "$CA_CERT" -purpose sslserver -verify_hostname "$TLS_HOST" "$SERVER_CERT" >/dev/null || return 1
+  # Verify the same leaf fails specifically for a missing issuer with the image roots.
+  if result=$(LC_ALL=C openssl verify -trusted "$WORK_DIR/runtime-ca.pem" -purpose sslserver \
+    -verify_hostname "$TLS_HOST" "$SERVER_CERT" 2>&1); then
+    return 1
+  fi
+  grep -q '^error 20 at 0 depth lookup:' <<<"$result"
+}
+
 if command -v openssl >/dev/null 2>&1; then
+  TLS_HOST="als-$(openssl rand -hex 12).invalid"
   CA_KEY="$WORK_DIR/ca.key"
   CA_CERT="$WORK_DIR/ca.pem"
   SERVER_KEY="$WORK_DIR/server.key"
   SERVER_CSR="$WORK_DIR/server.csr"
   SERVER_CERT="$WORK_DIR/server.pem"
   SERVER_EXT="$WORK_DIR/server.ext"
-  TLS_COUNTER="$WORK_DIR/https-request-count"
-  TLS_REJECTIONS="$WORK_DIR/https-certificate-rejections"
-  TLS_FAILURES="$WORK_DIR/https-handshake-failures"
+  TLS_SNAPSHOT="$WORK_DIR/https.json"
   TLS_READY="$WORK_DIR/https-ready"
   TLS_TOKEN_FILE="$WORK_DIR/influx-token"
   if openssl req -x509 -newkey rsa:2048 -sha256 -nodes -keyout "$CA_KEY" -out "$CA_CERT" \
@@ -427,17 +429,21 @@ if command -v openssl >/dev/null 2>&1; then
     -addext 'basicConstraints=critical,CA:TRUE' \
     -addext 'keyUsage=critical,keyCertSign,cRLSign' >/dev/null 2>&1 \
     && openssl req -newkey rsa:2048 -nodes -keyout "$SERVER_KEY" -out "$SERVER_CSR" \
-      -subj '/CN=als-host.invalid' >/dev/null 2>&1; then
-    cat >"$SERVER_EXT" <<'EOF'
+      -subj "/CN=$TLS_HOST" >/dev/null 2>&1; then
+    cat >"$SERVER_EXT" <<EOF
 [server]
 basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
-subjectAltName=DNS:als-host.invalid
+subjectAltName=DNS:$TLS_HOST
 EOF
     if openssl x509 -req -in "$SERVER_CSR" -CA "$CA_CERT" -CAkey "$CA_KEY" -CAcreateserial \
       -out "$SERVER_CERT" -days 2 -sha256 -extfile "$SERVER_EXT" -extensions server \
       >/dev/null 2>&1; then
+      if ! verify_test_chain; then
+        record_failure "test certificate did not pass the trusted and missing-issuer controls"
+        exit 1
+      fi
       if ! chmod 600 "$CA_KEY" "$SERVER_KEY"; then
         record_failure "could not restrict temporary TLS private key permissions"
         exit 1
@@ -464,10 +470,9 @@ EOF
           exit 1
         fi
         python3 tools/docker-regression/https_test_server.py \
-          --port "$TLS_PORT" --certificate "$SERVER_CERT" --key "$SERVER_KEY" \
-          --counter "$TLS_COUNTER" --certificate-rejections "$TLS_REJECTIONS" \
-          --tls-failures "$TLS_FAILURES" --ready "$TLS_READY" \
-          >"$WORK_DIR/https-server.log" 2>&1 &
+          --hostname "$TLS_HOST" --port "$TLS_PORT" --certificate "$SERVER_CERT" --key "$SERVER_KEY" \
+          --snapshot "$TLS_SNAPSHOT" --ready "$TLS_READY" \
+          >"$WORK_DIR/https-server.log" 2>"$WORK_DIR/https-server.stderr" &
         TLS_SERVER_PID=$!
         for ((attempt = 0; attempt < 10; attempt++)); do
           [[ -f $TLS_READY ]] && break
@@ -475,20 +480,20 @@ EOF
         done
         TRUSTED_CONFIG="$WORK_DIR/configuration-trusted-tls.json"
         UNTRUSTED_CONFIG="$WORK_DIR/configuration-untrusted-tls.json"
-        if ! make_influx_config "https://als-host.invalid:${TLS_PORT}" "$TRUSTED_CONFIG" \
-          || ! make_influx_config "https://als-host.invalid:${TLS_PORT}" "$UNTRUSTED_CONFIG"; then
+        if ! make_influx_config "https://${TLS_HOST}:${TLS_PORT}" "$TRUSTED_CONFIG" \
+          || ! make_influx_config "https://${TLS_HOST}:${TLS_PORT}" "$UNTRUSTED_CONFIG"; then
           record_failure "could not create the temporary TLS integration configurations"
           exit 1
         fi
 
         TRUSTED_NAME=$(new_name tls-trusted)
+        cp "$TLS_SNAPSHOT" "$WORK_DIR/trusted-before.json" || exit 1
         if [[ -f $TLS_READY ]] && start_tls_container "$TRUSTED_NAME" "$TRUSTED_CONFIG" true; then
           TRUSTED_PORT=$(wait_for_metrics "$TRUSTED_NAME" || true)
           if [[ -n $TRUSTED_PORT ]]; then
             verify_local_ingestion "$TRUSTED_PORT" "trusted HTTPS InfluxDB"
             if wait_for_influx_state "$TRUSTED_NAME" active "$TRUSTED_PORT" \
-              && [[ $(cat "$TLS_COUNTER" 2>/dev/null || echo 0) == 1 ]] \
-              && [[ $(cat "$TLS_REJECTIONS" 2>/dev/null || echo 0) == 0 ]]; then
+              && tls_evidence trusted assert; then
               record_pass "ALS InfluxWriter successfully delivered over trusted HTTPS in the chiseled runtime"
             else
               record_failure "ALS InfluxWriter did not complete the trusted HTTPS delivery"
@@ -503,19 +508,19 @@ EOF
           record_failure "trusted HTTPS container failed to launch"
           capture_container_diagnostics "$TRUSTED_NAME" trusted-https
         fi
+        tls_evidence trusted final || record_failure "unexpected final trusted TLS evidence"
 
         UNTRUSTED_NAME=$(new_name tls-untrusted)
-        UNTRUSTED_TLS_FAILURES_BEFORE=$(cat "$TLS_FAILURES" 2>/dev/null || echo 0)
+        cp "$TLS_SNAPSHOT" "$WORK_DIR/untrusted-before.json" || exit 1
         if [[ -f $TLS_READY ]] && start_tls_container "$UNTRUSTED_NAME" "$UNTRUSTED_CONFIG" false; then
           UNTRUSTED_PORT=$(wait_for_metrics "$UNTRUSTED_NAME" || true)
           if [[ -n $UNTRUSTED_PORT ]]; then
             verify_local_ingestion "$UNTRUSTED_PORT" "untrusted HTTPS InfluxDB"
             if wait_for_influx_state "$UNTRUSTED_NAME" degraded "$UNTRUSTED_PORT" \
-              && [[ $(cat "$TLS_COUNTER" 2>/dev/null || echo 0) == 1 ]] \
-              && [[ $(cat "$TLS_FAILURES" 2>/dev/null || echo 0) == $((UNTRUSTED_TLS_FAILURES_BEFORE + 1)) ]]; then
-              record_pass "ALS InfluxWriter rejected the untrusted certificate; the sink observed a failed TLS handshake and no data delivery"
+              && curl --silent --fail --max-time 3 "http://127.0.0.1:${UNTRUSTED_PORT}/metrics" | tls_evidence untrusted assert; then
+              record_pass "untrusted case reached degraded state with corroborated certificate rejection and no HTTP delivery"
             else
-              record_failure "ALS InfluxWriter untrusted HTTPS result did not match expected degraded state/no-delivery/TLS-failure evidence (state, request, TLS failure, certificate alert: $(curl --silent --show-error --fail --max-time 1 "http://127.0.0.1:${UNTRUSTED_PORT}/api/v1/status" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["integrations"]["influxDB"]["state"])' 2>/dev/null || echo unavailable), $(cat "$TLS_COUNTER" 2>/dev/null || echo 0), $(cat "$TLS_FAILURES" 2>/dev/null || echo 0), $(cat "$TLS_REJECTIONS" 2>/dev/null || echo 0))"
+              record_failure "untrusted HTTPS expected degraded state, no delivery and corroborated certificate rejection"
               capture_container_diagnostics "$UNTRUSTED_NAME" untrusted-https
             fi
           else
@@ -527,6 +532,8 @@ EOF
           record_failure "untrusted HTTPS container failed to launch"
           capture_container_diagnostics "$UNTRUSTED_NAME" untrusted-https
         fi
+        cat "$WORK_DIR/https-server.log"
+        tls_evidence untrusted final || record_failure "unexpected final untrusted TLS evidence"
       else
         record_failure "synthetic Influx token ownership or mode is not 1017:1017/0600"
       fi

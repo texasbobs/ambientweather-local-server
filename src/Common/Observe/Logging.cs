@@ -1,4 +1,5 @@
 ﻿using Serilog.Events;
+using System.Runtime.InteropServices;
 using Serilog;
 
 namespace Common.Observe;
@@ -26,7 +27,7 @@ public static class Logging
 		Log.Information("AmbientWeatherLocalServer Version: {@AppName} {@Version}", Statics.AppType, Constants.AppVersion);
 		Log.Information("Operating System: {@Os}", SystemInformation.OS);
 		Log.Information("OS Version: {@OsVersion}", SystemInformation.OSVersion);
-		Log.Information("DotNet Runtime: {@DotnetRuntime}", SystemInformation.OSVersion);
+		Log.Information("DotNet Runtime: {@DotnetRuntime}", RuntimeInformation.FrameworkDescription);
 		Log.Information("Docker Deployment: {@IsDocker}", SystemInformation.RunningInDocker);
 		Log.Information("*********************************************");
 	}
