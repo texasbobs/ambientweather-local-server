@@ -6,23 +6,19 @@ nav_order: 0
 
 # Home
 
-A self-hosted server for receiving metrics directly from the AmbientWeather Console on your local network and exposing this data as Prometheus metrics.
+A self-hosted weather server that receives observations directly from a compatible Ambient Weather console. ALS validates and tracks local observations in memory while it runs; it does not provide a durable historical database. Optional integrations can expose or archive weather data when explicitly enabled.
 
-* Stays local on your network
-* Optionally exposes AmbientWeather Console data as Prometheus metrics
-* Provides an optional [REST API v1]({% link REST_API.md %}) for current conditions and sensor health
-* Offers [ASCOM Alpaca ObservingConditions]({% link ALPACA.md %}) for weather clients such as NINA
-* Optionally enriches additional data from [AmbientWeather Network cloud]({% link metrics.md %})
+* The local console receiver is part of the core application and remains available without optional services.
+* Prometheus metrics, REST API v1, ASCOM Alpaca, Ambient Weather Network cloud enrichment and InfluxDB output are independently configurable and disabled by default.
+* SafetyMonitor is experimental and opt-in; it is not production-qualified.
+* The default HTTP listener is unauthenticated. Keep it on a trusted network and do not expose it to the public Internet.
 
 Head on over to the [Install]({% link install/index.md %}) page to get started!
 
 
-## Supported Platforms
+## Supported platforms
 
-* Windows
-* Mac
-* Linux
-* Docker
+The project targets Windows x64, Linux x64 and Linux ARM64, including Raspberry Pi 4 and 5 on supported 64-bit operating systems. Docker is documented separately. macOS is not a project target. These are supported project targets, not a claim that every target has completed production qualification. See the [installation matrix]({% link install/index.md %}) and [commissioning status]({% link PHASE8_COMPLETION.md %}).
 
 ## Contributors
 
