@@ -28,13 +28,7 @@ internal sealed class InfluxWriter : BackgroundService
 		try
 		{
 			var writer = new InfluxWriter(settings, new(options, config.AmbientWeatherSettings.PollingFrequencySeconds),
-				TimeProvider.System, () => new SocketsHttpHandler
-				{
-					UseProxy = false, UseCookies = false, AllowAutoRedirect = false,
-					MaxConnectionsPerServer = 1, PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-					ConnectTimeout = TimeSpan.FromSeconds(5), ActivityHeadersPropagator = null,
-					MaxResponseHeadersLength = 16, MaxResponseDrainSize = 0
-				});
+				TimeProvider.System, () => CreateTransport());
 			if (config.Observability.Metrics.Enabled)
 			{
 				try { writer.RegisterMetrics(); }
@@ -49,6 +43,18 @@ internal sealed class InfluxWriter : BackgroundService
 			Warn("ALS warning. InfluxDB is inactive. Check settings and station bindings.");
 			return null;
 		}
+	}
+
+	internal static SocketsHttpHandler CreateTransport()
+	{
+		var handler = new SocketsHttpHandler
+		{
+			UseProxy = false, UseCookies = false, AllowAutoRedirect = false,
+			MaxConnectionsPerServer = 1, PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+			ConnectTimeout = TimeSpan.FromSeconds(5), ActivityHeadersPropagator = null,
+			MaxResponseHeadersLength = 16, MaxResponseDrainSize = 0
+		};
+		return handler;
 	}
 
 	internal InfluxWriter(InfluxSettings settings, WeatherPolicy policy, TimeProvider clock, Func<HttpMessageHandler> transport)

@@ -80,13 +80,30 @@ jobs:
           tags: als:ci-${{ matrix.arch }}-${{ github.sha }}
       - name: Run container regressions
         run: bash tools/docker-regression/run.sh "als:ci-${{ matrix.arch }}-${{ github.sha }}"
-      - name: Save application and SDK images for isolated scan
+      - name: Save application and remediated SDK build environment for isolated scan
         run: |
           set -euo pipefail
           docker image save "als:ci-${{ matrix.arch }}-${{ github.sha }}" --output "${{ runner.temp }}/als-app-image.tar"
-          sdk_image='mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60'
-          docker image pull --platform '${{ matrix.platform }}' "$sdk_image"
-          docker image save "$sdk_image" --output "${{ runner.temp }}/als-sdk-image.tar"
+          docker buildx build --target build --platform '${{ matrix.platform }}' --load \
+            --tag "als:sdk-build-${{ matrix.arch }}-${{ github.sha }}" \
+            --file docker/Dockerfile .
+          docker image save "als:sdk-build-${{ matrix.arch }}-${{ github.sha }}" \
+            --output "${{ runner.temp }}/als-sdk-build-image.tar"
+          for image in "als:ci-${{ matrix.arch }}-${{ github.sha }}" "als:sdk-build-${{ matrix.arch }}-${{ github.sha }}"; do
+            label=${image#als:}
+            docker image inspect "$image" > "${{ runner.temp }}/image-${label}-inspect.json"
+            docker history --no-trunc "$image" > "${{ runner.temp }}/image-${label}-history.txt"
+          done
+          cat > "${{ runner.temp }}/image-inputs.txt" <<'EOF'
+          SDK: mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60
+          SDK AMD64 child: sha256:18f02aea0d72255a99c7477c33cd4455edc1aa2bc610ac60278fe56d0880d9ca
+          SDK ARM64 child: sha256:5dd961a2b035edcc3f808761686e6ef00cf877e15bd14cd634666e6aae277808
+          Runtime: mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:b0d2fb5222beaf8dd6501192a8cafbef42a04fcfcc72602ecd4c4e756aacc2fb
+          Runtime AMD64 child: sha256:3c19f5c67f312e0ce43eb0c486ec94491bcf4f0dba8a817caaac5cf1896e2f84
+          Runtime ARM64 child: sha256:cf94e48982039a7977f2b6f2883381a297f7fa3e9c9934d3b4ec6e66489cd755
+          Platform: ${{ matrix.platform }}
+          SDK build-stage Ubuntu package updates are exact-version pinned in docker/Dockerfile.
+          EOF
       - name: Generate SBOMs and scan application/runtime and SDK images
         id: image-scan
         run: |
@@ -94,14 +111,15 @@ jobs:
           scan_image='aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36'
           mkdir -p '${{ runner.temp }}/trivy-cache' '${{ runner.temp }}/trivy-home'
           scan_image_archive() {
-            local archive_name=$1 sbom_name=$2 report_name=$3 report_path scan_status
+            local archive_name=$1 sbom_name=$2 report_name=$3 report_path scan_status function_status=0
             if ! docker run --rm --user "$(id -u):$(id -g)" \
               --env HOME=/scan/trivy-home \
               --volume "${{ runner.temp }}:/scan:rw" \
               "$scan_image" image --input "/scan/$archive_name" \
               --cache-dir /scan/trivy-cache \
-              --format cyclonedx --output "/scan/$sbom_name"; then
-              return 2
+              --format cyclonedx --output "/scan/$sbom_name" \
+              2>"${{ runner.temp }}/$report_name-sbom.stderr.log"; then
+              function_status=1
             fi
             if docker run --rm --user "$(id -u):$(id -g)" \
               --env HOME=/scan/trivy-home \
@@ -111,10 +129,14 @@ jobs:
               --scanners vuln,secret \
               --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
               --exit-code 1 --format json \
-              --output "/scan/$report_name"; then
+              --output "/scan/$report_name" \
+              2>"${{ runner.temp }}/$report_name-scan.stderr.log"; then
               scan_status=0
             else
               scan_status=$?
+            fi
+            if [[ $scan_status -ne 0 ]]; then
+              function_status=1
             fi
             report_path='${{ runner.temp }}/'"$report_name"
             if [[ -f "$report_path" ]]; then
@@ -134,11 +156,11 @@ jobs:
           report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
           PY
             fi
-            return "$scan_status"
+            return "$function_status"
           }
           scan_status=0
           scan_image_archive als-app-image.tar "als-${{ matrix.arch }}-app.cdx.json" "als-${{ matrix.arch }}-app-scan.json" || scan_status=1
-          scan_image_archive als-sdk-image.tar "als-${{ matrix.arch }}-sdk.cdx.json" "als-${{ matrix.arch }}-sdk-scan.json" || scan_status=1
+          scan_image_archive als-sdk-build-image.tar "als-${{ matrix.arch }}-sdk-build.cdx.json" "als-${{ matrix.arch }}-sdk-build-scan.json" || scan_status=1
           exit "$scan_status"
       - name: Upload SBOM and scan report
         if: always()
@@ -148,8 +170,13 @@ jobs:
           path: |
             ${{ runner.temp }}/als-docker-regression/
             ${{ runner.temp }}/als-${{ matrix.arch }}-app.cdx.json
-            ${{ runner.temp }}/als-${{ matrix.arch }}-sdk.cdx.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-build.cdx.json
             ${{ runner.temp }}/als-${{ matrix.arch }}-app-scan.json
-            ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-scan.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-build-scan.json
+            ${{ runner.temp }}/image-*-inspect.json
+            ${{ runner.temp }}/image-*-history.txt
+            ${{ runner.temp }}/image-inputs.txt
+            ${{ runner.temp }}/*-sbom.stderr.log
+            ${{ runner.temp }}/*-scan.stderr.log
           if-no-files-found: warn
           retention-days: 7

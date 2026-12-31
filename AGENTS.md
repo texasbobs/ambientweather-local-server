@@ -211,6 +211,8 @@ Maintain accurate documentation for:
 - Known limitations.
 - Version history and migration requirements.
 
+In summaries, validation reports, review requests and other repository work reports, identify files using exact repository-relative paths. Do not substitute absolute workspace paths, shortened names or directory-only references when naming a file.
+
 Update relevant documentation when application behavior changes.
 
 ## 14. Licensing

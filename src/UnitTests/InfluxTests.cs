@@ -5,7 +5,11 @@ using Core.Weather;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using UnitTests.UnitTestHelpers;
@@ -295,6 +299,101 @@ public sealed class InfluxTests
 		Assert.That(writer.Attempts, Is.EqualTo(1));
 		Assert.That(writer.Uncertain, Is.EqualTo(code == 422 ? 1 : 0));
 		Assert.That(writer.Dropped, Is.EqualTo(32));
+	}
+
+	[Test]
+	public async Task InfluxWriterAcceptsTrustedHttpsAndRejectsUntrustedHttps()
+	{
+		using var rootKey = RSA.Create(2048);
+		var rootRequest = new CertificateRequest("CN=ALS Regression Root", rootKey,
+			HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+		rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+		rootRequest.CertificateExtensions.Add(new X509KeyUsageExtension(
+			X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
+		using var root = rootRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+		using var serverKey = RSA.Create(2048);
+		var serverRequest = new CertificateRequest("CN=127.0.0.1", serverKey,
+			HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+		var names = new SubjectAlternativeNameBuilder();
+		names.AddIpAddress(IPAddress.Loopback);
+		serverRequest.CertificateExtensions.Add(names.Build());
+		serverRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
+		serverRequest.CertificateExtensions.Add(new X509KeyUsageExtension(
+			X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, true));
+		var usages = new OidCollection { new("1.3.6.1.5.5.7.3.1") };
+		serverRequest.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(usages, true));
+		var certificateNonce = RandomNumberGenerator.GetBytes(16);
+		certificateNonce[0] &= 0x7f;
+		using var issued = serverRequest.Create(root.SubjectName,
+			X509SignatureGenerator.CreateForRSA(rootKey, RSASignaturePadding.Pkcs1),
+			DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1), certificateNonce);
+		using var certificate = issued.CopyWithPrivateKey(serverKey);
+
+		static SocketsHttpHandler TrustedTransport(X509Certificate2 trustRoot)
+		{
+			var handler = InfluxWriter.CreateTransport();
+			handler.SslOptions.RemoteCertificateValidationCallback = (_, remote, _, errors) =>
+			{
+				if (remote == null || errors.HasFlag(SslPolicyErrors.RemoteCertificateNameMismatch)) return false;
+				using var leaf = remote as X509Certificate2 ?? new X509Certificate2(remote);
+				using var chain = new X509Chain();
+				chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+				chain.ChainPolicy.CustomTrustStore.Add(trustRoot);
+				chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+				return chain.Build(leaf);
+			};
+			return handler;
+		}
+
+		async Task<bool> Send(bool trusted)
+		{
+			using var listener = new TcpListener(IPAddress.Loopback, 0);
+			listener.Start();
+			var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+			var server = Task.Run(async () =>
+			{
+				using var connection = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(5));
+				using var tls = new SslStream(connection.GetStream());
+				try
+				{
+					await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+					{
+						ServerCertificate = certificate,
+						EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
+					});
+					var window = new Queue<byte>(4);
+					while (true)
+					{
+						var next = new byte[1];
+						if (await tls.ReadAsync(next) == 0) return false;
+						if (window.Count == 4) window.Dequeue();
+						window.Enqueue(next[0]);
+						if (window.SequenceEqual(new byte[] { 13, 10, 13, 10 })) break;
+					}
+					await tls.WriteAsync(System.Text.Encoding.ASCII.GetBytes(
+						"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
+					return true;
+				}
+				catch (AuthenticationException) { return false; }
+				catch (IOException) { return false; }
+			});
+
+			_settings.Endpoint = $"https://127.0.0.1:{port}";
+			Func<HttpMessageHandler> transport = trusted
+				? () => TrustedTransport(root)
+				: InfluxWriter.CreateTransport;
+			using var writer = new InfluxWriter(_settings, Policy, _clock, transport);
+			Fill(writer, InfluxWriter.BatchSize);
+			await writer.StartAsync(default);
+			Assert.That(() => writer.State, Is.EqualTo(trusted ? "active" : "degraded").After(5000, 10));
+			await writer.StopAsync(default);
+			var requestReachedServer = await server.WaitAsync(TimeSpan.FromSeconds(5));
+			Assert.That(requestReachedServer, Is.EqualTo(trusted));
+			return requestReachedServer;
+		}
+
+		Assert.That(await Send(trusted: true), Is.True, "ALS InfluxWriter should deliver over explicitly trusted TLS.");
+		Assert.That(await Send(trusted: false), Is.False, "ALS InfluxWriter should reject a certificate outside its trust store.");
 	}
 
 	[TestCase(429)]

@@ -1,5 +1,6 @@
 services:
   ambient-weather:
+    # The image runs /app/api/Api directly; no shell mode or command is needed.
     container_name: ambient-weather-server
     build:
       context: ..

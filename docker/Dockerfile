@@ -1,20 +1,27 @@
 ###################
-# CREATE FINAL LAYER
+# PINNED .NET 10 SDK BUILD ENVIRONMENT
 ###################
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble@sha256:482bca7e7729e4a3231f67968b91a9ae167943e8d9f1c9b3e8f4ec0216c3afeb AS final
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60 AS sdk
 
-WORKDIR /app
-
-RUN mkdir -p /app/data /app/output \
-	&& chown 1017:1017 /app/data /app/output \
-	&& chmod 0770 /app/data /app/output
+# Keep the two fixed Noble security updates explicit and version-pinned. The
+# SDK image digest pins the starting package set; exact versions make this
+# servicing delta reviewable and fail closed if Ubuntu no longer serves them.
+RUN apt-get update \
+	&& apt-get install --yes --no-install-recommends \
+		curl=8.5.0-2ubuntu10.18 \
+		libcurl3t64-gnutls=8.5.0-2ubuntu10.18 \
+		libcurl4t64=8.5.0-2ubuntu10.18 \
+		libexpat1=2.6.1-2ubuntu0.10 \
+	&& rm -rf /var/lib/apt/lists/*
 
 ###################
 # BUILD LAYER
 ###################
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60 AS build
+FROM sdk AS build
 
 WORKDIR /build
+RUN mkdir -p /build/runtime/data /build/runtime/output \
+	&& chmod 0770 /build/runtime/data /build/runtime/output
 COPY src/ ./src/
 ARG TARGETARCH
 ARG VERSION
@@ -25,19 +32,17 @@ RUN dotnet publish src/Api/Api.csproj -c Release --arch "$TARGETARCH" --no-resto
 	-p:DebugType=None -p:DebugSymbols=false
 
 ###################
-# FINAL
+# MINIMAL RUNTIME
 ###################
-FROM final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:b0d2fb5222beaf8dd6501192a8cafbef42a04fcfcc72602ecd4c4e756aacc2fb AS final
 
+WORKDIR /app
 COPY LICENSE ./LICENSE
-
 COPY --from=build /build/published/api ./api
-
 COPY api.configuration.example.json ./configuration.local.json
-
-COPY --chmod=0555 ./docker/entrypoint.sh .
+COPY --from=build --chown=1017:1017 /build/runtime/data/ ./data/
+COPY --from=build --chown=1017:1017 /build/runtime/output/ ./output/
 
 EXPOSE 8080 8443
 USER 1017:1017
-ENTRYPOINT ["/app/entrypoint.sh"]
-CMD ["api"]
+ENTRYPOINT ["/app/api/Api"]

@@ -3,13 +3,15 @@
 Use .NET 10 and Python 3.10 or newer. From a clean checkout, restore, build and run the entire NUnit solution without filters:
 
 ```sh
-dotnet restore src/AmbientWeatherLocalServer.sln --locked-mode
-dotnet restore src/WebUI/WebUI.csproj --locked-mode
-dotnet build src/AmbientWeatherLocalServer.sln --no-restore --configuration Release
-dotnet test src/AmbientWeatherLocalServer.sln --no-build --no-restore --configuration Release
+dotnet restore src/AmbientWeatherLocalServer.sln --locked-mode -m:1
+dotnet restore src/WebUI/WebUI.csproj --locked-mode -m:1
+dotnet build src/AmbientWeatherLocalServer.sln --no-restore --configuration Release -m:1
+dotnet test src/AmbientWeatherLocalServer.sln --no-build --no-restore --configuration Release -m:1
 python3 -B tools/test_privacy_check.py
 python3 -B tools/privacy_check.py
 ```
+
+In the WSL development environment, keep .NET commands single-node with `-m:1`. Parallel MSBuild project traversal fails under the restricted local process/socket environment; `-m:1` restores and builds without changing the SDK installation. NuGet `NU1900` means package vulnerability data was unavailable, so dependency advisory verification is incomplete even when locked restore succeeds.
 
 CI runs the build and test suite on Windows and Linux. The Linux ARM64 job restores in locked mode and publishes a self-contained application. Container CI builds and exercises AMD64 and ARM64 images without publishing, generates CycloneDX SBOMs and runs a full-severity Trivy vulnerability and secret scan. Review scan artifacts; do not suppress findings. These jobs do not replace physical hardware, firmware or deployment qualification.
 

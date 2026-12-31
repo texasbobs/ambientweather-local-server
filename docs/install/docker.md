@@ -25,7 +25,7 @@ docker compose --file docker/docker-compose.yaml up --build --detach
 
 Keep existing data at `/app/data` and existing output/log files at `/app/output` when migrating. This preserves those container paths across replacements. On Docker Desktop, check the host ACLs and bind-mount permissions for the same numeric container identity.
 
-The container starts directly as UID/GID 1017. Its entrypoint does not modify configuration or mounted paths and replaces itself with the API process, allowing .NET to receive shutdown signals. The API reads `/app/configuration.local.json` and writes persistent application state under `/app/data`. No Bash, timezone database, util-linux or profiling binary is installed. The base image uses UTC; application timestamps are UTC.
+The plain Ubuntu Noble chiseled runtime starts `/app/api/Api` directly as UID/GID 1017. There is no shell wrapper; .NET receives Docker's termination signal as PID 1. The API reads `/app/configuration.local.json` and writes persistent safety state under `/app/data`; configured file logs use `/app/output`. Mount configuration read-only and keep both data and output paths persistent. No shell, ICU, timezone database, util-linux or profiling binary is installed. ALS uses invariant parsing and UTC timestamps. The system CA bundle is present for normal HTTPS certificate validation.
 
 The Compose port mapping listens on the host's default interfaces. The HTTP listener has no built-in authentication or access control; reachable clients can submit observations and interact with enabled services. Do not expose it to the public Internet. Deployment administrators own network and firewall controls.
 

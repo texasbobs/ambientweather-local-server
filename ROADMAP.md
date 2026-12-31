@@ -259,6 +259,7 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 
 ### Phase 9.4 Independent audit remediation
 
+- [x] Implement the .NET 10 plain Noble chiseled runtime candidate, direct API entrypoint, UID/GID 1017 persistent paths and shell-free container regression. Pin exact versions for the previously fixable Noble SDK packages and scan the actual remediated SDK build stage on AMD64 and ARM64. The container test now checks actual ALS InfluxWriter delivery through a test-trusted CA and rejection through the default trust store. Hosted image execution, test results, build logs, SBOM and Trivy results remain required before acceptance; the bundled SDK `Microsoft.Bcl.Cryptography` finding remains visible under the unchanged gate.
 - [ ] Close the [independent audit remediation register](docs/INDEPENDENT_AUDIT_REMEDIATION.md) before final production qualification. Reconcile every finding and verify each fix or retained behavior against its acceptance criteria.
 - [ ] Record release-candidate evidence for hosting, networking, cleanup, dependencies, documentation, workflows, Docker, cloud compatibility and sustained resource limits. Require explicit maintainer decisions on unresolved risk.
 
