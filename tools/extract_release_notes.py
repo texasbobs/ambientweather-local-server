@@ -5,7 +5,11 @@ import re
 import sys
 
 
-VERSION = re.compile(r"v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?\Z")
+NUMBER = r"(?:0|[1-9][0-9]*)"
+PRERELEASE_ID = r"(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
+VERSION = re.compile(
+    rf"v?{NUMBER}\.{NUMBER}\.{NUMBER}"
+    rf"(?:-{PRERELEASE_ID}(?:\.{PRERELEASE_ID})*)?\Z")
 
 
 def extract_release_notes(changelog: str, requested_version: str) -> str:

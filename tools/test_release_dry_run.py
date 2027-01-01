@@ -58,11 +58,34 @@ class ReleaseDryRunTests(unittest.TestCase):
                 archive.addfile(info, io.BytesIO(payload))
 
     def test_normalizes_supported_tag_forms(self):
-        self.assertEqual(dry_run.normalize_tag("v1.2.3-rc.1+build.4"), "1.2.3-rc.1+build.4")
+        self.assertEqual(dry_run.normalize_tag("v1.2.3-rc.1"), "1.2.3-rc.1")
         self.assertEqual(dry_run.normalize_tag("1.2.3"), "1.2.3")
-        for invalid in ("", "Unreleased", "1.2", "release-v1.2.3", "v1.2.3/"):
+        for invalid in ("", "Unreleased", "1.2", "release-v1.2.3", "v1.2.3/",
+                        "01.2.3", "1.2.3-..", "1.2.3-01", "1.2.3+build.4"):
             with self.subTest(tag=invalid), self.assertRaises(ValueError):
                 dry_run.normalize_tag(invalid)
+
+    def test_candidate_and_final_tag_inputs_are_unambiguous_and_same_commit(self):
+        revision = "a" * 40
+        self.assertEqual(dry_run.resolve_qualification(
+            "candidate", revision, version="1.0.0-preview.1", candidate_sha=revision),
+            ("1.0.0-preview.1", revision))
+        self.assertEqual(dry_run.resolve_qualification(
+            "tag", revision, tag="v1.0.0-preview.1", qualified_sha=revision),
+            ("1.0.0-preview.1", revision))
+        invalid = (
+            ("candidate", revision, {"version": "1.0.0-preview.1"}),
+            ("candidate", revision, {"version": "1.0.0-preview.1", "candidate_sha": "short"}),
+            ("candidate", revision, {"version": "1.0.0-preview.1", "candidate_sha": "b" * 40}),
+            ("candidate", revision, {"version": "1.0.0-preview.1", "candidate_sha": revision,
+                                      "tag": "v1.0.0-preview.1"}),
+            ("tag", revision, {"tag": "v1.0.0-preview.1", "qualified_sha": "b" * 40}),
+            ("tag", revision, {"tag": "v1.0.0-preview.1", "qualified_sha": revision,
+                               "version": "1.0.0-preview.1"}),
+        )
+        for mode, checked_out, values in invalid:
+            with self.subTest(mode=mode, values=values), self.assertRaises(ValueError):
+                dry_run.resolve_qualification(mode, checked_out, **values)
 
     def test_workflow_is_read_only_pinned_and_separate_from_disabled_publisher(self):
         root = Path(__file__).resolve().parent.parent
@@ -78,7 +101,13 @@ class ReleaseDryRunTests(unittest.TestCase):
         self.assertNotIn("docker/login-action", workflow)
         self.assertNotIn("ncipollo/release-action", workflow)
         self.assertNotIn("docker push", workflow)
-        self.assertIn("refs/tags/${{ inputs.version }}", workflow)
+        self.assertIn("IMAGE_TAG: ambientweather-local-server:${{ needs.prepare.outputs.app_version }}", workflow)
+        self.assertNotIn(":latest", workflow)
+        self.assertIn("workflow_call:", workflow)
+        self.assertIn("candidate_sha:", workflow)
+        self.assertIn("qualified_sha:", workflow)
+        self.assertIn("refs/tags/{0}", workflow)
+        self.assertIn("release-qualification:", (root / ".github/workflows/pr_check.yml").read_text(encoding="utf-8"))
 
     def test_prepare_requires_exact_nonempty_version_section(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -151,6 +180,7 @@ class ReleaseDryRunTests(unittest.TestCase):
             record = {
                 "schemaVersion": 1, "architecture": arch, "releaseVersion": version,
                 "sourceRevision": revision, "platform": "linux/amd64", "imageId": "sha256:" + "a" * 64,
+                "imageTag": f"ambientweather-local-server:{version}",
                 "savedImageSha256": dry_run.sha256(root / f"als-docker-{arch}-{version}.image.tar"),
                 "ociArchiveSha256": dry_run.sha256(root / f"als-docker-{arch}-{version}.oci.tar"),
                 "runtimeRegressionPassed": True, "securityPolicyPassed": True,
@@ -170,11 +200,15 @@ class ReleaseDryRunTests(unittest.TestCase):
             root = Path(temp)
             assets = root / "assets"
             assets.mkdir()
-            version, revision, tag = "1.2.3", "abc123", "v1.2.3"
+            version, revision, tag = "1.2.3", "a" * 40, "v1.2.3"
             changelog = root / "CHANGELOG.md"
             changelog.write_text("## [Unreleased]\n\nDraft.\n\n## [1.2.3]\n\nApproved notes.\n",
                                  encoding="utf-8")
             (assets / "release-notes.md").write_text("Approved notes.\n", encoding="utf-8")
+            (assets / "qualification.json").write_text(json.dumps({
+                "schemaVersion": 1, "mode": "candidate", "releaseVersion": version,
+                "sourceRevision": revision, "tag": None,
+            }), encoding="utf-8")
 
             for rid in dry_run.RIDS:
                 suffix = ".zip" if rid == "win-x64" else ".tar.gz"
@@ -217,6 +251,7 @@ class ReleaseDryRunTests(unittest.TestCase):
                 evidence = {
                     "schemaVersion": 1, "architecture": arch, "releaseVersion": version,
                     "sourceRevision": revision, "platform": f"linux/{arch}",
+                "imageTag": f"ambientweather-local-server:{version}",
                     "imageId": "sha256:" + "c" * 64,
                     "savedImageSha256": dry_run.sha256(assets / f"als-docker-{arch}-{version}.image.tar"),
                     "ociArchiveSha256": dry_run.sha256(assets / f"als-docker-{arch}-{version}.oci.tar"),
@@ -226,12 +261,26 @@ class ReleaseDryRunTests(unittest.TestCase):
                 }
                 (assets / f"als-docker-{arch}-{version}.json").write_text(json.dumps(evidence), encoding="utf-8")
 
-            verified = dry_run.verify_bundle(assets, tag, revision, changelog)
+            verified = dry_run.verify_bundle(assets, version, revision, changelog)
             self.assertEqual(len(verified), len({path.name for path in assets.iterdir()}))
-            self.assertEqual(len(verified), 1 + 3 * 3 + 2 * (1 + len(self.docker_evidence_names("amd64", version))))
+            self.assertEqual(len(verified), 2 + 3 * 3 + 2 * (1 + len(self.docker_evidence_names("amd64", version))))
+            identity_path = assets / "qualification.json"
+            identity_path.write_text(json.dumps({
+                "schemaVersion": 1, "mode": "tag", "releaseVersion": version,
+                "sourceRevision": revision, "tag": tag,
+            }), encoding="utf-8")
+            self.assertIn("qualification.json", dry_run.verify_bundle(
+                assets, version, revision, changelog, tag=tag, qualified_sha=revision))
+            with self.assertRaises(ValueError):
+                dry_run.verify_bundle(assets, version, revision, changelog,
+                                      tag=tag, qualified_sha="b" * 40)
+            identity_path.write_text(json.dumps({
+                "schemaVersion": 1, "mode": "candidate", "releaseVersion": version,
+                "sourceRevision": revision, "tag": None,
+            }), encoding="utf-8")
             (assets / "unexpected.txt").write_text("partial bundle", encoding="utf-8")
             with self.assertRaises(ValueError):
-                dry_run.verify_bundle(assets, tag, revision, changelog)
+                dry_run.verify_bundle(assets, version, revision, changelog)
 
 
 if __name__ == "__main__":

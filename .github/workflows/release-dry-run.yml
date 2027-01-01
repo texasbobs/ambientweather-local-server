@@ -3,46 +3,102 @@ name: Nonpublishing release dry run
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: Existing release tag (vX.Y.Z or X.Y.Z, including a prerelease suffix)
+      mode:
+        description: Candidate commit qualification or final-tag verification
         required: true
+        type: choice
+        options: [candidate, tag]
+      version:
+        description: Release version (candidate mode only)
+        required: false
         type: string
+      candidate_sha:
+        description: Exact full candidate commit SHA (candidate mode only)
+        required: false
+        type: string
+      tag:
+        description: Existing final release tag (tag mode only)
+        required: false
+        type: string
+      qualified_sha:
+        description: Full SHA recorded by the passing candidate qualification
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      mode: { required: true, type: string }
+      version: { required: false, type: string }
+      candidate_sha: { required: false, type: string }
+      tag: { required: false, type: string }
+      qualified_sha: { required: false, type: string }
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-dry-run-${{ inputs.version }}
+  group: release-dry-run-${{ inputs.mode }}-${{ inputs.version || inputs.tag || inputs.candidate_sha }}
   cancel-in-progress: false
 
 jobs:
   prepare:
-    name: Validate tag and reviewed release notes
+    name: Validate candidate or final tag and reviewed release notes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       app_version: ${{ steps.prepare.outputs.app_version }}
       revision: ${{ steps.prepare.outputs.revision }}
+      source_ref: ${{ steps.prepare.outputs.source_ref }}
+      mode: ${{ steps.prepare.outputs.mode }}
+      tag: ${{ steps.prepare.outputs.tag }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: refs/tags/${{ inputs.version }}
+          ref: ${{ inputs.mode == 'tag' && format('refs/tags/{0}', inputs.tag) || inputs.candidate_sha }}
+          fetch-depth: 0
           persist-credentials: false
-      - name: Validate the existing tag and extract its release notes
+      - name: Validate mutually exclusive inputs, source identity and release notes
         id: prepare
+        shell: bash
         env:
-          RELEASE_TAG: ${{ inputs.version }}
+          RELEASE_MODE: ${{ inputs.mode }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          QUALIFIED_SHA: ${{ inputs.qualified_sha }}
           RELEASE_NOTES: ${{ runner.temp }}/release-notes.md
+          QUALIFICATION_EVIDENCE: ${{ runner.temp }}/qualification.json
         run: |
           set -euo pipefail
-          app_version=$(python3 -B tools/release_dry_run.py prepare "$RELEASE_TAG" --notes-output "$RELEASE_NOTES" | sed -n 's/.*applicationVersion=\([^ ]*\).*/\1/p')
-          test -n "$app_version"
           revision=$(git rev-parse HEAD)
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
-          printf 'app_version=%s\nrevision=%s\n' "$app_version" "$revision" >> "$GITHUB_OUTPUT"
+          if [[ "$RELEASE_MODE" == candidate ]]; then
+            test -n "$RELEASE_VERSION" && test -n "$CANDIDATE_SHA"
+            test -z "$RELEASE_TAG" && test -z "$QUALIFIED_SHA"
+            python3 -B tools/release_dry_run.py prepare-candidate "$RELEASE_VERSION" \
+              --revision "$revision" --candidate-sha "$CANDIDATE_SHA" \
+              --notes-output "$RELEASE_NOTES" --evidence-output "$QUALIFICATION_EVIDENCE"
+            app_version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["releaseVersion"])' "$QUALIFICATION_EVIDENCE")
+            source_ref=$CANDIDATE_SHA
+            tag_output=
+          elif [[ "$RELEASE_MODE" == tag ]]; then
+            test -n "$RELEASE_TAG" && test -n "$QUALIFIED_SHA"
+            test -z "$RELEASE_VERSION" && test -z "$CANDIDATE_SHA"
+            python3 -B tools/release_dry_run.py prepare-tag "$RELEASE_TAG" \
+              --qualified-sha "$QUALIFIED_SHA" --revision "$revision" \
+              --notes-output "$RELEASE_NOTES" --evidence-output "$QUALIFICATION_EVIDENCE"
+            app_version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["releaseVersion"])' "$QUALIFICATION_EVIDENCE")
+            source_ref="refs/tags/$RELEASE_TAG"
+            tag_output=$RELEASE_TAG
+          else
+            echo 'mode must be candidate or tag' >&2
+            exit 1
+          fi
+          printf 'app_version=%s\nrevision=%s\nsource_ref=%s\nmode=%s\ntag=%s\n' \
+            "$app_version" "$revision" "$source_ref" "$RELEASE_MODE" "$tag_output" >> "$GITHUB_OUTPUT"
           {
-            echo "## Nonpublishing release dry run"
-            echo "Tag: \`$RELEASE_TAG\`"
+            echo "## Nonpublishing release qualification"
+            echo "Mode: \`$RELEASE_MODE\`"
+            echo "Tag: \`${RELEASE_TAG:--}\`"
             echo "Application version: \`$app_version\`"
             echo "Source revision: \`$revision\`"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -53,8 +109,10 @@ jobs:
           python3 -I -B tools/privacy_check.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: release-dry-run-inputs-${{ inputs.version }}
-          path: ${{ runner.temp }}/release-notes.md
+          name: release-dry-run-inputs
+          path: |
+            ${{ runner.temp }}/release-notes.md
+            ${{ runner.temp }}/qualification.json
           if-no-files-found: error
           retention-days: 7
 
@@ -82,7 +140,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: refs/tags/${{ inputs.version }}
+          ref: ${{ needs.prepare.outputs.source_ref }}
           persist-credentials: false
       - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
         with:
@@ -125,7 +183,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: refs/tags/${{ inputs.version }}
+          ref: ${{ needs.prepare.outputs.source_ref }}
           persist-credentials: false
       - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
       - name: Verify native Docker runner architecture
@@ -145,7 +203,7 @@ jobs:
         shell: bash
         env:
           ALS_VERSION: ${{ needs.prepare.outputs.app_version }}
-          IMAGE_TAG: als:ci-${{ matrix.arch }}-${{ needs.prepare.outputs.revision }}
+          IMAGE_TAG: ambientweather-local-server:${{ needs.prepare.outputs.app_version }}
           PLATFORM: ${{ matrix.platform }}
         run: |
           set -euo pipefail
@@ -155,7 +213,7 @@ jobs:
         shell: bash
         env:
           ALS_TEST_APP_VERSION: ${{ needs.prepare.outputs.app_version }}
-          IMAGE_TAG: als:ci-${{ matrix.arch }}-${{ needs.prepare.outputs.revision }}
+          IMAGE_TAG: ambientweather-local-server:${{ needs.prepare.outputs.app_version }}
         run: bash tools/docker-regression/run.sh "$IMAGE_TAG"
       - name: Build and verify local OCI SBOM and provenance attestations
         shell: bash
@@ -260,6 +318,7 @@ jobs:
           evidence = {
               'schemaVersion': 1, 'architecture': arch, 'releaseVersion': version,
               'sourceRevision': revision, 'platform': platform, 'imageId': image_id,
+              'imageTag': f'ambientweather-local-server:{version}',
               'savedImageSha256': sha256_file(root / 'als-app-image.tar'),
               'ociArchiveSha256': sha256_file(root / f'als-docker-{arch}-{version}.oci.tar'),
               'runtimeRegressionPassed': True, 'securityPolicyPassed': True,
@@ -298,14 +357,14 @@ jobs:
           retention-days: 7
 
   verify-bundle:
-    name: Verify complete dry-run artifact set
+    name: Verify complete release qualification artifact set
     needs: [prepare, native-distribution, docker-distribution]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: refs/tags/${{ inputs.version }}
+          ref: ${{ needs.prepare.outputs.source_ref }}
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -314,11 +373,16 @@ jobs:
           merge-multiple: true
       - name: Verify release notes, native packages, identities, checksums and Docker evidence
         env:
-          RELEASE_TAG: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.app_version }}
+          RELEASE_MODE: ${{ needs.prepare.outputs.mode }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
           SOURCE_REVISION: ${{ needs.prepare.outputs.revision }}
+          QUALIFIED_SHA: ${{ inputs.qualified_sha }}
         run: |
           set -euo pipefail
-          python3 -B tools/release_dry_run.py verify "$RELEASE_TAG" \
-            --revision "$SOURCE_REVISION" --directory '${{ runner.temp }}/release-assets' \
+          tag_args=()
+          if [[ "$RELEASE_MODE" == tag ]]; then tag_args+=(--tag "$RELEASE_TAG" --qualified-sha "$QUALIFIED_SHA"); fi
+          python3 -B tools/release_dry_run.py verify "$RELEASE_VERSION" \
+            --revision "$SOURCE_REVISION" "${tag_args[@]}" --directory '${{ runner.temp }}/release-assets' \
             | tee '${{ runner.temp }}/release-bundle-verification.txt'
           cat '${{ runner.temp }}/release-bundle-verification.txt' >> "$GITHUB_STEP_SUMMARY"

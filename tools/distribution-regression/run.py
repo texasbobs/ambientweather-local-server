@@ -31,7 +31,10 @@ RIDS = {
     "linux-x64": ("Linux", {"amd64", "x86_64"}, "Api", "62"),
     "linux-arm64": ("Linux", {"arm64", "aarch64"}, "Api", "183"),
 }
-APP_VERSION_RE = re.compile(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?")
+APP_VERSION_RE = re.compile(
+    r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+    r"(?:-(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
+    r"(?:\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*)?\Z")
 
 
 def sha256_file(path: Path) -> str:

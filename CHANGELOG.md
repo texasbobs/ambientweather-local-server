@@ -9,7 +9,7 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 ### Changed
 
 - SafetyMonitor now requires `Safety:Timing:EvaluationGapSeconds` and `Safety:Timing:DeliverySeconds` to equal 5. Existing enabled SafetyMonitor configurations with other values remain unsafe until manually updated. If the persistent safety state's policy fingerprint no longer matches, follow the controlled offline migration in `docs/SAFETY_MONITOR.md`; no automatic configuration or safety-state migration occurs.
-- Centralized application build metadata in `src/Directory.Build.props`. Development builds use `0.0.0-dev`; release builds derive the application version from the selected tag. Logs, build metrics, OpenTelemetry resources and Alpaca driver metadata now report the same assembly informational version. REST/OpenAPI and Alpaca interface versions remain independent protocol versions.
+- Centralized application build metadata in `src/Directory.Build.props`. Development builds use `0.0.0-dev`; candidate qualification supplies the approved release version and final-tag verification requires the same normalized version. Logs, build metrics, OpenTelemetry resources and Alpaca driver metadata now report the same assembly informational version. REST/OpenAPI and Alpaca interface versions remain independent protocol versions.
 
 ### Removed
 
@@ -76,6 +76,27 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 - Prometheus packet writers now prepare a full accepted field write set before applying it and share one writer synchronization boundary. This serializes ALS writers without providing transactional scrape visibility or rollback.
 - Soil moisture channel 4 now updates independently. A channel 1 reading without channel 4 no longer causes HTTP 500. See the [soil moisture regression results](docs/PHASE2_2_SOIL_MOISTURE.md).
 - Local ingestion and cloud deserialization now accept numeric lightning distances, including zero and fractions. Missing distances remain null. All 16 [WS-5000 regression fixtures](docs/PHASE2_1_LIGHTNING.md) now return HTTP 200.
+
+## [1.0.0-preview.1]
+
+### Added
+
+- Modernized ALS as a .NET 10 API for Windows x64, Linux x64, Linux ARM64 and Docker AMD64/ARM64. Local Ambient Weather ingestion remains the core service; cloud, REST, Prometheus, InfluxDB and Alpaca integrations are independently configurable.
+- Added the lightweight current-weather REST snapshot, source-specific current measurements, optional sensor omission and application version reporting across diagnostics, metrics, telemetry resources and Alpaca metadata.
+- Added optional asynchronous InfluxDB v2 delivery and experimental opt-in Alpaca SafetyMonitor. SafetyMonitor remains disabled by default; lightning protection is not available.
+
+### Changed
+
+- SafetyMonitor requires `Safety:Timing:EvaluationGapSeconds` and `Safety:Timing:DeliverySeconds` to equal 5. Existing enabled configurations with other values remain unsafe until manually updated. A persistent safety-state policy fingerprint mismatch requires the controlled offline procedure in `docs/SAFETY_MONITOR.md`; ALS does not automatically migrate configuration or safety state.
+- Release builds use application version `1.0.0-preview.1`; API and Alpaca interface versions remain independent protocol versions.
+- The standalone legacy WebUI was retired. Swagger UI and the runtime OpenAPI document remain available.
+
+### Release limitations
+
+- Physical Raspberry Pi 4/5 and lightning detector field qualification, external safety-client reconnection, and unattended automation commissioning are deferred until after public preview. Hosted ARM64 execution establishes tested-environment application compatibility, not physical Raspberry Pi qualification.
+- Physical power-loss testing and certification of storage, power supplies or virtualization infrastructure are outside ALS application qualification. Durable safety-state, storage-failure detection, restart-guard and fail-unsafe application requirements remain in force.
+- Safety clients must treat ALS communication loss as unsafe and invalidate previously reported safe status. ALS reports safety status while operational; clients own communication-failure detection and their configured response.
+- The seven-day endurance acceptance requirement remains unchanged. Review `docs/RELEASE_REVIEW.md` and `docs/PHASE9_DISTRIBUTION_QUALIFICATION.md` for qualification evidence and remaining release gates.
 
 ## [1.2.0]
 

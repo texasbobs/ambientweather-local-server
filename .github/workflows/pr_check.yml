@@ -5,12 +5,47 @@ on:
   push:
     branches: [main, develop]
   workflow_dispatch:
+    inputs:
+      release_mode:
+        description: Optional nonpublishing release qualification
+        required: false
+        default: none
+        type: choice
+        options: [none, candidate, tag]
+      release_version:
+        description: Approved release version (candidate mode)
+        required: false
+        type: string
+      release_candidate_sha:
+        description: Full candidate commit SHA (candidate mode)
+        required: false
+        type: string
+      release_tag:
+        description: Existing release tag (final-tag mode)
+        required: false
+        type: string
+      release_qualified_sha:
+        description: Full SHA from the passing candidate qualification (final-tag mode)
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
   group: regression-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  release-qualification:
+    name: Nonpublishing release qualification (${{ inputs.release_mode }})
+    if: github.event_name == 'workflow_dispatch' && inputs.release_mode != 'none'
+    uses: ./.github/workflows/release-dry-run.yml
+    with:
+      mode: ${{ inputs.release_mode }}
+      version: ${{ inputs.release_version }}
+      candidate_sha: ${{ inputs.release_candidate_sha }}
+      tag: ${{ inputs.release_tag }}
+      qualified_sha: ${{ inputs.release_qualified_sha }}
+    permissions:
+      contents: read
   build-and-test:
     name: .NET regression (${{ matrix.os }})
     strategy:
