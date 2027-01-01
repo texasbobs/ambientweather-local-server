@@ -8,7 +8,11 @@ For each claimed release target, verify that the exact release artifact can be d
 
 The [installation guide](install/index.md) provides concise platform-specific start guidance. Target runtime qualification does not establish service registration or administrator backup/rollback practices. Those remain deployment-owner responsibilities.
 
-The exact current develop candidate is tracked in the [Phase 9 distribution qualification matrix](PHASE9_DISTRIBUTION_QUALIFICATION.md). Its locally built native candidate packages are not published release downloads. Keep the gate open until the exact tagged release artifact is downloadable and checksummed, all claimed targets have the required build/start evidence, and current-candidate Docker artifacts and hosted evidence are reviewed.
+The [Phase 9 distribution qualification matrix](PHASE9_DISTRIBUTION_QUALIFICATION.md) records maintainer-confirmed hosted build, package and execution qualification for Windows x64, Linux x64, Linux ARM64, Docker AMD64 and Docker ARM64 after revision `5d7c1e25d7a9a366d805adcdf4dfd0fd245964fc`. This qualifies application distribution execution in the tested runner environments, not physical Raspberry Pi hardware. Keep the release gate open until the exact tagged release artifact is downloadable and its identity, checksum/provenance, compatibility and current release-candidate image evidence are reviewed.
+
+## Approved qualification scope and deferrals
+
+Physical Raspberry Pi 4/5 qualification, lightning detector field qualification, and external safety-client reconnection/unattended commissioning are deferred until after public preview. Native hosted ARM64 execution does not qualify Pi hardware. Until external clients are commissioned, unattended safety automation is not qualified. SafetyMonitor remains disabled by default. Physical power-loss testing and certification of storage hardware, power supplies and virtualization infrastructure are outside ALS application qualification and are not application release gates. This scope decision does not reduce software requirements for durable safety state, detectable storage failure, restart guards, weather reevaluation or fail-unsafe recovery. The seven-day production endurance acceptance requirement remains unchanged and is still a release gate.
 
 Use [the contributor checks](https://github.com/philosowaffle/ambientweather-local-server/blob/main/CONTRIBUTING.md). Record revision, scope, exceptions, reviewer and decision in a redacted review record. Hold publication while any finding lacks disposition.
 

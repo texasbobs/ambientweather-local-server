@@ -122,7 +122,7 @@ See the [architecture](docs/PHASE7_ARCHITECTURE.md), [configuration and commissi
 - [x] Implement humidity and dew point spread rules.
 - [x] Implement configurable hysteresis and recovery periods.
 - [x] Implement persistent safety holds.
-- [x] Implement and locally qualify the approved safety progress, delivery, persistence and backlog decisions in `ALS-SAF-024`, `ALS-SAF-026`, `ALS-SAF-027` and `ALS-SAF-029`. The fixed synthetic 64-entry backlog drained in 11.3 ms against the 5,000 ms software target; physical storage, platform, endurance, client-loss and site commissioning qualification remain separate.
+- [x] Implement and locally qualify the approved safety progress, delivery, persistence and backlog decisions in `ALS-SAF-024`, `ALS-SAF-026`, `ALS-SAF-027` and `ALS-SAF-029`. The fixed synthetic 64-entry backlog drained in 11.3 ms against the 5,000 ms software target; physical Raspberry Pi and external-client commissioning are deferred, physical storage hardware certification is outside ALS application scope, and the seven-day production endurance requirement remains unchanged.
 - [x] Implement machine-readable safety reasons.
 - [x] Implement Alpaca SafetyMonitor device.
 - [x] Exercise software failure injection, independent reference replay and Alpaca conformance.
@@ -130,10 +130,10 @@ See the [architecture](docs/PHASE7_ARCHITECTURE.md), [configuration and commissi
   - The adapter returned cached true during faults. Effective NINA safety status remains unverified until Phase 9. Unattended operation remains unapproved.
 - [x] Maintainer accepted Phase 7A software at `14d8b7e`. Deployment and unattended operation remain separate decisions.
 
-## Phase 7B: Lightning protection (unavailable)
+## Phase 7B: Lightning protection (deferred until after public preview)
 
-- [ ] Physically verify detector reporting, units, loss and reset behavior and obtain approval before implementation.
-- [ ] Implement and validate lightning protection separately.
+- [ ] After public preview, physically verify detector reporting, units, loss and reset behavior and obtain approval before implementation.
+- [ ] After physical qualification and separate approval, implement and validate lightning protection. It remains unavailable and unqualified during public preview.
 
 ## Phase 8: InfluxDB Integration
 
@@ -149,10 +149,10 @@ See the [architecture](docs/PHASE7_ARCHITECTURE.md), [configuration and commissi
 
 Approved as a temporary supervised deployment. Seven days of endurance monitoring can run alongside further development. This supervised preview leaves all Phase 9 production requirements open.
 
-- [ ] Complete download, deployment, startup and version/configuration compatibility qualification for the exact public-preview artifact on each claimed target. The native Windows x64, Linux x64 and Linux ARM64 distribution checks and Docker AMD64/ARM64 regression assertions are implemented in the existing CI jobs; hosted results for this change are pending. Local evidence and target boundaries are recorded in [`docs/PHASE9_DISTRIBUTION_QUALIFICATION.md`](docs/PHASE9_DISTRIBUTION_QUALIFICATION.md). Service registration and deployment management are administrator responsibilities.
+- [x] Hosted application distribution execution passed for Windows x64, Linux x64, Linux ARM64, Docker AMD64 and Docker ARM64 on develop revision `5d7c1e25d7a9a366d805adcdf4dfd0fd245964fc`, as confirmed by the maintainer. The exact tagged release artifact, download/provenance/checksum, and its version-specific compatibility review remain required before public release. See [`docs/PHASE9_DISTRIBUTION_QUALIFICATION.md`](docs/PHASE9_DISTRIBUTION_QUALIFICATION.md). Service registration and deployment management are administrator responsibilities.
 - [ ] Verify restricted configuration and credential access, persistent safety-state compatibility and preservation of fail-unsafe restart obligations. Required configuration changes and migration instructions must appear in the release notes; do not add automatic migration.
 - [ ] Validate live WS-5000 ingestion without interrupting existing packet capture. Check remote InfluxDB and Grafana.
-- [ ] Exercise both Alpaca devices and communication loss in NINA with actuators isolated.
+- [ ] After public preview, qualify external safety-client communication-loss and reconnection behavior and unattended automation commissioning. This deferral blocks unattended safety automation. The client-agnostic responsibility boundary is documented in [`docs/SAFETY_MONITOR.md`](docs/SAFETY_MONITOR.md); NINA probe results remain historical client-specific evidence.
 - [ ] Complete extended resource checks. Record continuous operation, resource trends, data gaps and recovery evidence against the [preview criteria](docs/PHASE8_ARCHITECTURE.md#phase-8a-supervised-development-preview).
 
 ## Phase 8B: Lightning telemetry archival in InfluxDB
@@ -162,9 +162,9 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 - [x] Preserve existing fields, bounded asynchronous delivery and failure isolation. Verify schema compatibility, timing and missing data in regression tests and isolated readback.
 - [x] Document the archive semantics and confirm lightning protection remains unavailable pending Phase 7B qualification.
 - [x] Phase 8B production deployment accepted at `66d9957`. Independent readback confirmed 10 rows, both new fields, zeros and continued existing weather archival. The 230 values were not exhaustively compared. No backfill.
-- [ ] Verify natural strike timestamp and distance and qualify detector availability and battery reporting.
-- [ ] Complete Phase 7B lightning safety qualification.
-- [ ] Verify NINA automatic reconnection following ALS restart.
+- [ ] After public preview, verify natural strike timestamp and distance and qualify detector availability and battery reporting. No lightning safety behavior is claimed as qualified.
+- [ ] After public preview, complete Phase 7B lightning safety qualification before any lightning safety implementation or enablement.
+- [ ] After public preview, qualify external safety-client reconnection following ALS restart; unattended automation remains blocked until accepted.
 - [x] Enable automatic ALS startup and accept one supervised VM reboot recovery. Exact reboot-to-first-observation timing was not captured.
 - [x] Install and verify the persistent 60-second endurance sampler. Seven-day observation is running.
 - [ ] Verify sampler persistence at the next authorized VM reboot and accept the seven-day endurance record.
@@ -175,13 +175,13 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 
 - [ ] Before the first public production release, run dedicated Ambient Weather Network compatibility testing for upstream issues #29, #43, and #23. Verify cloud `info.location` string/object/null/missing forms, preserve unrelated deserialization failures, and exercise the device-MAC fallback against controlled cloud responses.
 
-- [ ] Validate Raspberry Pi 4 deployment.
-- [ ] Validate Raspberry Pi 5 deployment.
+- [ ] Deferred until after public preview: validate physical Raspberry Pi 4 deployment and hardware behavior. Hosted native Linux ARM64 execution establishes application compatibility in that runner environment only.
+- [ ] Deferred until after public preview: validate physical Raspberry Pi 5 deployment and hardware behavior. Hosted native Linux ARM64 execution establishes application compatibility in that runner environment only.
 - [x] Keep deployment architecture, service registration, backups and rollback orchestration outside ALS application scope; administrators select and operate their deployment method.
-- [ ] Validate multi-architecture Docker images.
-- [ ] Perform 24-hour native Raspberry Pi 4 endurance testing and formal deployment performance qualification against a same-device baseline. See the [approved criteria](docs/PHASE3_ARCHITECTURE.md#phase-9-deployment-qualification).
-- [ ] Perform network and power failure testing.
-- [ ] Qualify [ALS communication loss](docs/PHASE7A_ALPACA_VERIFICATION.md#phase-9-deployment-qualification) in the NINA GUI, SafetyMonitor Hub and Advanced Sequencer. Compare the maintainer’s observed rapid unsafe transitions after All Sky camera and UPS disconnections. Measure time to unsafe and commanded actions while idle and sequencing, verify recovery and reconnection, and confirm reopening stays inhibited.
+- [x] Hosted native Docker AMD64 and ARM64 distribution/runtime qualification passed after `5d7c1e25d7a9a366d805adcdf4dfd0fd245964fc`; final release-candidate image/layer and security review remains a separate release gate.
+- [ ] Deferred until after public preview: perform physical Raspberry Pi endurance and same-device performance qualification. This is not an application release gate.
+- Physical power-loss testing and certification of storage hardware, power supplies and virtualization infrastructure are outside ALS application qualification and are not release gates. Preserve software durability and simulated storage-failure requirements.
+- [ ] Deferred until after public preview: qualify external safety clients' communication-loss handling, timeout and reconnection, then commission unattended automation. This remains a blocker for unattended use, not a public-preview gate.
 - [ ] Complete installation and configuration documentation.
 - [x] Phase 9.1: Public Documentation and Onboarding. README, install, console setup, configuration and Docker guidance refreshed. Final link and release review remains under public release gates.
   - [ ] Modernize README.md for public distribution and new users with no prior ALS development context.
@@ -227,7 +227,7 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [ ] Replay committed hardware packet fixtures and test HTTP endpoints.
   - [ ] Check Prometheus metric compatibility and REST API contracts.
   - [ ] Validate ASCOM Alpaca protocol compliance and SafetyMonitor fail-safe behavior.
-  - [x] Verify hosted Windows and Linux regression runs and the Linux ARM64 self-contained publish passed. Native ARM64 runtime qualification remains open.
+  - [x] Verify hosted Windows x64 and Linux x64 regression runs, plus native Linux ARM64 self-contained distribution execution. Maintainer-confirmed application distribution execution for these targets and Docker AMD64/ARM64 passed after `5d7c1e25d7a9a366d805adcdf4dfd0fd245964fc`; physical Raspberry Pi qualification remains deferred until after public preview.
   - [x] Verify the hosted multi-architecture Docker build passed without publishing an image.
   - [x] Enable dependency graph, Dependabot alerts and security updates. Reconcile vulnerability findings and verify CodeQL coverage of modernized code before release; see [dependency maintenance](docs/DEPENDENCY_MAINTENANCE.md).
   - [x] Verify hosted repository privacy checks passed, including synthetic credential exposure sentinel tests.
@@ -276,7 +276,7 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 - [x] Reconcile workflow findings 1.8–1.11 and 2.8a: remove the obsolete WebUI path claim, explicitly check out and locally build the latest image source, check out the requested release tag before workspace-dependent release steps, and preserve read-only PR validation with no PR publishing. Add bounded timeouts to workflow jobs. Publication workflows remain hard-disabled; no new hosted fork trace or release dry run is claimed. See `docs/INDEPENDENT_AUDIT_REMEDIATION.md` for dispositions and remaining hosted verification.
 - [x] Resolve finding 1.5 A11 by establishing `CHANGELOG.md` as the only maintainer-reviewed release-notes source. The disabled release workflow extracts the requested version section from the tagged changelog; the former duplicate `vNextReleaseNotes.md` content is preserved in attributed 1.2.0 history. A nonpublishing dry run against a future maintainer-approved version/tag remains required; no release version or tag was created. See `docs/INDEPENDENT_AUDIT_REMEDIATION.md`.
 - [x] Resolve finding 1.6 A05 by centralizing application version metadata in `src/Directory.Build.props`. Development builds use `0.0.0-dev`; release Docker builds derive the value from the requested tag. Diagnostics, Prometheus, OpenTelemetry and Alpaca application/driver metadata share the assembly informational version. Keep API/schema and ASCOM interface versions independent. Clean isolated Release build and full suite passed 387/387 for development and simulated tag versions; tag-version API publish passed. Hosted Docker build-argument/container metadata qualification and the nonpublishing release workflow dry run remain open. See `docs/INDEPENDENT_AUDIT_REMEDIATION.md`.
-- [x] Resolve finding 1.7 by reconciling regression documentation with `.github/workflows/pr_check.yml` and the accepted hosted records. The PR workflow covers Windows/Linux x64 full-suite regression, Linux ARM64 publish, AMD64/ARM64 non-publishing container regression/security, and isolated credential/telemetry probes; `.github/workflows/privacy.yml` covers privacy separately. `workflow_dispatch` runs the same complete PR workflow; no standalone Docker workflow exists. See `docs/TESTING.md` and `docs/INDEPENDENT_AUDIT_REMEDIATION.md`. Phase 9.3 service-integration hosted qualification passed in PR Check #33. Native ARM64 runtime, hardware/deployment qualification, release-candidate image review and actual main ruleset enforcement remain open.
+- [x] Resolve finding 1.7 by reconciling regression documentation with `.github/workflows/pr_check.yml` and the accepted hosted records. The PR workflow covers Windows/Linux x64 full-suite regression, Linux ARM64 distribution execution, AMD64/ARM64 non-publishing container regression/security, and isolated credential/telemetry probes; `.github/workflows/privacy.yml` covers privacy separately. `workflow_dispatch` runs the same complete PR workflow; no standalone Docker workflow exists. See `docs/TESTING.md` and `docs/INDEPENDENT_AUDIT_REMEDIATION.md`. Phase 9.3 service-integration and all five target distribution execution qualifications are maintainer-confirmed passed. Physical Raspberry Pi qualification is deferred until after public preview; administrator deployment architecture is out of scope. Exact release-candidate image review and actual main ruleset enforcement remain open.
 - [x] Resolve findings 1.1–1.4 by correcting the hosted documentation source: describe ALS's in-memory observations, disabled optional outputs, experimental SafetyMonitor and unauthenticated listener; list only supported project targets and distinguish them from qualification status; verify upstream repository, `main` branch, GPL-3.0 license and Pages links; record that the misspelled legacy dashboard GIF was already removed under privacy remediation and keep it absent. The source is corrected, but the already-hosted Pages copy still needs its authorized deployment to refresh. See `docs/INDEPENDENT_AUDIT_REMEDIATION.md`.
 - [ ] Close remaining entries in the [independent audit remediation register](docs/INDEPENDENT_AUDIT_REMEDIATION.md) before final production qualification. Accepted WebUI and hosted container qualification entries are closed; distinguish open preview gates from proposed deferrals and reconcile every finding against evidence.
 - [ ] Record release-candidate evidence for hosting, networking, cleanup, dependencies, documentation, workflows, Docker and sustained resource limits. The dedicated cloud functionality review is deferred until after v1. Reassess the temporary SDK exception before preview and obtain explicit maintainer dispositions for unresolved risks. Deployment CORS/Swagger and credential/logging/telemetry remediations are qualified and closed above.
@@ -294,7 +294,7 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 
 - [ ] Keep public release blocked until full Docker image and layer inspection and disposition of [historical privacy findings](docs/PRIVACY_AUDIT.md) are documented in the [release review](docs/RELEASE_REVIEW.md).
 
-- [ ] Confirm Phase 9.4 closure, complete target hardware, storage and power-loss qualification, and pass the distribution, startup and version/configuration compatibility gate in `ALS-GOV-002` before seeking release approval.
+- [ ] Complete applicable software/security/privacy/requirements gates, accept the unchanged seven-day production endurance requirement, and qualify the exact tagged release artifact under `ALS-GOV-002` before release approval. Physical Raspberry Pi and lightning field qualification are deferred until after public preview; physical power-loss and infrastructure certification are outside ALS application qualification.
 - [ ] Publish a stable release.
 
 ## Future Considerations

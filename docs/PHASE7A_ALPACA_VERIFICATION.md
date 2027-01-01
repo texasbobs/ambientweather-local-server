@@ -58,7 +58,9 @@ RESULT IsSafe True 1
 
 The probe observed the adapter fetching DeviceState and retrying after failures. The results are consistent with retaining a last-known value. They do not establish the internal cache policy or what the GUI would command. A positive Connected property can result from automatic reconnection. Neither that property nor the last Boolean demonstrates a fresh decision. No server change can force a client to discard its previous value when the server is unreachable.
 
-## Phase 9 deployment qualification
+## Deferred after public preview: client-specific qualification plan
+
+The following plan is retained as the historical NINA/Hub/Advanced Sequencer proposal. The maintainer deferred external safety-client reconnection and unattended automation commissioning until after public preview. This is a client-specific procedure, not the client-agnostic responsibility boundary in `SAFETY_MONITOR.md`; it is not a public-preview release gate and does not qualify unattended use.
 
 The maintainer previously observed NINA and the SafetyMonitor Hub plugin switch to unsafe almost immediately after All Sky camera and UPS disconnections. These observations concern other inputs. They provide useful comparison cases but no measured deadline for ALS communication loss.
 
