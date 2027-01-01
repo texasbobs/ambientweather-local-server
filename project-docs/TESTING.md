@@ -130,4 +130,20 @@ The staged privacy scan checks the complete Git index, including partially stage
 python3 -B tools/privacy_check.py --staged
 ```
 
+## User documentation website validation
+
+The nonpublishing `.github/workflows/user-docs-validation.yml` workflow runs on pushes to `develop`, pull requests targeting `main` or `develop`, and manual dispatch. It builds Jekyll from `user-documentation/` with the committed `Gemfile.lock`, using the repository Pages base path, then runs `tools/validate_user_site.py`. The validator checks generated navigation, local HTML links and anchors, CSS and HTML asset references, root README links, and confirms that project engineering records and test fixtures are absent. Its deterministic controls are in `tools/test_validate_user_site.py`. The generated site is retained as a downloadable artifact for 14 days. This workflow has read-only contents permission and no deployment or publication step; the existing Pages deployment workflow remains main-only. The workflow and harness changes follow `ALS-GOV-028`.
+
+For a local build from the repository root:
+
+```sh
+python3 -B tools/test_validate_user_site.py
+cd user-documentation
+JEKYLL_ENV=production bundle exec jekyll build --baseurl "" --destination ../_site
+cd ..
+python3 -I -B tools/validate_user_site.py --site _site --baseurl "" --readme README.md --repository-root .
+```
+
+The site artifact is only an inspection copy. A passing validation run does not deploy or publish it.
+
 See [CONTRIBUTING.md](https://github.com/philosowaffle/ambientweather-local-server/blob/main/CONTRIBUTING.md) for local hook instructions and [RELEASE_REVIEW.md](RELEASE_REVIEW.md) for broader release review requirements.

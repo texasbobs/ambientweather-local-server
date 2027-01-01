@@ -1,0 +1,58 @@
+name: User documentation validation
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: user-docs-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-validate:
+    name: Build and validate user documentation website
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Configure Pages base path
+        id: pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - name: Set up locked Ruby dependencies
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.3'
+          working-directory: user-documentation
+          bundler-cache: true
+      - name: Test website validator
+        run: python3 -B tools/test_validate_user_site.py
+      - name: Build Jekyll website without deployment
+        working-directory: user-documentation
+        env:
+          JEKYLL_ENV: production
+          SITE_OUTPUT: ${{ runner.temp }}/user-documentation-site
+        run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}" --destination "$SITE_OUTPUT"
+      - name: Validate navigation, links, assets and output boundary
+        env:
+          SITE_BASEURL: ${{ steps.pages.outputs.base_path }}
+          SITE_OUTPUT: ${{ runner.temp }}/user-documentation-site
+        run: python3 -I -B tools/validate_user_site.py --site "$SITE_OUTPUT" --baseurl "$SITE_BASEURL" --readme README.md --repository-root .
+      - name: Upload generated site for maintainer review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: user-documentation-site-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/user-documentation-site
+          if-no-files-found: warn
+          retention-days: 14
