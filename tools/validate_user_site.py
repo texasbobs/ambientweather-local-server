@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 import posixpath
@@ -19,9 +21,13 @@ class PageParser(HTMLParser):
         self.links: list[str] = []
         self.nav_depth = 0
         self.nav_links = 0
+        self._captures: list[tuple[str, list[str]]] = []
+        self.identities: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
+        if tag in {"h1", "title"}:
+            self._captures.append((tag, []))
         if "id" in values and values["id"]:
             self.anchors.add(values["id"] or "")
         if tag == "a" and values.get("name"):
@@ -41,6 +47,59 @@ class PageParser(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag == "nav" and self.nav_depth:
             self.nav_depth -= 1
+        for index in range(len(self._captures) - 1, -1, -1):
+            capture_tag, pieces = self._captures[index]
+            if capture_tag == tag:
+                identity = normalize_identity(" ".join(pieces))
+                if identity:
+                    self.identities.add(identity)
+                del self._captures[index]
+                break
+
+    def handle_data(self, data: str) -> None:
+        for _, pieces in self._captures:
+            pieces.append(data)
+
+
+def normalize_identity(value: str) -> str:
+    return " ".join(value.split()).casefold()
+
+
+def markdown_heading_text(value: str) -> str:
+    value = re.sub(r"!\[([^]]*)\]\([^)]*\)", r"\1", value)
+    value = re.sub(r"\[([^]]+)\]\([^)]*\)", r"\1", value)
+    value = re.sub(r"[`*_~]", "", value)
+    return unescape(value)
+
+
+def source_identities(project_docs: Path) -> dict[str, str]:
+    identities: dict[str, str] = {}
+    for source in project_docs.rglob("*.md"):
+        content = source.read_text(encoding="utf-8")
+        candidates: list[str] = []
+        front_matter = re.match(r"^---\s*\n(.*?)\n---\s*\n", content, re.DOTALL)
+        if front_matter:
+            match = re.search(r"^title:\s*(.*?)\s*$", front_matter.group(1), re.MULTILINE)
+            if match:
+                candidates.append(markdown_heading_text(match.group(1).strip().strip("\"'")))
+        heading = re.search(r"^#\s+(.+?)\s*#*\s*$", content, re.MULTILINE)
+        if heading:
+            candidates.append(markdown_heading_text(heading.group(1)))
+        for candidate in candidates:
+            identity = normalize_identity(candidate)
+            if identity:
+                identities[identity] = source.relative_to(project_docs).as_posix()
+    return identities
+
+
+def fixture_content_hashes(project_docs: Path) -> set[str]:
+    fixtures = project_docs / "fixtures"
+    if not fixtures.is_dir():
+        return set()
+    return {
+        hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in fixtures.rglob("*") if path.is_file()
+    }
 
 
 def is_external(url: str) -> bool:
@@ -83,7 +142,12 @@ def resolve_site_url(site: Path, current: str, url: str, baseurl: str) -> tuple[
     return None, fragment
 
 
-def validate_site(site: Path, baseurl: str = "", engineering_files: set[str] | None = None) -> list[str]:
+def validate_site(
+    site: Path,
+    baseurl: str = "",
+    engineering_identities: dict[str, str] | None = None,
+    fixture_hashes: set[str] | None = None,
+) -> list[str]:
     errors: list[str] = []
     if not site.is_dir():
         return [f"generated site directory does not exist: {site}"]
@@ -96,22 +160,25 @@ def validate_site(site: Path, baseurl: str = "", engineering_files: set[str] | N
     for relative, path in relative_html.items():
         parser = PageParser()
         parser.feed(path.read_text(encoding="utf-8"))
+        parser.close()
         pages[relative] = parser
         if parser.nav_links == 0:
             errors.append(f"page has no linked navigation element: {relative}")
+        for identity in parser.identities:
+            source = (engineering_identities or {}).get(identity)
+            if source:
+                errors.append(f"engineering record is present: {relative} matches project-docs/{source}")
 
-    files = [p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()]
-    for relative in files:
+    for path in (p for p in site.rglob("*") if p.is_file()):
+        relative = path.relative_to(site).as_posix()
         lowered = relative.lower()
         name = PurePosixPath(lowered).name
         if "project-docs/" in lowered or "/fixtures/" in "/" + lowered:
             errors.append(f"engineering documentation or fixture path is present: {relative}")
         if name in {"observations.jsonl", "requests-responses.json", "online-final.prom", "offline-complete.prom"}:
             errors.append(f"test fixture is present: {relative}")
-        if name in (engineering_files or set()) or re.match(
-            r"^(phase\d|requirements(?:\.|$)|roadmap(?:\.|$)|release_review|independent_audit|privacy_audit|baseline_report)", name
-        ):
-            errors.append(f"engineering record is present: {relative}")
+        if fixture_hashes and hashlib.sha256(path.read_bytes()).hexdigest() in fixture_hashes:
+            errors.append(f"test fixture content is present: {relative}")
 
     def check_url(current: str, url: str) -> None:
         if is_external(url):
@@ -185,15 +252,9 @@ def main(argv: list[str] | None = None) -> int:
     site = args.site.resolve()
     root = args.repository_root.resolve()
     project_docs = root / "project-docs"
-    engineering_files = set()
-    if project_docs.is_dir():
-        for source in project_docs.rglob("*"):
-            if source.is_file():
-                name = source.name.lower()
-                if source.suffix.lower() == ".md":
-                    name = source.stem.lower() + ".html"
-                engineering_files.add(name)
-    errors = validate_site(site, args.baseurl, engineering_files)
+    engineering = source_identities(project_docs) if project_docs.is_dir() else {}
+    fixture_hashes = fixture_content_hashes(project_docs)
+    errors = validate_site(site, args.baseurl, engineering, fixture_hashes)
     errors.extend(validate_readme(args.readme.resolve(), root, site, args.baseurl))
     if errors:
         for error in errors:
