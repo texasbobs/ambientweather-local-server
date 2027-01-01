@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650" role="img" aria-labelledby="diagram-title diagram-description">
+  <title id="diagram-title">ALS keeps local and cloud weather data separate</title>
+  <desc id="diagram-description">A local Ambient Weather console feeds the local observation path. Optional Ambient Weather Network cloud collection feeds a separate cloud path. ALS does not merge these readings. Prometheus identifies source in metric labels, REST weather requests select one source, InfluxDB stores separate local and cloud series, and each Alpaca device uses its configured station and source binding.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#245b8f"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #142b45; }
+      .heading { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .body { font-size: 20px; }
+      .small { font-size: 17px; }
+      .detail { font-size: 15px; }
+      .line { fill: none; stroke: #245b8f; stroke-width: 4; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect x="8" y="8" width="1104" height="634" rx="24" fill="#f7f9fc" stroke="#52677f" stroke-width="3"/>
+  <text x="560" y="60" text-anchor="middle" class="heading">Weather data stays source-specific in ALS</text>
+
+  <!-- Weather sources -->
+  <rect x="35" y="142" width="250" height="145" rx="18" fill="#ffffff" stroke="#245b8f" stroke-width="3"/>
+  <text x="160" y="188" text-anchor="middle" class="label">Ambient Weather</text>
+  <text x="160" y="220" text-anchor="middle" class="label">console</text>
+  <text x="160" y="258" text-anchor="middle" class="body">Local HTTP upload</text>
+
+  <rect x="35" y="375" width="250" height="145" rx="18" fill="#ffffff" stroke="#96700a" stroke-width="3"/>
+  <text x="160" y="423" text-anchor="middle" class="label">Ambient Weather</text>
+  <text x="160" y="455" text-anchor="middle" class="label">Network</text>
+  <text x="160" y="491" text-anchor="middle" class="body">Optional cloud data</text>
+
+  <!-- ALS keeps independent source lanes -->
+  <rect x="325" y="112" width="470" height="455" rx="22" fill="#eaf2fb" stroke="#245b8f" stroke-width="4"/>
+  <text x="560" y="157" text-anchor="middle" class="heading">ALS</text>
+
+  <rect x="350" y="190" width="420" height="145" rx="16" fill="#ffffff" stroke="#32724b" stroke-width="3"/>
+  <text x="560" y="228" text-anchor="middle" class="label">Local observations</text>
+  <text x="560" y="265" text-anchor="middle" class="body">Validate and normalize</text>
+  <text x="560" y="302" text-anchor="middle" class="body">Local current readings</text>
+
+  <rect x="350" y="375" width="420" height="145" rx="16" fill="#ffffff" stroke="#96700a" stroke-width="3"/>
+  <text x="560" y="413" text-anchor="middle" class="label">Cloud observations</text>
+  <text x="560" y="450" text-anchor="middle" class="body">Validate and normalize</text>
+  <text x="560" y="487" text-anchor="middle" class="body">Cloud current readings</text>
+
+  <path d="M285 215 H350" class="line"/>
+  <path d="M285 447 H350" class="line"/>
+
+  <!-- Optional outputs; no source merge is shown -->
+  <rect x="840" y="142" width="245" height="415" rx="18" fill="#ffffff" stroke="#5b4c83" stroke-width="3"/>
+  <text x="962" y="184" text-anchor="middle" class="label">Optional</text>
+  <text x="962" y="215" text-anchor="middle" class="label">integrations</text>
+
+  <rect x="865" y="240" width="195" height="60" rx="10" fill="#f0edf8"/>
+  <text x="962" y="263" text-anchor="middle" class="body">Prometheus</text>
+  <text x="962" y="285" text-anchor="middle" class="detail">Source-labelled metrics</text>
+  <rect x="865" y="305" width="195" height="60" rx="10" fill="#f0edf8"/>
+  <text x="962" y="328" text-anchor="middle" class="body">REST API</text>
+  <text x="962" y="350" text-anchor="middle" class="detail">Select local or cloud</text>
+  <rect x="865" y="370" width="195" height="60" rx="10" fill="#f0edf8"/>
+  <text x="962" y="393" text-anchor="middle" class="body">InfluxDB v2</text>
+  <text x="962" y="415" text-anchor="middle" class="detail">Separate source series</text>
+  <rect x="865" y="435" width="195" height="60" rx="10" fill="#f0edf8"/>
+  <text x="962" y="458" text-anchor="middle" class="body">ASCOM Alpaca</text>
+  <text x="962" y="480" text-anchor="middle" class="detail">Bound station and source</text>
+
+  <path d="M795 350 H840" class="line"/>
+
+  <text x="560" y="605" text-anchor="middle" class="small">Integrations expose sources according to their selection or binding; readings are not combined.</text>
+</svg>
