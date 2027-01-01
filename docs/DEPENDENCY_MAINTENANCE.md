@@ -2,7 +2,29 @@
 
 Dependabot checks NuGet, Docker base images, Bundler and GitHub Actions weekly and opens bounded pull requests. Each update needs human review before merge.
 
-The CI restore uses .NET NuGet auditing and reports known package advisories. Treat those warnings as review findings; they do not currently fail the build. The automatic NuGet dependency submission has passed its hosted workflow. Dependency graph, Dependabot alerts and security update settings are enabled. Reconcile existing vulnerability findings before release. CodeQL is enabled, but its coverage of modernized code still needs verification.
+The CI restore uses .NET NuGet auditing and reports known package advisories. Treat those warnings as review findings; they do not currently fail the build. The automatic NuGet dependency submission has passed its hosted workflow. Dependency graph, Dependabot alerts and security update settings are enabled. Reconcile existing vulnerability findings before release. Repository documentation records CodeQL as enabled, but authenticated settings and analysis evidence have not been inspected in this workspace; modernized-code coverage remains unverified.
+
+## Current dependency and workflow review — 2026-12-31
+
+The current locked .NET solution graph was checked with `dotnet list src/AmbientWeatherLocalServer.sln package --vulnerable --include-transitive --no-restore`. NuGet.org advisory retrieval succeeded and the command reported no vulnerable packages in Api, Common, Core or UnitTests, including transitives. This result covers the NuGet graph loaded by the current assets; it does not cover SDK-bundled tools, OS packages or Ruby dependencies.
+
+The repository's .NET 10 SDK 10.0.405 and runtime 10.0.16 were compared with Microsoft's current .NET 10 servicing release. Both match the current December security servicing versions. This does not clear the separate high-severity CVE-2026-128145 finding in SDK-bundled `Microsoft.Bcl.Cryptography` 10.0.2; its existing temporary, architecture-scoped exception remains unchanged.
+
+The checked-in workflow action references remain full-commit-SHA pinned. The reviewed references included checkout v6, setup-dotnet v5.0.0, Docker QEMU v3.7.0, Buildx v3.11.1, login v3.6.0, build-push v6.18.0, upload-artifact v4.6.2, configure-pages v5, ruby/setup-ruby v1.349.0, upload-pages-artifact v3.0.1, deploy-pages v4.0.5 and release-action v1.21.0. No public advisory matching those reviewed pins was found in the sources checked. This is not a claim that all action dependencies or unpublished advisories are clear. Defer the setup-dotnet v5-to-v6 major-version maintenance update until after public preview; review then as a separate compatibility change.
+
+## Ruby dependency advisory qualification
+
+`.github/workflows/ruby-security.yml` runs `bundler-audit` weekly and on pushes and pull requests that change `docs/Gemfile`, `docs/Gemfile.lock`, or the audit tooling/workflow. The scanner and its runtime dependencies are pinned in `tools/ruby-audit/Gemfile.lock`, separate from the Pages build graph. Every run updates the RubySec advisory database before scanning the complete `docs/Gemfile.lock`.
+
+The check fails on an affected locked gem, an insecure gem source, dependency installation failure, advisory database refresh failure, scanner failure or timeout. It has no ignored advisories and no fallback to stale/offline advisory data. A failed or unavailable database refresh is incomplete qualification, not a clean scan.
+
+Maintenance procedure: review a bundler-audit release and its advisories; update the pinned scanner and all tool lock entries together; run the audit against `docs/Gemfile.lock` with current advisory data; review every finding and only change application dependencies through the normal approval and regression process. Keep the weekly schedule and path-triggered PR check. Do not add advisory suppressions without an approved, documented disposition.
+
+On 2026-12-31, a full lockfile-to-advisory comparison was performed against the current RubySec `ruby-advisory-db` checkout at `1924c2ce9715ec48934cc1965e8feaeabbef0f75` (2026-12-31T16:32:48-05:00). The scan parsed all 42 locked gem names, compared their locked versions to all 1,646 YAML advisories, and reported zero matches and zero unparsed advisory constraints. This covers the complete resolved lockfile, including transitives. `Nokogiri` is absent; REXML 3.5.3 is not affected by the REXML advisories in that database. The local Ruby/Bundler runtime is unavailable, so the `bundler-audit` CLI itself was not run; review the first successful hosted CLI result before closing the Pages dependency finding.
+
+## CodeQL verification still required
+
+No authenticated GitHub repository access was available for this review. The checkout has no committed CodeQL workflow/configuration file, which cannot establish whether GitHub default setup is enabled. A maintainer must inspect **Settings → Code security and analysis → Code scanning** for the repository's CodeQL setup and inspect **Security → Code scanning → CodeQL** analysis results. Confirm a recent successful analysis for the current default-branch commit, C# language coverage, and inclusion of the modernized application projects under `src/Api`, `src/Common` and `src/Core` without path exclusions that omit them. If advanced setup is used, review the CodeQL workflow's language and path filters as well as the uploaded analysis result. Record the commit, date, status and covered paths before closing this gate.
 
 For each proposal, check the upstream release notes, security advisories, supported .NET target, Windows/Linux/ARM64/Docker effects, transitive changes, license compatibility and lockfiles. Run the complete unfiltered regression suite and privacy checks. Review runtime and package contents when relevant. Separate security urgency from authorization to publish.
 

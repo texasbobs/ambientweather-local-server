@@ -1,0 +1,47 @@
+name: Ruby dependency security
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'docs/Gemfile'
+      - 'docs/Gemfile.lock'
+      - 'tools/ruby-audit/**'
+      - '.github/workflows/ruby-security.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'docs/Gemfile'
+      - 'docs/Gemfile.lock'
+      - 'tools/ruby-audit/**'
+      - '.github/workflows/ruby-security.yml'
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ruby-security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Locked Pages dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up locked audit tooling
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+          working-directory: tools/ruby-audit
+          bundler-cache: true
+      - name: Refresh Ruby advisory database and audit Pages lockfile
+        working-directory: tools/ruby-audit
+        run: bundle exec bundle-audit check --gemfile-lock ../../docs/Gemfile.lock --update --verbose
