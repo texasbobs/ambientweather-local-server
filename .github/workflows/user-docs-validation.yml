@@ -35,6 +35,7 @@ jobs:
       - name: Test website validator
         run: |
           python3 -B tools/test_validate_user_site.py
+          python3 -B tools/test_user_manual.py
           node tools/test_user_appearance.cjs
       - name: Build Jekyll website without deployment
         working-directory: user-documentation

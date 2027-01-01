@@ -2,32 +2,26 @@
 layout: default
 title: Build from source
 parent: Installation
-nav_order: 1
+nav_order: 6
 ---
 
 # Build from source
 
-To build from source, install the .NET 10 SDK. This guide applies to supported Windows x64, Linux x64 and Linux ARM64 environments. Runtime and service deployment qualification may differ by platform.
+This developer alternative requires the SDK selected by root `global.json` (10.0.405, latest patch within its feature band, no prerelease selection), Git and the operating-system build prerequisites. Ordinary native users should use self-contained packages.
 
-## .NET 10
-
-1. Install the latest [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-1. Clone the GitHub repository locally
-1. For optional configuration, review `api.configuration.example.json` and copy only the settings you need into `configuration.local.json`.
-1. If used, place `configuration.local.json` in the application working directory. Keep it untracked and private.
-1. From the repository root, open a terminal and run the one-time setup steps:
-
-```bash
-dotnet restore src/Api/Api.csproj
-dotnet build src/Api/Api.csproj -c Release
+```sh
+git clone https://github.com/texasbobs/ambientweather-local-server.git
+cd ambientweather-local-server
+git checkout develop
+dotnet --version
+dotnet restore src/AmbientWeatherLocalServer.sln --locked-mode -m:1
+dotnet build src/AmbientWeatherLocalServer.sln --configuration Release --no-restore -m:1
 ```
 
-## Start the application
+Copy a reviewed example to `configuration.local.json` in the repository root, configure your weather station, then start:
 
-```bash
-dotnet run --project src/Api/Api.csproj
+```sh
+dotnet run --project src/Api/Api.csproj --configuration Release --no-build --no-restore
 ```
 
-On Windows, use PowerShell with the same command. For a deployed framework-dependent build, run `dotnet Api.dll` from its deployed application directory. For a self-contained build, start the platform executable (`Api.exe` on Windows or `./Api` on Linux). Use only the artifact published for the target operating system and architecture.
-
-The release lifecycle is download, deploy and start. To upgrade, stop the existing application, deploy the new version and start it. Do not run two ALS versions concurrently. Preserve the existing supported configuration and persistent application data. Administrators choose the deployment and service-management method. Check the applicable release notes for required configuration changes or migration instructions; ALS does not automatically migrate configuration or safety state.
+The working directory determines configuration and relative data paths. Use private secret files outside the checkout. Ctrl+C stops the foreground process. Verify REST and ingestion using [Getting Started]({% link getting-started.md %}). Restore failures require compatible SDK/cache/network access; an offline restore does not establish dependency security clearance. A developer build reports a development version unless release tooling supplies a version.

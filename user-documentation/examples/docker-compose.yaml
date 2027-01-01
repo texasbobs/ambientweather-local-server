@@ -1,0 +1,19 @@
+# After the approved preview image is published, place configuration.local.json
+# beside this file. This deployment example pulls an image; it never builds one.
+services:
+  als:
+    image: ghcr.io/texasbobs/ambientweather-local-server:1.0.0-preview.1
+    ports:
+      - "8080:8080"
+      # Optional Alpaca discovery; broadcast routing depends on the Docker host.
+      # - "32227:32227/udp"
+    volumes:
+      - ./configuration.local.json:/app/configuration.local.json:ro
+      - als-data:/app/data
+      - als-output:/app/output
+      # Optional InfluxDB token: pre-create a private file readable by UID 1017.
+      # - ./secrets/influxdb-auth:/run/secrets/influxdb-auth:ro
+    stop_grace_period: 30s
+volumes:
+  als-data:
+  als-output:

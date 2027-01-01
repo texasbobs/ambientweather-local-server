@@ -324,3 +324,9 @@ Update this document as development progresses.
 Mark tasks complete only after implementation and appropriate validation.
 
 Changes to project scope and development priorities require maintainer approval.
+
+## Open follow-up from comprehensive user documentation review
+
+- [ ] Before public software preview, remediate the release checker's original-upstream feed in a separately authorized application change, preserving failure isolation (ALS-SEC-005). See INDEPENDENT_AUDIT_REMEDIATION.md.
+- [ ] Review Prometheus transport-identity labels against approved privacy requirements and establish any required remediation before preview privacy clearance. Documentation disclosure grants no security exception.
+- [ ] Preserve open emulator design/implementation, actual user Compose execution, final version-specific distribution/candidate/tag qualification and explicit documentation acceptance. The comprehensive draft is approved for commit and a separately initiated review-site deployment only. Phase 9.6 and existing release gates remain open.

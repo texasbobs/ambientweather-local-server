@@ -1,0 +1,79 @@
+{
+  "Api": {
+    "HostUrl": "http://*:8080"
+  },
+  "Weather": {
+    "Stations": [
+      {
+        "Id": "example-station",
+        "SingleSenderLocal": true
+      }
+    ],
+    "StationLimit": 16,
+    "MetricIdentityLimit": 64,
+    "Local": {
+      "Seconds": 180,
+      "Families": {}
+    },
+    "Cloud": {
+      "Seconds": 240,
+      "Families": {}
+    }
+  },
+  "Integrations": {
+    "RestApi": {
+      "Enabled": true
+    },
+    "InfluxDB": {
+      "Enabled": false,
+      "Endpoint": "https://influx.example.invalid",
+      "Org": "example-org",
+      "Bucket": "example-weather",
+      "TokenFile": "/run/secrets/influxdb-token"
+    },
+    "Alpaca": {
+      "DiscoveryPort": "32227",
+      "ObservingConditions": {
+        "Enabled": false,
+        "StationId": "example-station",
+        "Source": "Local",
+        "UniqueId": "00000000-0000-4000-8000-000000000011"
+      },
+      "SafetyMonitor": {
+        "Enabled": false,
+        "UniqueId": "00000000-0000-4000-8000-000000000012",
+        "DeviceNumber": "0",
+        "Name": "ALS Safety Monitor"
+      }
+    }
+  },
+  "Observability": {
+    "Metrics": {
+      "Enabled": true,
+      "EnableDotNetRuntimeDebugMetrics": false
+    },
+    "Serilog": {
+      "MinimumLevel": "Information",
+      "WriteTo": [
+        {
+          "Name": "Console"
+        }
+      ]
+    },
+    "Traces": {
+      "Enabled": false,
+      "AgentHost": "http://localhost",
+      "AgentPort": 4318
+    }
+  },
+  "Documentation": {
+    "OpenApiEnabled": false,
+    "SwaggerUIEnabled": false
+  },
+  "AmbientWeather": {
+    "EnrichFromAmbientWeatherNetwork": false,
+    "PollingFrequencySeconds": 60,
+    "UserApiKey": "",
+    "ApplicationKey": ""
+  }
+}

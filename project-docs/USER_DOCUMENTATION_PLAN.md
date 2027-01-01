@@ -2,7 +2,9 @@
 
 ## Status and scope
 
-The maintainer-approved information architecture is the target for the public manual in `user-documentation/`. This document records the reviewed page map, Just the Docs navigation metadata, page conventions, example validation and preview procedure. It does not replace existing page content, authorize new capability claims, or complete the public manual. Existing user pages and their content remain in place until each replacement is reviewed.
+The maintainer superseded incremental documentation workstreams with one comprehensive implementation and validation pass across all nine sections. Routine editorial changes need no intermediate approval. Final rendered-user-documentation acceptance, release gates and the emulator detailed-design approval remain required.
+
+The maintainer-approved information architecture is the target for the public manual in `user-documentation/`. This document records the reviewed page map, Just the Docs navigation metadata, page conventions, example validation and preview procedure. It now governs replacement of obsolete user content in one comprehensive pass, without authorizing invented capabilities or changes to application behavior. Final website acceptance remains with the maintainer. The initial inventory below is historical; USER_DOCUMENTATION_COVERAGE.md records current coverage and limitations.
 
 The public website source remains `user-documentation/`. Engineering requirements, architecture, audit records, qualification evidence and test fixtures remain in `project-docs/` and must not enter the generated site. This plan does not change requirements or qualification status.
 
@@ -22,7 +24,7 @@ Use a single top-level landing page per approved section, in this order. Each la
 | 8 | Reference | `user-documentation/reference/index.md` | Measurements and units; API endpoints; platforms and compatibility; limitations; FAQ |
 | 9 | Downloads and Examples | `user-documentation/examples/index.md` | Docker Compose; full reference configuration; minimal local configuration; integration examples; synthetic emulator |
 
-The proposed folders `weather-station/`, `administration/`, `reference/`, and the landing page under `examples/` are structural destinations, not claims that those pages or examples already exist. Use Just the Docs' normal page `parent`, `nav_order`, `has_children`, and `grand_parent` front matter instead of custom JavaScript navigation. Keep current directory and URL moves for review alongside content replacements; retain redirects or compatibility links if an established public URL changes. The approved hierarchy is established; apply navigation metadata and page moves as part of separately reviewed authoring work, preserving all current content until its replacement is accepted.
+The proposed folders `weather-station/`, `administration/`, `reference/`, and the landing page under `examples/` are structural destinations, not claims that those pages or examples already exist. Use Just the Docs' normal page `parent`, `nav_order`, `has_children`, and `grand_parent` front matter instead of custom JavaScript navigation. Keep current directory and URL moves for review alongside content replacements; retain redirects or compatibility links if an established public URL changes. The approved hierarchy is established; apply navigation metadata and page moves within the comprehensive documentation pass, preserving all current content until its replacement is accepted.
 
 ## Existing-content map
 
@@ -48,7 +50,7 @@ The proposed folders `weather-station/`, `administration/`, `reference/`, and th
 | Local-only JSON block in `user-documentation/configuration/json.md` | Candidate minimal local ingestion example | Existing embedded content. A separate downloadable file does not currently exist. |
 | `project-docs/fixtures/runtime/**` | No public destination | Engineering regression fixtures remain excluded from the generated site. |
 
-No dedicated Windows, Linux x64, Linux ARM64/Raspberry Pi, multiple-station, administration, FAQ, or integration-specific user pages currently exist. No approved synthetic station emulator or screenshot set was found in the user-documentation source. A lightweight synthetic weather station emulator is an approved required documentation deliverable, but its detailed design must be prepared and reviewed separately before implementation. Do not create emulator instructions, expected output, screenshots, or platform claims until working artifacts and evidence exist and are reviewed.
+At the original foundation review, dedicated Windows, Linux x64, Linux ARM64/Raspberry Pi, multiple-station, administration, FAQ and integration-specific pages were absent. The comprehensive pass supplies those subjects; see USER_DOCUMENTATION_COVERAGE.md. No approved synthetic station emulator or screenshot set was found in the user-documentation source. A lightweight synthetic weather station emulator is an approved required documentation deliverable, but its detailed design must be prepared and reviewed separately before implementation. Do not create emulator instructions, expected output, screenshots, or platform claims until working artifacts and evidence exist and are reviewed.
 
 ## Page templates and writing standards
 
@@ -140,7 +142,7 @@ The emulator is a required documentation deliverable for repeatable installation
 - Clear data segregation instructions so synthetic observations cannot be confused with production weather data.
 - Supported execution environments, prerequisites, shutdown behavior, and how users verify submitted observations.
 
-Do not implement the emulator, choose an unapproved protocol or add it to the user manual until that design is accepted. Once implemented, validate its examples and instructions as a separate test tool; do not claim that it qualifies physical station protocol behavior.
+Do not implement the emulator or choose its unapproved protocol until the detailed design is accepted. The user manual must accurately disclose its unavailable status rather than advertise a working tool. Once implemented, validate its examples and instructions as a separate test tool; do not claim that it qualifies physical station protocol behavior.
 
 ## Previewing the CI artifact on Windows
 
@@ -173,7 +175,7 @@ The artifact is not available from a local checkout unless it has been downloade
 
 ## Approved website presentation
 
-Use Ambient Weather Local Server as the site title and Installation as the installation section label. Existing pages use the approved section order; no empty pages are required to fill future sections. The existing console setup URL temporarily serves the Weather Station Setup section while its content awaits the separate workstream. Integrations has a short nonempty overview for its existing guide. Preserve current URLs, use exact parent labels and sentence case for child titles. Let Just the Docs generate child-page navigation instead of duplicating lists.
+Use Ambient Weather Local Server as the site title and Installation as the installation section label. Existing pages use the approved section order; no empty pages are required to fill future sections. Weather Station Setup now has its own landing page and retains the established console setup URL as a child. Integrations links all implemented outputs; cloud collection is under Weather Station Setup. Preserve current URLs, use exact parent labels and sentence case for child titles. Let Just the Docs generate child-page navigation instead of duplicating lists.
 
 All public ALS project links target texasbobs/ambientweather-local-server. Preserve the original-project attribution link in README.md and legitimate third-party links/copyright notices. Main builds link edits to main; manual development previews link to develop; both include user-documentation and the exact source filename. Validate README, configuration/templates and generated metadata/search output as well as page links.
 

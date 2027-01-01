@@ -39,6 +39,7 @@ jobs:
       - name: Test generated-site validator
         run: |
           python3 -B tools/test_validate_user_site.py
+          python3 -B tools/test_user_manual.py
           node tools/test_user_appearance.cjs
 
       - name: Test Pages workflow action pins and deployment gates

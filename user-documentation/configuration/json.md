@@ -2,242 +2,83 @@
 layout: default
 title: Configuration file
 parent: Configuration
-nav_order: 0
+nav_order: 1
 ---
 
 # Configuration file
 
-The config file is organized into the below sections.
+All settings here are startup settings: **restart ALS after every change**, including credential rotation. Command-line values override AmbientWeather_-prefixed environment values, which override configuration.local.json in the working directory. Host defaults may also be supplied by ASP.NET Core; the supported ALS settings below are the operator contract. No configuration-file selector or separate management CLI is implemented.
 
-| Section      | Platforms | Description       |
-|:-------------|:----------|:------------------|
-| [Local ingestion and integrations](#local-ingestion-and-integrations) | All | Upload path, optional outputs and future device switches. |
-| [AmbientWeather Config](#ambientweather-config) | All | This section provides settings related to the AmbientWeather Network and scraping data from the cloud. |
-| [Observability Config](#observability-config) | All | This section provides settings related to Metrics, Logs, and Traces for monitoring purposes. |
+N in station/sink array keys is a zero-based index. Arrays are merged by the .NET configuration provider; review the effective entries when using overrides. Unknown keys under Integrations, Weather and Safety are rejected; do not assume unknown keys elsewhere are validated. Booleans use true/false. Missing required optional-integration settings can disable that integration while ingestion continues; malformed binding types can stop startup.
 
-## Local ingestion and integrations
+| Exact key | Type | Default | Purpose | Values, units and interactions | Required | Sensitive handling |
+|---|---|---|---|---|---|---|
+| Api:HostUrl | string | http://*:8080 | Shared HTTP listener. | ASP.NET Core URL binding; use one IPv4 HTTP listener for Alpaca discovery. | Optional | No |
+| Api:IngestionPath | string | /api/ambientweather/metrics | Local GET receiver path. | Literal absolute path; no query, fragment, empty/dot segments; avoid integration routes. | Optional | No |
+| Documentation:OpenApiEnabled | boolean | false | Enable OpenAPI JSON. | true/false; SwaggerUIEnabled requires OpenApiEnabled. | Optional | No |
+| Documentation:SwaggerUIEnabled | boolean | false | Enable Swagger UI. | true/false; SwaggerUIEnabled requires OpenApiEnabled. | Optional | No |
+| AmbientWeather:EnrichFromAmbientWeatherNetwork | boolean | false | Enable optional cloud polling. | true/false; both keys and positive interval needed. | Optional | No |
+| AmbientWeather:UserApiKey | string | unset | Ambient Weather Network credential. | Nonempty when polling enabled. | Required when cloud enabled | Yes; private configuration/environment, never URLs or shared output |
+| AmbientWeather:ApplicationKey | string | unset | Ambient Weather Network credential. | Nonempty when polling enabled. | Required when cloud enabled | Yes; private configuration/environment, never URLs or shared output |
+| AmbientWeather:PollingFrequencySeconds | unsigned 16-bit integer | 60 | Cloud collection interval. | 1–65535 seconds when enabled; respect upstream limits. | Optional | No |
+| Observability:Metrics:Enabled | boolean | false | Enable /metrics and metric collection. | true/false | Optional | No |
+| Observability:Metrics:EnableDotNetRuntimeDebugMetrics | boolean | false | Additional runtime collector diagnostics. | true/false; metrics must be enabled | Optional | No |
+| Observability:Traces:Enabled | boolean | false | Export ALS operation spans through OTLP HTTP/protobuf. | true/false | Optional | No |
+| Observability:Traces:AgentHost | string | http://localhost | Collector URI; exporter uses /v1/traces. | Valid URI; port selected separately. | Optional | No |
+| Observability:Traces:AgentPort | nullable unsigned 16-bit integer | unset; exporter falls back to 4318 | Collector port. | 1–65535 when explicitly set; avoid zero. | Optional | No |
+| Weather:StationLimit | integer | 16 | Maximum stations, including configured entries. | 1–64 | Optional | No |
+| Weather:MetricIdentityLimit | integer | 64 | Maximum public metric identities. | 1–256 | Optional | No |
+| Weather:Stations | array | [] | Explicit administrative bindings. | No more than StationLimit; unique IDs and source bindings. | Optional | No |
+| Weather:Stations:N:Id | string | empty | Public station alias. | Nonblank, at most 64 characters, no control characters; no secrets. | Required binding Id; other fields conditional | No |
+| Weather:Stations:N:LocalMac | nullable string | unset | Private local transport identity. | Nonblank ≤64 characters; no controls; mutually exclusive with SingleSenderLocal. | Conditional | Private transport identity |
+| Weather:Stations:N:CloudMac | nullable string | unset | Private cloud transport identity. | Nonblank ≤64 characters; no controls. | Conditional | Private transport identity |
+| Weather:Stations:N:SingleSenderLocal | boolean | false | Bind one anonymous local sender. | true/false; at least one source binding is required. | Conditional | No |
+| Weather:Local:Seconds | nullable number | 180 | Default sensor max age. | Finite positive seconds ≥0.0000001 and below TimeSpan maximum; equality is stale. | Optional | No |
+| Weather:Local:Families:FAMILY | number | inherits Seconds | Per-family age override. | Same seconds range; family names listed below. | Optional | No |
+| Weather:Cloud:Seconds | nullable number | 3 × polling interval + 60 | Default sensor max age. | Finite positive seconds ≥0.0000001 and below TimeSpan maximum; equality is stale. | Optional | No |
+| Weather:Cloud:Families:FAMILY | number | inherits Seconds | Per-family age override. | Same seconds range; family names listed below. | Optional | No |
+| Integrations:RestApi:Enabled | boolean | false | Enable this output/device. | true/false; disabled output needs no credentials. | Optional | No |
+| Integrations:InfluxDB:Enabled | boolean | false | Enable this output/device. | true/false; disabled output needs no credentials. | Optional | No |
+| Integrations:Alpaca:ObservingConditions:Enabled | boolean | false | Enable this output/device. | true/false; disabled output needs no credentials. | Optional | No |
+| Integrations:Alpaca:SafetyMonitor:Enabled | boolean | false | Enable this output/device. | true/false; disabled output needs no credentials. | Optional | No |
+| Integrations:InfluxDB:Endpoint | string | unset | InfluxDB v2 origin. | HTTPS origin only; no userinfo, path prefix, query or fragment. | Required when InfluxDB enabled | Endpoint/organization/bucket may reveal infrastructure |
+| Integrations:InfluxDB:Org | string | unset | Existing organization. | 1–256 characters. | Required when InfluxDB enabled | Endpoint/organization/bucket may reveal infrastructure |
+| Integrations:InfluxDB:Bucket | string | unset | Existing bucket. | 1–256 characters. | Required when InfluxDB enabled | Endpoint/organization/bucket may reveal infrastructure |
+| Integrations:InfluxDB:TokenFile | string | unset | Read-once bucket-write credential file. | Absolute nonsymlink file, ≤4096 bytes, visible ASCII token without spaces, optional trailing newline; owner-only Unix permissions. | Required when InfluxDB enabled | Private file; never inline token |
+| Integrations:InfluxDB:AllowInsecureHttp | boolean | false | Permit plaintext HTTP to archive. | true/false; true exposes credentials/data on that connection. | Optional | No |
+| Integrations:Alpaca:DiscoveryPort | integer text | 32227 | Shared IPv4 UDP discovery port. | 1–65535 | Optional | No |
+| Integrations:Alpaca:ObservingConditions:UniqueId | string | unset | Stable public device identity. | Nonzero hyphenated GUID; distinct between devices. | Required when enabled | No |
+| Integrations:Alpaca:ObservingConditions:DeviceNumber | unsigned integer text | 0 | Alpaca device number. | 0–4294967295; 0 has widest client compatibility. | Optional | No |
+| Integrations:Alpaca:ObservingConditions:Name | string | ALS Observing Conditions | Public device name. | 1–64 printable ASCII characters. | Optional | No |
+| Integrations:Alpaca:SafetyMonitor:UniqueId | string | unset | Stable public device identity. | Nonzero hyphenated GUID; distinct between devices. | Required when enabled | No |
+| Integrations:Alpaca:SafetyMonitor:DeviceNumber | unsigned integer text | 0 | Alpaca device number. | 0–4294967295; 0 has widest client compatibility. | Optional | No |
+| Integrations:Alpaca:SafetyMonitor:Name | string | ALS Safety Monitor | Public device name. | 1–64 printable ASCII characters. | Optional | No |
+| Integrations:Alpaca:ObservingConditions:StationId | string | unset | Explicit source binding. | Exact administrative station Id. | Required when device enabled | No |
+| Integrations:Alpaca:ObservingConditions:Source | string | unset | Explicit source binding. | Local or Cloud, case-insensitive; no fallback. | Required when device enabled | No |
+| Observability:Serilog:Using | string array | not configured | Logging sink assemblies. | Installed sink assemblies only: Serilog.Sinks.Console, Serilog.Sinks.File, Serilog.Sinks.Grafana.Loki. | Optional | No |
+| Observability:Serilog:MinimumLevel | string or object | Serilog default Information | Logging threshold. | Verbose, Debug, Information, Warning, Error, Fatal; object accepts Default and Override category map. | Optional | No |
+| Observability:Serilog:WriteTo | object array | [] | Configure installed logging sinks. | Each entry has Name and Args. Console: no required Args. File: Args:path required; see logging guide. Loki: Args:uri and optional labels/format settings. | Optional | File paths and remote destinations can expose host details; keep credentials private |
 
-This local-only example matches built-in integration defaults. Put it in `configuration.local.json` in the process working directory. Omitted switches are off. Restart ALS after editing. `Api:HostUrl` defaults to `http://*:8080`, which listens on all interfaces. The listener is unauthenticated. Set a configurable address appropriate to your deployment and keep it off the public Internet.
+Weather family names are Temperature, DewPoint, FeelsLike, Humidity, WindSpeed, Direction, Rain, Pressure, Solar, UV, SoilTemperature, SoilMoisture, CarbonDioxide, Particles, Relay, Leak, Lightning and Battery. Overrides are case-insensitive enum names, not measurement names.
 
-```json
-{
-  "Api": { "IngestionPath": "/api/ambientweather/metrics" },
-  "Documentation": { "SwaggerUIEnabled": false, "OpenApiEnabled": false },
-  "AmbientWeather": { "EnrichFromAmbientWeatherNetwork": false },
-  "Observability": { "Metrics": { "Enabled": false } },
-  "Integrations": {
-    "RestApi": { "Enabled": false },
-    "Alpaca": {
-      "ObservingConditions": { "Enabled": false },
-      "SafetyMonitor": { "Enabled": false }
-    },
-    "InfluxDB": { "Enabled": false }
-  }
-}
-```
+## Complete section examples
 
-The GET receiver and in-memory observation store always run. Weather state is lost when the process restarts. InfluxDB v2 is an optional historical archive. These do not require cloud credentials or another enabled integration. A separate release availability check may run after startup.
-
-| Setting | Effect of true |
-|---|---|
-| `Observability:Metrics:Enabled` | Enables Prometheus weather output and the `/metrics` scrape endpoint. This remains the only Prometheus switch. |
-| `Documentation:SwaggerUIEnabled` | Enables Swagger UI at `/swagger` only when `Documentation:OpenApiEnabled` is also true. Defaults to false. |
-| `Documentation:OpenApiEnabled` | Enables the OpenAPI document at `/swagger/v1/swagger.json`. Defaults to false. |
-| `AmbientWeather:EnrichFromAmbientWeatherNetwork` | Requests cloud polling. Both keys and a positive polling interval are required. Incomplete settings leave polling inactive with a startup warning. |
-| `Integrations:RestApi:Enabled` | Enables the [read-only REST API v1](https://github.com/texasbobs/ambientweather-local-server/blob/{{ site.gh_edit_branch }}/project-docs/REST_API.md) on the existing listener. No authentication is provided. Use a trusted network. |
-| `Integrations:Alpaca:ObservingConditions:Enabled` | Enables [ObservingConditions and UDP discovery](https://github.com/texasbobs/ambientweather-local-server/blob/{{ site.gh_edit_branch }}/project-docs/ALPACA.md) with a configured station, source and unique device GUID. |
-| `Integrations:Alpaca:SafetyMonitor:Enabled` | Enables the experimental [SafetyMonitor](https://github.com/texasbobs/ambientweather-local-server/blob/{{ site.gh_edit_branch }}/project-docs/SAFETY_MONITOR.md). Requires its own identity, policy and offline commissioning. Lightning protection remains unavailable. |
-| `Integrations:InfluxDB:Enabled` | Enables [best-effort InfluxDB v2 writes](https://github.com/texasbobs/ambientweather-local-server/blob/{{ site.gh_edit_branch }}/project-docs/INFLUXDB.md). Configure Endpoint, Org, Bucket, TokenFile and explicit weather bindings. AllowInsecureHttp defaults to false. |
-
-Swagger UI and OpenAPI are independently switchable except that UI requires the document. Enabling UI without OpenAPI fails startup with a sanitized error. Command-line values override environment values, which override the local file. CORS is not configured. CORS is not authentication, and browser controls do not secure these network services. Any enabled listener surface remains subject to administrator-managed trusted-network deployment.
-
-The two Alpaca switches are independent. There is no parent enable switch. Use only documented integration settings. Unknown settings in that new section, malformed boolean values and invalid upload paths cause startup to fail. Check standard error for corrective guidance. Never put credentials in a route or command line.
-
-### Additional upload path
-
-To accept the path pictured in the [WS-5000 manual, Customized screens](https://ambientweather.com/mwdownloads/download/link/id/1081/#page=51), use one of the following equivalent settings. Command-line arguments take precedence over prefixed environment variables, which override the local file.
-
-| Provider | Example |
-|---|---|
-| JSON | `{ "Api": { "IngestionPath": "/data/report/" } }` |
-| Environment | `AmbientWeather_Api__IngestionPath=/data/report/` |
-| Command line | `--Api:IngestionPath=/data/report/` |
-
-Enter only the absolute path starting with a single slash. Use letters A–Z or a–z, digits, hyphen, underscore, dot or tilde in each segment. A trailing slash is optional. Empty segments, dot segments, URL escapes, templates, queries and fragments are rejected. Keep `/metrics` and the `/swagger` subtree free. Leave the query separator out of ALS configuration.
-
-When REST is enabled, choose an upload path separate from its five routes. If paths collide, ALS warns and leaves REST inactive to preserve uploads.
-
-The `/swagger` subtree remains reserved for ingestion-path validation even while documentation is disabled. The receiver keeps `/api/ambientweather/metrics` available alongside the selected path. Both accept normal queries and a leading empty segment such as `?&tempf=67`. The recorded WS-5000 used a manually configured path. Confirm the factory path and query delimiter on your firmware before relying on its defaults.
-
-## AmbientWeather Config
-
-AmbientWeather Local Server can also enrich additional data from the AmbientWeather Network. Some data is only calculated on the AmbientWeather cloud server and is not published by the local Console. To get this information, you need to enable enrichment in this section.
+These are mergeable objects, not extra files automatically loaded by ALS. Use one configuration.local.json. Avoid copying enabled cloud, tracing or safety settings unless needed.
 
 ```json
-"AmbientWeather": {
-  "EnrichFromAmbientWeatherNetwork": true,
-  "UserApiKey": "<your api key>",
-  "ApplicationKey": "<your application key>",
-  "PollingFrequencySeconds": 60
-}
+{"Api":{"HostUrl":"http://*:8080","IngestionPath":"/api/ambientweather/metrics"},"Documentation":{"OpenApiEnabled":false,"SwaggerUIEnabled":false}}
 ```
-
-| Field      | Required | Default | Description |
-|:-----------|:---------|:--------|:------------|
-| EnrichFromAmbientWeatherNetwork | no | `false` | Whether or not to scrape the cloud and enrich additional metrics. [Learn more]({% link integrations/metrics.md %}). |
-| UserApiKey | yes (if enrichment is enabled) | `null` | Your AmbientWeather [User API key](#user-api-key). |
-| ApplicationKey | yes (if enrichment is enabled) | `null` | Your AmbientWeather [Application key](#application-key). |
-| PollingFrequencySeconds | no | `60` | Delay after each cloud polling attempt, in seconds. Failures wait for the same interval before retrying. Requests have a fixed 10-second timeout. Local weather ingestion does not wait for cloud polling. |
-
-Cloud polling uses the existing HTTPS Ambient Weather endpoint. Cancellation during application shutdown stops an active request or polling delay. Release availability checks are optional background work after the API starts. They wait 15 seconds before attempting GitHub and have a 3-second HTTP timeout. DNS, connection, timeout and response failures do not block local ingestion.
-
-### User Api Key
-
-You will have to generate a new Api key (also referred to as a Device Key) for AmbientWeather Local Server to use.  To generate this key:
-
-1. [Login to your AmbientWeather.net account settings](https://ambientweather.net/account)
-1. Near the bottom of your `Account Settings` page, look for the `API Keys` section
-1. Click `Create API Key`
-1. Give your new a key a friendly name in the `Label` column and save
-1. This will be your User API Key
-
-### Application Key
-
-You will have to generate a new Application key for AmbientWeather Local Server to use.  To generate this key:
-
-1. [Login to your AmbientWeather.net account settings](https://ambientweather.net/account)
-1. Near the bottom of your `Account Settings` page, look for the `API Keys` section
-1. Near the bottom of this section, look for 
-  > Developers: An Application Key is also required for each application that you develop. Click here to create one.
-1. Click on the link in that message
-1. Type anything in the provided text box, then click `Create Application Key`
-1. Give your new a key a friendly name in the `Label` column and save
-1. This will be your Application Key
-
-## Observability Config
-
-AmbientWeather Local Server supports publishing OpenTelemetry Metrics, Logs, and Trace. This section provides settings related to those pillars.
-
-The Observability config section contains three main sub-sections:
-
-1. [Metrics](#metrics-config) - Metrics
-1. [Traces](#traces-config) - Traces
-1. [Serilog](#serilog-config) - Logs
 
 ```json
-"Observability": {
-
-    "Metrics": {
-      "Enabled": false
-    },
-
-    "Traces": {
-      "Enabled": false,
-      "AgentHost": "http://localhost",
-      "AgentPort": 4318
-    },
-
-    "Serilog": {
-      "Using": [ "Serilog.Sinks.Console", "Serilog.Sinks.File" ],
-      "MinimumLevel": "Information",
-      "WriteTo": [
-        { "Name": "Console" },
-        {
-          "Name": "File",
-          "Args": {
-            "path": "./output/log.txt",
-            "rollingInterval": "Day",
-            "retainedFileCountLimit": 7
-          }
-        }
-      ]
-    }
-  }
+{"Weather":{"StationLimit":16,"MetricIdentityLimit":64,"Stations":[{"Id":"example-station","SingleSenderLocal":true}],"Local":{"Seconds":180,"Families":{"Temperature":180}},"Cloud":{"Seconds":240,"Families":{}}}}
 ```
-
-### Metrics Config
 
 ```json
-"Metrics": {
-      "Enabled": false
-    }
+{"Observability":{"Metrics":{"Enabled":true,"EnableDotNetRuntimeDebugMetrics":false},"Traces":{"Enabled":false,"AgentHost":"http://localhost","AgentPort":4318},"Serilog":{"Using":["Serilog.Sinks.Console","Serilog.Sinks.File"],"MinimumLevel":{"Default":"Information","Override":{"Microsoft":"Warning"}},"WriteTo":[{"Name":"Console"},{"Name":"File","Args":{"path":"./output/logs.txt"}}]}}}
 ```
-
-| Field      | Required | Default | Description |
-|:-----------|:---------|:--------|:------------|
-| Enabled | no | `false` | Whether or not to expose metrics. Metrics are available at `/metrics` on the configured HTTP listener, unless startup cannot register the exporter. |
-
-If you are using Docker, ensure you have exposed the port from your container.
-
-#### Example Prometheus scraper config
-
-```yaml
-- job_name: 'ambientweather'
-    scrape_interval: 60s
-    static_configs:
-      - targets: [<als-host>:<configured-port>]
-```
-
-### Traces Config
-
-The .NET 10 build sends traces using OTLP over HTTP with Protobuf at `/v1/traces`. Existing Jaeger UDP agent ports such as 6831 cannot receive this format. When tracing is enabled, configure a compatible OTLP HTTP receiver. `AgentHost` defaults to `http://localhost`; `AgentPort` is unset in configuration and the exporter uses 4318.
 
 ```json
-"Traces": {
-      "Enabled": false,
-      "AgentHost": "http://localhost",
-      "AgentPort": 4318
-    }
+{"Integrations":{"RestApi":{"Enabled":true},"InfluxDB":{"Enabled":false,"Endpoint":"https://influx.example.invalid","Org":"example-org","Bucket":"example-weather","TokenFile":"/run/secrets/influxdb-token","AllowInsecureHttp":false},"Alpaca":{"DiscoveryPort":"32227","ObservingConditions":{"Enabled":false,"StationId":"example-station","Source":"Local","UniqueId":"00000000-0000-4000-8000-000000000011","DeviceNumber":"0","Name":"ALS Observing Conditions"},"SafetyMonitor":{"Enabled":false,"UniqueId":"00000000-0000-4000-8000-000000000012","DeviceNumber":"0","Name":"ALS Safety Monitor"}}}}
 ```
 
-| Field      | Required | Default | Description |
-|:-----------|:---------|:--------|:------------|
-| Enabled | no | `false` | Whether or not to generate traces. |
-| AgentHost | no | `http://localhost` | Collector hostname or HTTP(S) origin. Set the port separately. |
-| AgentPort | no | `null` | OTLP HTTP port. The exporter uses 4318 when unset. |
-
-### Serilog Config
-
-```json
-"Serilog": {
-      "Using": [ "Serilog.Sinks.Console", "Serilog.Sinks.File", "Serilog.Sinks.Grafana.Loki" ],
-      "MinimumLevel": {
-        "Default": "Information",
-        "Override": {
-          "Microsoft": "Error",
-          "System": "Error"
-        }
-      },
-      "WriteTo": [
-        { "Name": "Console" },
-        {
-          "Name": "File",
-          "Args": {
-            "path": "./output/log.txt",
-            "rollingInterval": "Day",
-            "retainedFileCountLimit": 7
-          }
-        },
-        {
-          "Name": "GrafanaLoki",
-          "Args": {
-            "uri": "http://logs.example.invalid:3100",
-            "textFormatter": "Serilog.Sinks.Grafana.Loki.LokiJsonTextFormatter, Serilog.Sinks.Grafana.Loki",
-            "labels": [
-              {
-                "key": "app",
-                "value": "p2g"
-              }
-            ]
-          }
-        }]
-}
-```
-
-| Field      | Required | Default | Description |
-|:-----------|:---------|:--------|:------------|
-| Using | no | `null` | A list of sinks you would like use. The valid sinks are listed in the example above. |
-| MinimumLevel | no | `null` | The minimum level to write. `[Verbose, Debug, Information, Warning, Error, Fatal]` |
-| WriteTo | no | `null` | Additional config for various sinks you are writing to. |
-
-More detailed information about configuring Logging can be found on the [Serilog Config Repo](https://github.com/serilog/serilog-settings-configuration#serilogsettingsconfiguration--).
+For AmbientWeather use the [cloud guide]({% link integrations/cloud.md %}). For the complete conditional Safety policy contract and an illustrative JSON policy see [Safety configuration]({% link configuration/safety.md %}). For logging sink arguments and credential considerations see [Logging]({% link administration/logging.md %}). Download the combined [reference configuration]({% link examples/reference.json %}).

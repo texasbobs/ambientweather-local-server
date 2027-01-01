@@ -30,8 +30,11 @@ The local receiver works without a database, monitoring server, ASCOM client, or
 
 ## Installation and downloads
 
-- [Windows and Linux installation information](user-documentation/installation/index.md)
+- [Windows x64](user-documentation/installation/windows.md), [Linux x64](user-documentation/installation/linux-x64.md), and [Linux ARM64 / Raspberry Pi](user-documentation/installation/linux-arm64.md)
+- [End-to-end quick start](user-documentation/getting-started.md)
 - [Docker installation information](user-documentation/installation/docker.md)
+- [Docker Compose](user-documentation/installation/compose.md)
+- [Configuration reference](user-documentation/configuration/json.md) and [downloadable examples](user-documentation/examples/index.md)
 - [Building from source](user-documentation/installation/source.md)
 - [Published downloads](https://github.com/texasbobs/ambientweather-local-server/releases)
 

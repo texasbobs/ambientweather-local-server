@@ -1,0 +1,8 @@
+{
+  "AmbientWeather": {
+    "EnrichFromAmbientWeatherNetwork": false,
+    "PollingFrequencySeconds": 60,
+    "UserApiKey": "",
+    "ApplicationKey": ""
+  }
+}

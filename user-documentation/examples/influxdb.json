@@ -1,0 +1,19 @@
+{
+  "Weather": {
+    "Stations": [
+      {
+        "Id": "example-station",
+        "SingleSenderLocal": true
+      }
+    ]
+  },
+  "Integrations": {
+    "InfluxDB": {
+      "Enabled": true,
+      "Endpoint": "https://influx.example.invalid",
+      "Org": "example-org",
+      "Bucket": "example-weather",
+      "TokenFile": "/run/secrets/influxdb-auth"
+    }
+  }
+}

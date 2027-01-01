@@ -2,17 +2,25 @@
 layout: default
 title: Environment variables
 parent: Configuration
-nav_order: 1
+nav_order: 2
 ---
 
 # Environment variables
 
-All of the values defined in the [Json config file]({% link configuration/json.md %}) can also be defined as environment variables. This functionality is provided by the default dotnet [IConfiguration interface](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/configuration/?view=aspnetcore-5.0#environment-variables-1).
+Use AmbientWeather_ followed by the exact configuration key with colons replaced by double underscores. Values are strings parsed by the same configuration binder. For example:
 
-The variables use the following convention, note the use of both single and double underscores:
-
-```bash
-AMBIENTWEATHER_CONFIGSECTION__CONFIGPROPERTY=value
-
-AMBIENTWEATHER_OBSERVABILITY__METRICS__ENABLED=true
+```sh
+export AmbientWeather_Api__HostUrl=http://127.0.0.1:8091
+export AmbientWeather_Integrations__RestApi__Enabled=true
+./Api
 ```
+
+PowerShell equivalents:
+
+```powershell
+$env:AmbientWeather_Api__HostUrl = 'http://127.0.0.1:8091'
+$env:AmbientWeather_Integrations__RestApi__Enabled = 'true'
+.\Api.exe
+```
+
+For arrays, Weather:Stations:0:Id becomes AmbientWeather_Weather__Stations__0__Id. Command line overrides these variables; variables override configuration.local.json. Restart after edits. Process environments can expose credentials to administrators and diagnostics; prefer owner-restricted configuration and the required InfluxDB TokenFile. Do not dump the environment into logs or support requests.

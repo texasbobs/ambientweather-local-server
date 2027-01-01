@@ -1,0 +1,31 @@
+{
+  "Api": {
+    "HostUrl": "http://*:8080"
+  },
+  "Weather": {
+    "Stations": [
+      {
+        "Id": "example-station",
+        "SingleSenderLocal": true
+      }
+    ]
+  },
+  "Integrations": {
+    "RestApi": {
+      "Enabled": true
+    }
+  },
+  "Observability": {
+    "Metrics": {
+      "Enabled": true
+    },
+    "Serilog": {
+      "MinimumLevel": "Information",
+      "WriteTo": [
+        {
+          "Name": "Console"
+        }
+      ]
+    }
+  }
+}
