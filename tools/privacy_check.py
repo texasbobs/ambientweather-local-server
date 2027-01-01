@@ -84,11 +84,11 @@ def scan(path, data):
                     "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"):
                 continue
             prefix = line[:m.start()]
-            if path == "docs/Gemfile.lock" and prefix.endswith(" ("):
+            if path == "user-documentation/Gemfile.lock" and prefix.endswith(" ("):
                 continue
-            if path == "docs/BASELINE_REPORT.md" and re.search(r"(?:Version=|System.Runtime |NUnit Adapter )$", prefix):
+            if path == "project-docs/BASELINE_REPORT.md" and re.search(r"(?:Version=|System.Runtime |NUnit Adapter )$", prefix):
                 continue
-            if path == "docs/UPSTREAM_ISSUE_REVIEW.md" and "[Bump " in line:
+            if path == "project-docs/UPSTREAM_ISSUE_REVIEW.md" and "[Bump " in line:
                 continue
             if path.endswith(".prom") and prefix.endswith('version="'):
                 continue

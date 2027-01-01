@@ -19,7 +19,7 @@ Evaluate the application/runtime and SDK build stage separately on Linux AMD64 a
 - Require explicit maintainer approval for every unresolved high or critical finding, even when no applicable fix exists.
 - Permit medium and low findings without an available fix subject to documented release disclosure.
 
-Record exceptions in `tools/container_policy.json` with the exact CVE, package, installed version, affected image and architecture, rationale, maintainer approval reference and expiration date. See [dependency maintenance](docs/DEPENDENCY_MAINTENANCE.md) for the full scope and [release review](docs/RELEASE_REVIEW.md) for verification. Functional qualification grants no vulnerability approvals.
+Record exceptions in `tools/container_policy.json` with the exact CVE, package, installed version, affected image and architecture, rationale, maintainer approval reference and expiration date. See [dependency maintenance](project-docs/DEPENDENCY_MAINTENANCE.md) for the full scope and [release review](project-docs/RELEASE_REVIEW.md) for verification. Functional qualification grants no vulnerability approvals.
 
 
 ### Temporary SDK tooling exception

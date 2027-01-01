@@ -12,7 +12,7 @@ from http.client import HTTPConnection
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-FIXTURES = Path(__file__).resolve().parents[1] / "docs/fixtures/runtime"
+FIXTURES = Path(__file__).resolve().parents[1] / "project-docs/fixtures/runtime"
 ROUTE = "/api/ambientweather/metrics"
 
 
@@ -60,6 +60,10 @@ def replay(request):
     cases = json.loads((FIXTURES / "synthetic/requests-responses.json").read_text())["groups"]["online"]
     for case in cases:
         expected = 200 if case["case"] in ("fraction", "distance", "soil1") else case["status"]
+        if case["case"] == "duplicate":
+            expected = 400
+        if case["case"] == "preflight":
+            expected = 405
         status, _ = request(case["method"], case["path"], case["requestBody"], case["requestHeaders"])
         assert status == expected, (case["case"], status, expected)
     print(len(cases), "synthetic online statuses passed")

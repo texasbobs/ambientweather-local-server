@@ -140,7 +140,7 @@ Do not claim that ALS alone guarantees observatory safety. Network failures, hos
 
 ### Repository privacy
 
-- Keep the repository deployment-neutral. Follow CONTRIBUTING.md and the release review in docs/RELEASE_REVIEW.md.
+- Keep the repository deployment-neutral. Follow CONTRIBUTING.md and the release review in project-docs/RELEASE_REVIEW.md.
 - Keep live configurations, captures, logs, backups and original commissioning evidence outside the checkout in owner-only storage. Ignored files are still local disclosure risks.
 - Never include personal paths, addresses, topology, locations, station or device identities, credentials or data source identifiers in source, examples, tests, reports, media or automation. Preserve public attribution and Git authorship.
 - Use documentation networks, reserved example domains, synthetic identifiers and credential file references. Preserve protocol defaults and loopback. Sanitize fixture metadata and timestamps while retaining regression behavior.
@@ -217,7 +217,7 @@ In summaries, validation reports, review requests and other repository work repo
 
 Update relevant documentation when application behavior changes.
 
-Before implementation, review `REQUIREMENTS.md` and the relevant authoritative
+Before implementation, review `project-docs/REQUIREMENTS.md` and the relevant authoritative
 source documents. When approved behavior changes, update the affected
 requirements and source-to-verification traceability in the same change. Obtain
 maintainer approval before changing an established requirement. Preserve stable
@@ -237,7 +237,7 @@ source and build inputs.
 
 Before implementing a task:
 
-1. Review `REQUIREMENTS.md`, relevant source code and project documentation.
+1. Review `project-docs/REQUIREMENTS.md`, relevant source code and project documentation.
 2. Identify affected components and existing behavior.
 3. Identify assumptions, compatibility risks, and dependencies.
 4. Propose an implementation approach for significant architectural changes.

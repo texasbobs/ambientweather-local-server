@@ -42,4 +42,4 @@ These settings were configured manually in GitHub. Recheck them when workflows o
 
 Use squash merges for feature branches into `develop`. Promote `develop` to `main` with a merge commit so the integration history remains visible. GitHub's settings and organization policy can change; verify these values periodically.
 
-These heuristics cannot establish anonymity. Review false positives by context and add narrow exceptions with synthetic tests. Include ignored outputs, Git history, media, compressed files and release bundles in the [release review](docs/RELEASE_REVIEW.md).
+These heuristics cannot establish anonymity. Review false positives by context and add narrow exceptions with synthetic tests. Include ignored outputs, Git history, media, compressed files and release bundles in the [release review](project-docs/RELEASE_REVIEW.md).

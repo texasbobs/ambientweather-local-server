@@ -4,15 +4,15 @@ on:
   push:
     branches: [main, develop]
     paths:
-      - 'docs/Gemfile'
-      - 'docs/Gemfile.lock'
+      - 'user-documentation/Gemfile'
+      - 'user-documentation/Gemfile.lock'
       - 'tools/ruby-audit/**'
       - '.github/workflows/ruby-security.yml'
   pull_request:
     branches: [main, develop]
     paths:
-      - 'docs/Gemfile'
-      - 'docs/Gemfile.lock'
+      - 'user-documentation/Gemfile'
+      - 'user-documentation/Gemfile.lock'
       - 'tools/ruby-audit/**'
       - '.github/workflows/ruby-security.yml'
   schedule:
@@ -44,4 +44,4 @@ jobs:
           bundler-cache: true
       - name: Refresh Ruby advisory database and audit Pages lockfile
         working-directory: tools/ruby-audit
-        run: bundle exec bundle-audit check --gemfile-lock ../../docs/Gemfile.lock --update --verbose
+        run: bundle exec bundle-audit check --gemfile-lock ../../user-documentation/Gemfile.lock --update --verbose
