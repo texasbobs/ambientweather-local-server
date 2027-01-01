@@ -8,6 +8,7 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Changed
 
+- SafetyMonitor now requires `Safety:Timing:EvaluationGapSeconds` and `Safety:Timing:DeliverySeconds` to equal 5. Existing enabled SafetyMonitor configurations with other values remain unsafe until manually updated. If the persistent safety state's policy fingerprint no longer matches, follow the controlled offline migration in `docs/SAFETY_MONITOR.md`; no automatic configuration or safety-state migration occurs.
 - Centralized application build metadata in `src/Directory.Build.props`. Development builds use `0.0.0-dev`; release builds derive the application version from the selected tag. Logs, build metrics, OpenTelemetry resources and Alpaca driver metadata now report the same assembly informational version. REST/OpenAPI and Alpaca interface versions remain independent protocol versions.
 
 ### Removed

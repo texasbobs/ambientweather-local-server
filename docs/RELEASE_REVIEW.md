@@ -8,6 +8,8 @@ For each claimed release target, verify that the exact release artifact can be d
 
 The [installation guide](install/index.md) provides concise platform-specific start guidance. Target runtime qualification does not establish service registration or administrator backup/rollback practices. Those remain deployment-owner responsibilities.
 
+The exact current develop candidate is tracked in the [Phase 9 distribution qualification matrix](PHASE9_DISTRIBUTION_QUALIFICATION.md). Its locally built native candidate packages are not published release downloads. Keep the gate open until the exact tagged release artifact is downloadable and checksummed, all claimed targets have the required build/start evidence, and current-candidate Docker artifacts and hosted evidence are reviewed.
+
 Use [the contributor checks](https://github.com/philosowaffle/ambientweather-local-server/blob/main/CONTRIBUTING.md). Record revision, scope, exceptions, reviewer and decision in a redacted review record. Hold publication while any finding lacks disposition.
 
 1. Verify the exact branch, index, commit and remote refs. Inspect all local refs, reflogs, tags, messages, paths, historical blobs and available unreachable objects in a private workspace. Audit remote-only branches, forks, releases, CI artifacts, logs and published documentation separately. Preserve public attribution and Git authorship.

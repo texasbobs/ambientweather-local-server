@@ -62,6 +62,12 @@ The defined backlog-drain test withheld evaluation for 256 synthetic commits, re
 
 Per `ALS-GOV-028`, `.github/workflows/pr_check.yml` was reviewed: it runs the full unfiltered solution suite on Windows and Linux without path filters, so the safety fixtures are included. `tools/docker-regression/run.sh` tests the packaged app with optional SafetyMonitor disabled and does not exercise or configure it; the safety-only evaluator change does not alter its packaging or container behavior. No hosted workflow or container harness edit was necessary. Local testhost sockets require loopback permission in this environment.
 
+## Distribution, startup and version compatibility
+
+The exact current develop candidate `de73bb3fc719f5343a8b5baf47ea4409128bfa06` was cross-published into self-contained Windows x64, Linux x64 and Linux ARM64 packages from a clean archive. Archive contents, platform headers, app version metadata and SHA-256 digests were verified. The Linux x64 artifact started locally and passed synthetic ingestion, REST status/current snapshot, build-info version and clean-stop checks. The existing version, configuration and safety persistence fixtures passed 145/145. See [`docs/PHASE9_DISTRIBUTION_QUALIFICATION.md`](PHASE9_DISTRIBUTION_QUALIFICATION.md) for the target matrix and checksums.
+
+Windows and Linux ARM64 packages were not executed. Docker Engine and authenticated access to exact-candidate hosted runs were unavailable, so current-candidate Docker AMD64/ARM64 artifact and runtime qualification remains open. Accepted older hosted target evidence is reused only as historical coverage and is not attributed to the `de73bb3` artifact. The development packages are not published downloads; local checksums do not establish published artifact provenance.
+
 Post-change repository checks on the same tracked tree passed: privacy sentinel tests **5/5**, current-tree privacy scan **215 entries / 0 findings**, 199 unique requirement IDs preserved in order, Docker context allowlist static check for every listed input and changed production source, and `git diff --check`. Docker Engine/buildx was unavailable, so a context archive or container build was not performed.
 
 ## Phase 9.4 dependency security review — 2026-12-31
