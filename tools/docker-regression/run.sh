@@ -12,6 +12,22 @@ if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
 fi
 
 IMAGE=$1
+APP_VERSION=${ALS_TEST_APP_VERSION:-$(python3 - <<'PY'
+import os
+import xml.etree.ElementTree as ET
+
+if os.environ.get("ALS_VERSION"):
+    print(os.environ["ALS_VERSION"])
+else:
+    root = ET.parse("src/Directory.Build.props").getroot()
+    for child in root.find("PropertyGroup"):
+        if child.tag == "Version" and child.attrib.get("Condition") == "'$(Version)' == ''":
+            print(child.text.strip())
+            break
+    else:
+        raise SystemExit("Could not determine application version")
+PY
+)}
 ARTIFACT_DIR=${ALS_TEST_ARTIFACT_DIR:-"${RUNNER_TEMP:-${TMPDIR:-/tmp}}/als-docker-regression"}
 WAIT_SECONDS=${ALS_TEST_WAIT_SECONDS:-35}
 if [[ ! $WAIT_SECONDS =~ ^[1-9][0-9]*$ ]]; then
@@ -217,6 +233,12 @@ verify_local_ingestion() {
     record_pass "$label local ingestion returned HTTP 200 and published the temperature metric"
   else
     record_failure "$label local ingestion did not publish the expected temperature metric"
+  fi
+  if python3 -c 'import re,sys; raise SystemExit(0 if re.search(r"^ambientweather_api_build_info\{[^}]*version=\"" + re.escape(sys.argv[1]) + r"\"", sys.stdin.read(), re.M) else 1)' \
+    "$APP_VERSION" <<<"$metrics"; then
+    record_pass "$label metrics build-info version matched $APP_VERSION"
+  else
+    record_failure "$label metrics build-info version did not match the expected application version"
   fi
 }
 

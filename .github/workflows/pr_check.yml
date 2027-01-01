@@ -16,7 +16,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: windows-latest
+            rid: win-x64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -29,6 +33,10 @@ jobs:
       - run: dotnet restore src/AmbientWeatherLocalServer.sln --locked-mode
       - run: dotnet build src/AmbientWeatherLocalServer.sln --no-restore --configuration Release
       - run: dotnet test src/AmbientWeatherLocalServer.sln --no-build --no-restore --configuration Release
+      - name: Test distribution qualification harness
+        run: python -B tools/distribution-regression/test_run.py
+      - name: Build, package and execute the native self-contained distribution
+        run: python -B tools/distribution-regression/run.py --rid ${{ matrix.rid }} --output-directory "${{ runner.temp }}"
   credential-exposure:
     name: Credential and telemetry exposure probes (Linux x64)
     runs-on: ubuntu-latest
@@ -76,8 +84,10 @@ jobs:
       - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
         with:
           dotnet-version: 10.0.x
-      - run: dotnet restore src/Api/Api.csproj --locked-mode
-      - run: dotnet publish src/Api/Api.csproj -c Release -r linux-arm64 --no-restore --self-contained true -o '${{ runner.temp }}/arm64'
+      - name: Verify distribution qualification harness
+        run: python3 -B tools/distribution-regression/test_run.py
+      - name: Build, package and execute the native Linux ARM64 distribution
+        run: python3 -B tools/distribution-regression/run.py --rid linux-arm64 --output-directory '${{ runner.temp }}'
   docker-build:
     name: Container regression and security (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
@@ -113,6 +123,14 @@ jobs:
           push: false
           load: true
           tags: als:ci-${{ matrix.arch }}-${{ github.sha }}
+      - name: Verify loaded image platform and identity
+        run: |
+          set -euo pipefail
+          image_info=$(docker image inspect 'als:ci-${{ matrix.arch }}-${{ github.sha }}' --format '{{.Id}} {{.Os}}/{{.Architecture}}')
+          read -r image_id image_platform <<<"$image_info"
+          test "$image_platform" = '${{ matrix.platform }}'
+          [[ "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "Loaded image identity=$image_id platform=$image_platform"
       - name: Run container regressions
         run: bash tools/docker-regression/run.sh "als:ci-${{ matrix.arch }}-${{ github.sha }}"
       - name: Save application and remediated SDK build environment for isolated scan
