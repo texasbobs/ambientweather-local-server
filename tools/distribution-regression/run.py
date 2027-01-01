@@ -27,9 +27,9 @@ import xml.etree.ElementTree as ET
 
 
 RIDS = {
-    "win-x64": ("Windows", {"amd64", "x86_64"}, "Api.exe", "0x8664"),
-    "linux-x64": ("Linux", {"amd64", "x86_64"}, "Api", "62"),
-    "linux-arm64": ("Linux", {"arm64", "aarch64"}, "Api", "183"),
+    "win-x64": ("Windows", {"amd64", "x86_64"}, "als.exe", "0x8664"),
+    "linux-x64": ("Linux", {"amd64", "x86_64"}, "als", "62"),
+    "linux-arm64": ("Linux", {"arm64", "aarch64"}, "als", "183"),
 }
 APP_VERSION_RE = re.compile(
     r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
@@ -146,19 +146,19 @@ def extract_verified(archive_path: Path, destination: Path, rid: str) -> list[st
 
 def check_package(extracted: Path, names: list[str], rid: str, version: str) -> Path:
     apphost = RIDS[rid][2]
-    required = {apphost, "Api.dll", "Api.deps.json", "Api.runtimeconfig.json"}
+    required = {apphost, "als.dll", "als.deps.json", "als.runtimeconfig.json"}
     required |= {"coreclr.dll", "hostfxr.dll", "hostpolicy.dll"} if rid == "win-x64" else {
         "libcoreclr.so", "libhostfxr.so", "libhostpolicy.so"
     }
     missing = sorted(required.difference(names))
     if missing:
         raise RuntimeError(f"package missing required application/runtime files: {missing}")
-    runtime_config = json.loads((extracted / "Api.runtimeconfig.json").read_text(encoding="utf-8"))
+    runtime_config = json.loads((extracted / "als.runtimeconfig.json").read_text(encoding="utf-8"))
     if runtime_config.get("runtimeOptions", {}).get("framework") or runtime_config.get("runtimeOptions", {}).get("frameworks"):
         raise RuntimeError("self-contained runtimeconfig unexpectedly requires a shared framework")
     apphost_path = extracted / apphost
     verify_binary_header(apphost_path.read_bytes(), rid)
-    assembly = (extracted / "Api.dll").read_bytes()
+    assembly = (extracted / "als.dll").read_bytes()
     if version.encode("ascii") not in assembly:
         raise RuntimeError("application assembly does not contain the expected informational version")
     return apphost_path

@@ -22,10 +22,10 @@ Use an administrative station binding, a distinct stable device GUID, a reviewed
 Stop ALS and isolate equipment before commissioning. For a verified first installation with no previous obligations, use the same working directory, configuration and service identity as normal startup:
 
 ```sh
-./Api --commission-safety --PreviousGuardSeconds=0
+./als --commission-safety --PreviousGuardSeconds=0
 ```
 
-On Windows use `.\Api.exe` with the same arguments. This mode validates the policy, creates als-safety.bin in the configured empty state directory and exits without starting listeners. It cannot overwrite an existing file. Do not commission with the disabled example unchanged: a valid enabled SafetyMonitor policy is required.
+On Windows use `.\als.exe` with the same arguments. This mode validates the policy, creates als-safety.bin in the configured empty state directory and exits without starting listeners. It cannot overwrite an existing file. Do not commission with the disabled example unchanged: a valid enabled SafetyMonitor policy is required.
 
 For a reviewed policy replacement, preserve the prior state offline, use a new empty directory and increment Revision. PreviousGuardSeconds must cover the complete known prior obligation. Unknown history requires supervised review, not an invented zero. No automatic migration is provided. An incompatible or corrupt file must keep the device unsafe; do not delete it to clear a hold.
 

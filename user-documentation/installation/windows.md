@@ -34,7 +34,7 @@ Follow [console configuration]({% link installation/setup-ambientweather-console
 ## Start, verify and stop
 
 ```powershell
-.\Api.exe
+.\als.exe
 ```
 
 Keep this foreground terminal open. Visit `http://127.0.0.1:8080/api/v1/status` and follow [first-observation verification]({% link getting-started.md %}). Expected status has `apiVersion: "v1"`; weather is unavailable until a source reports. Logging output depends on your configured sinks. Press Ctrl+C for graceful shutdown and wait for process exit. Do not treat a missing log line alone as a startup failure.

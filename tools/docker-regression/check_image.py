@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath
 import sys
 import tarfile
 
-REQUIRED = {"app/api/Api", "etc/ssl/certs/ca-certificates.crt"}
+REQUIRED = {"app/api/als", "etc/ssl/certs/ca-certificates.crt"}
 PROHIBITED = {
     ".git", "agents.md", "code-review-report.md", ".env", "configuration.local.json",
     "pyroscope", "entrypoint.sh", "sh", "bash", "dash", "ash", "busybox", "zsh", "ksh",

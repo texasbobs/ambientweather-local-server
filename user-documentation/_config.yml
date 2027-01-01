@@ -45,10 +45,6 @@ heading_anchors: true
 aux_links:
   "GitHub":
     - "//github.com/texasbobs/ambientweather-local-server"
-  "Join the discussion":
-    - "//github.com/texasbobs/ambientweather-local-server/discussions"
-  "Donate":
-    - "https://www.buymeacoffee.com/philosowaffle"
   
 back_to_top: true
 back_to_top_text: "Back to top"

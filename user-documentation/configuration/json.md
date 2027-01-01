@@ -11,53 +11,86 @@ All settings here are startup settings: **restart ALS after every change**, incl
 
 N in station/sink array keys is a zero-based index. Arrays are merged by the .NET configuration provider; review the effective entries when using overrides. Unknown keys under Integrations, Weather and Safety are rejected; do not assume unknown keys elsewhere are validated. Booleans use true/false. Missing required optional-integration settings can disable that integration while ingestion continues; malformed binding types can stop startup.
 
-| Exact key | Type | Default | Purpose | Values, units and interactions | Required | Sensitive handling |
-|---|---|---|---|---|---|---|
-| Api:HostUrl | string | http://*:8080 | Shared HTTP listener. | ASP.NET Core URL binding; use one IPv4 HTTP listener for Alpaca discovery. | Optional | No |
-| Api:IngestionPath | string | /api/ambientweather/metrics | Local GET receiver path. | Literal absolute path; no query, fragment, empty/dot segments; avoid integration routes. | Optional | No |
-| Documentation:OpenApiEnabled | boolean | false | Enable OpenAPI JSON. | true/false; SwaggerUIEnabled requires OpenApiEnabled. | Optional | No |
-| Documentation:SwaggerUIEnabled | boolean | false | Enable Swagger UI. | true/false; SwaggerUIEnabled requires OpenApiEnabled. | Optional | No |
-| AmbientWeather:EnrichFromAmbientWeatherNetwork | boolean | false | Enable optional cloud polling. | true/false; both keys and positive interval needed. | Optional | No |
-| AmbientWeather:UserApiKey | string | unset | Ambient Weather Network credential. | Nonempty when polling enabled. | Required when cloud enabled | Yes; private configuration/environment, never URLs or shared output |
-| AmbientWeather:ApplicationKey | string | unset | Ambient Weather Network credential. | Nonempty when polling enabled. | Required when cloud enabled | Yes; private configuration/environment, never URLs or shared output |
-| AmbientWeather:PollingFrequencySeconds | unsigned 16-bit integer | 60 | Cloud collection interval. | 1–65535 seconds when enabled; respect upstream limits. | Optional | No |
-| Observability:Metrics:Enabled | boolean | false | Enable /metrics and metric collection. | true/false | Optional | No |
-| Observability:Metrics:EnableDotNetRuntimeDebugMetrics | boolean | false | Additional runtime collector diagnostics. | true/false; metrics must be enabled | Optional | No |
-| Observability:Traces:Enabled | boolean | false | Export ALS operation spans through OTLP HTTP/protobuf. | true/false | Optional | No |
-| Observability:Traces:AgentHost | string | http://localhost | Collector URI; exporter uses /v1/traces. | Valid URI; port selected separately. | Optional | No |
-| Observability:Traces:AgentPort | nullable unsigned 16-bit integer | unset; exporter falls back to 4318 | Collector port. | 1–65535 when explicitly set; avoid zero. | Optional | No |
-| Weather:StationLimit | integer | 16 | Maximum stations, including configured entries. | 1–64 | Optional | No |
-| Weather:MetricIdentityLimit | integer | 64 | Maximum public metric identities. | 1–256 | Optional | No |
-| Weather:Stations | array | [] | Explicit administrative bindings. | No more than StationLimit; unique IDs and source bindings. | Optional | No |
-| Weather:Stations:N:Id | string | empty | Public station alias. | Nonblank, at most 64 characters, no control characters; no secrets. | Required binding Id; other fields conditional | No |
-| Weather:Stations:N:LocalMac | nullable string | unset | Private local transport identity. | Nonblank ≤64 characters; no controls; mutually exclusive with SingleSenderLocal. | Conditional | Private transport identity |
-| Weather:Stations:N:CloudMac | nullable string | unset | Private cloud transport identity. | Nonblank ≤64 characters; no controls. | Conditional | Private transport identity |
-| Weather:Stations:N:SingleSenderLocal | boolean | false | Bind one anonymous local sender. | true/false; at least one source binding is required. | Conditional | No |
-| Weather:Local:Seconds | nullable number | 180 | Default sensor max age. | Finite positive seconds ≥0.0000001 and below TimeSpan maximum; equality is stale. | Optional | No |
-| Weather:Local:Families:FAMILY | number | inherits Seconds | Per-family age override. | Same seconds range; family names listed below. | Optional | No |
-| Weather:Cloud:Seconds | nullable number | 3 × polling interval + 60 | Default sensor max age. | Finite positive seconds ≥0.0000001 and below TimeSpan maximum; equality is stale. | Optional | No |
-| Weather:Cloud:Families:FAMILY | number | inherits Seconds | Per-family age override. | Same seconds range; family names listed below. | Optional | No |
-| Integrations:RestApi:Enabled | boolean | false | Enable this output/device. | true/false; disabled output needs no credentials. | Optional | No |
-| Integrations:InfluxDB:Enabled | boolean | false | Enable this output/device. | true/false; disabled output needs no credentials. | Optional | No |
-| Integrations:Alpaca:ObservingConditions:Enabled | boolean | false | Enable this output/device. | true/false; disabled output needs no credentials. | Optional | No |
-| Integrations:Alpaca:SafetyMonitor:Enabled | boolean | false | Enable this output/device. | true/false; disabled output needs no credentials. | Optional | No |
-| Integrations:InfluxDB:Endpoint | string | unset | InfluxDB v2 origin. | HTTPS origin only; no userinfo, path prefix, query or fragment. | Required when InfluxDB enabled | Endpoint/organization/bucket may reveal infrastructure |
-| Integrations:InfluxDB:Org | string | unset | Existing organization. | 1–256 characters. | Required when InfluxDB enabled | Endpoint/organization/bucket may reveal infrastructure |
-| Integrations:InfluxDB:Bucket | string | unset | Existing bucket. | 1–256 characters. | Required when InfluxDB enabled | Endpoint/organization/bucket may reveal infrastructure |
-| Integrations:InfluxDB:TokenFile | string | unset | Read-once bucket-write credential file. | Absolute nonsymlink file, ≤4096 bytes, visible ASCII token without spaces, optional trailing newline; owner-only Unix permissions. | Required when InfluxDB enabled | Private file; never inline token |
-| Integrations:InfluxDB:AllowInsecureHttp | boolean | false | Permit plaintext HTTP to archive. | true/false; true exposes credentials/data on that connection. | Optional | No |
-| Integrations:Alpaca:DiscoveryPort | integer text | 32227 | Shared IPv4 UDP discovery port. | 1–65535 | Optional | No |
-| Integrations:Alpaca:ObservingConditions:UniqueId | string | unset | Stable public device identity. | Nonzero hyphenated GUID; distinct between devices. | Required when enabled | No |
-| Integrations:Alpaca:ObservingConditions:DeviceNumber | unsigned integer text | 0 | Alpaca device number. | 0–4294967295; 0 has widest client compatibility. | Optional | No |
-| Integrations:Alpaca:ObservingConditions:Name | string | ALS Observing Conditions | Public device name. | 1–64 printable ASCII characters. | Optional | No |
-| Integrations:Alpaca:SafetyMonitor:UniqueId | string | unset | Stable public device identity. | Nonzero hyphenated GUID; distinct between devices. | Required when enabled | No |
-| Integrations:Alpaca:SafetyMonitor:DeviceNumber | unsigned integer text | 0 | Alpaca device number. | 0–4294967295; 0 has widest client compatibility. | Optional | No |
-| Integrations:Alpaca:SafetyMonitor:Name | string | ALS Safety Monitor | Public device name. | 1–64 printable ASCII characters. | Optional | No |
-| Integrations:Alpaca:ObservingConditions:StationId | string | unset | Explicit source binding. | Exact administrative station Id. | Required when device enabled | No |
-| Integrations:Alpaca:ObservingConditions:Source | string | unset | Explicit source binding. | Local or Cloud, case-insensitive; no fallback. | Required when device enabled | No |
-| Observability:Serilog:Using | string array | not configured | Logging sink assemblies. | Installed sink assemblies only: Serilog.Sinks.Console, Serilog.Sinks.File, Serilog.Sinks.Grafana.Loki. | Optional | No |
-| Observability:Serilog:MinimumLevel | string or object | Serilog default Information | Logging threshold. | Verbose, Debug, Information, Warning, Error, Fatal; object accepts Default and Override category map. | Optional | No |
-| Observability:Serilog:WriteTo | object array | [] | Configure installed logging sinks. | Each entry has Name and Args. Console: no required Args. File: Args:path required; see logging guide. Loki: Args:uri and optional labels/format settings. | Optional | File paths and remote destinations can expose host details; keep credentials private |
+## HTTP listener and API documentation
+
+| Exact key | Type and default | Purpose and constraints |
+|---|---|---|
+| `Api:HostUrl` | string<br>Default: http://*:8080 | Shared HTTP listener. ASP.NET Core URL binding; use one IPv4 HTTP listener for Alpaca discovery.<br>Required: Optional. Sensitive handling: No. |
+| `Api:IngestionPath` | string<br>Default: /api/ambientweather/metrics | Local GET receiver path. Literal absolute path; no query, fragment, empty/dot segments; avoid integration routes.<br>Required: Optional. Sensitive handling: No. |
+| `Documentation:OpenApiEnabled` | boolean<br>Default: false | Enable OpenAPI JSON. true/false; SwaggerUIEnabled requires OpenApiEnabled.<br>Required: Optional. Sensitive handling: No. |
+| `Documentation:SwaggerUIEnabled` | boolean<br>Default: false | Enable Swagger UI. true/false; SwaggerUIEnabled requires OpenApiEnabled.<br>Required: Optional. Sensitive handling: No. |
+{: .configuration-settings }
+
+## Ambient Weather Network cloud collection
+
+| Exact key | Type and default | Purpose and constraints |
+|---|---|---|
+| `AmbientWeather:EnrichFromAmbientWeatherNetwork` | boolean<br>Default: false | Enable optional cloud polling. true/false; both keys and positive interval needed.<br>Required: Optional. Sensitive handling: No. |
+| `AmbientWeather:UserApiKey` | string<br>Default: unset | Ambient Weather Network credential. Nonempty when polling enabled.<br>Required: Required when cloud enabled. Sensitive handling: Yes; private configuration/environment, never URLs or shared output. |
+| `AmbientWeather:ApplicationKey` | string<br>Default: unset | Ambient Weather Network credential. Nonempty when polling enabled.<br>Required: Required when cloud enabled. Sensitive handling: Yes; private configuration/environment, never URLs or shared output. |
+| `AmbientWeather:PollingFrequencySeconds` | unsigned 16-bit integer<br>Default: 60 | Cloud collection interval. 1–65535 seconds when enabled; respect upstream limits.<br>Required: Optional. Sensitive handling: No. |
+{: .configuration-settings }
+
+## Metrics and tracing
+
+| Exact key | Type and default | Purpose and constraints |
+|---|---|---|
+| `Observability:Metrics:Enabled` | boolean<br>Default: false | Enable /metrics and metric collection. true/false<br>Required: Optional. Sensitive handling: No. |
+| `Observability:Metrics:EnableDotNetRuntimeDebugMetrics` | boolean<br>Default: false | Additional runtime collector diagnostics. true/false; metrics must be enabled<br>Required: Optional. Sensitive handling: No. |
+| `Observability:Traces:Enabled` | boolean<br>Default: false | Export ALS operation spans through OTLP HTTP/protobuf. true/false<br>Required: Optional. Sensitive handling: No. |
+| `Observability:Traces:AgentHost` | string<br>Default: http://localhost | Collector URI; exporter uses /v1/traces. Valid URI; port selected separately.<br>Required: Optional. Sensitive handling: No. |
+| `Observability:Traces:AgentPort` | nullable unsigned 16-bit integer<br>Default: unset; exporter falls back to 4318 | Collector port. 1–65535 when explicitly set; avoid zero.<br>Required: Optional. Sensitive handling: No. |
+{: .configuration-settings }
+
+## Weather stations and freshness
+
+| Exact key | Type and default | Purpose and constraints |
+|---|---|---|
+| `Weather:StationLimit` | integer<br>Default: 16 | Maximum stations, including configured entries. 1–64<br>Required: Optional. Sensitive handling: No. |
+| `Weather:MetricIdentityLimit` | integer<br>Default: 64 | Maximum public metric identities. 1–256<br>Required: Optional. Sensitive handling: No. |
+| `Weather:Stations` | array<br>Default: [] | Explicit administrative bindings. No more than StationLimit; unique IDs and source bindings.<br>Required: Optional. Sensitive handling: No. |
+| `Weather:Stations:N:Id` | string<br>Default: empty | Public station alias. Nonblank, at most 64 characters, no control characters; no secrets.<br>Required: Required binding Id; other fields conditional. Sensitive handling: No. |
+| `Weather:Stations:N:LocalMac` | nullable string<br>Default: unset | Private local transport identity. Nonblank ≤64 characters; no controls; mutually exclusive with SingleSenderLocal.<br>Required: Conditional. Sensitive handling: Private transport identity. |
+| `Weather:Stations:N:CloudMac` | nullable string<br>Default: unset | Private cloud transport identity. Nonblank ≤64 characters; no controls.<br>Required: Conditional. Sensitive handling: Private transport identity. |
+| `Weather:Stations:N:SingleSenderLocal` | boolean<br>Default: false | Bind one anonymous local sender. true/false; at least one source binding is required.<br>Required: Conditional. Sensitive handling: No. |
+| `Weather:Local:Seconds` | nullable number<br>Default: 180 | Default sensor max age. Finite positive seconds ≥0.0000001 and below TimeSpan maximum; equality is stale.<br>Required: Optional. Sensitive handling: No. |
+| `Weather:Local:Families:FAMILY` | number<br>Default: inherits Seconds | Per-family age override. Same seconds range; family names listed below.<br>Required: Optional. Sensitive handling: No. |
+| `Weather:Cloud:Seconds` | nullable number<br>Default: 3 × polling interval + 60 | Default sensor max age. Finite positive seconds ≥0.0000001 and below TimeSpan maximum; equality is stale.<br>Required: Optional. Sensitive handling: No. |
+| `Weather:Cloud:Families:FAMILY` | number<br>Default: inherits Seconds | Per-family age override. Same seconds range; family names listed below.<br>Required: Optional. Sensitive handling: No. |
+{: .configuration-settings }
+
+## Optional integrations
+
+| Exact key | Type and default | Purpose and constraints |
+|---|---|---|
+| `Integrations:RestApi:Enabled` | boolean<br>Default: false | Enable this output/device. true/false; disabled output needs no credentials.<br>Required: Optional. Sensitive handling: No. |
+| `Integrations:InfluxDB:Enabled` | boolean<br>Default: false | Enable this output/device. true/false; disabled output needs no credentials.<br>Required: Optional. Sensitive handling: No. |
+| `Integrations:Alpaca:ObservingConditions:Enabled` | boolean<br>Default: false | Enable this output/device. true/false; disabled output needs no credentials.<br>Required: Optional. Sensitive handling: No. |
+| `Integrations:Alpaca:SafetyMonitor:Enabled` | boolean<br>Default: false | Enable this output/device. true/false; disabled output needs no credentials.<br>Required: Optional. Sensitive handling: No. |
+| `Integrations:InfluxDB:Endpoint` | string<br>Default: unset | InfluxDB v2 origin. HTTPS origin only; no userinfo, path prefix, query or fragment.<br>Required: Required when InfluxDB enabled. Sensitive handling: Endpoint/organization/bucket may reveal infrastructure. |
+| `Integrations:InfluxDB:Org` | string<br>Default: unset | Existing organization. 1–256 characters.<br>Required: Required when InfluxDB enabled. Sensitive handling: Endpoint/organization/bucket may reveal infrastructure. |
+| `Integrations:InfluxDB:Bucket` | string<br>Default: unset | Existing bucket. 1–256 characters.<br>Required: Required when InfluxDB enabled. Sensitive handling: Endpoint/organization/bucket may reveal infrastructure. |
+| `Integrations:InfluxDB:TokenFile` | string<br>Default: unset | Read-once bucket-write credential file. Absolute nonsymlink file, ≤4096 bytes, visible ASCII token without spaces, optional trailing newline; owner-only Unix permissions.<br>Required: Required when InfluxDB enabled. Sensitive handling: Private file; never inline token. |
+| `Integrations:InfluxDB:AllowInsecureHttp` | boolean<br>Default: false | Permit plaintext HTTP to archive. true/false; true exposes credentials/data on that connection.<br>Required: Optional. Sensitive handling: No. |
+| `Integrations:Alpaca:DiscoveryPort` | integer text<br>Default: 32227 | Shared IPv4 UDP discovery port. 1–65535<br>Required: Optional. Sensitive handling: No. |
+| `Integrations:Alpaca:ObservingConditions:UniqueId` | string<br>Default: unset | Stable public device identity. Nonzero hyphenated GUID; distinct between devices.<br>Required: Required when enabled. Sensitive handling: No. |
+| `Integrations:Alpaca:ObservingConditions:DeviceNumber` | unsigned integer text<br>Default: 0 | Alpaca device number. 0–4294967295; 0 has widest client compatibility.<br>Required: Optional. Sensitive handling: No. |
+| `Integrations:Alpaca:ObservingConditions:Name` | string<br>Default: ALS Observing Conditions | Public device name. 1–64 printable ASCII characters.<br>Required: Optional. Sensitive handling: No. |
+| `Integrations:Alpaca:SafetyMonitor:UniqueId` | string<br>Default: unset | Stable public device identity. Nonzero hyphenated GUID; distinct between devices.<br>Required: Required when enabled. Sensitive handling: No. |
+| `Integrations:Alpaca:SafetyMonitor:DeviceNumber` | unsigned integer text<br>Default: 0 | Alpaca device number. 0–4294967295; 0 has widest client compatibility.<br>Required: Optional. Sensitive handling: No. |
+| `Integrations:Alpaca:SafetyMonitor:Name` | string<br>Default: ALS Safety Monitor | Public device name. 1–64 printable ASCII characters.<br>Required: Optional. Sensitive handling: No. |
+| `Integrations:Alpaca:ObservingConditions:StationId` | string<br>Default: unset | Explicit source binding. Exact administrative station Id.<br>Required: Required when device enabled. Sensitive handling: No. |
+| `Integrations:Alpaca:ObservingConditions:Source` | string<br>Default: unset | Explicit source binding. Local or Cloud, case-insensitive; no fallback.<br>Required: Required when device enabled. Sensitive handling: No. |
+{: .configuration-settings }
+
+## Logging
+
+| Exact key | Type and default | Purpose and constraints |
+|---|---|---|
+| `Observability:Serilog:Using` | string array<br>Default: not configured | Logging sink assemblies. Installed sink assemblies only: Serilog.Sinks.Console, Serilog.Sinks.File, Serilog.Sinks.Grafana.Loki.<br>Required: Optional. Sensitive handling: No. |
+| `Observability:Serilog:MinimumLevel` | string or object<br>Default: Serilog default Information | Logging threshold. Verbose, Debug, Information, Warning, Error, Fatal; object accepts Default and Override category map.<br>Required: Optional. Sensitive handling: No. |
+| `Observability:Serilog:WriteTo` | object array<br>Default: [] | Configure installed logging sinks. Each entry has Name and Args. Console: no required Args. File: Args:path required; see logging guide. Loki: Args:uri and optional labels/format settings.<br>Required: Optional. Sensitive handling: File paths and remote destinations can expose host details; keep credentials private. |
+{: .configuration-settings }
 
 Weather family names are Temperature, DewPoint, FeelsLike, Humidity, WindSpeed, Direction, Rain, Pressure, Solar, UV, SoilTemperature, SoilMoisture, CarbonDioxide, Particles, Relay, Leak, Lightning and Battery. Overrides are case-insensitive enum names, not measurement names.
 

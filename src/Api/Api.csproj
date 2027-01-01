@@ -4,6 +4,7 @@
     <!-- Publish only the reviewed web content, never local JSON, logs or captures. -->
     <EnableDefaultContentItems>false</EnableDefaultContentItems>
     <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>als</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 	<GenerateDocumentationFile>true</GenerateDocumentationFile>

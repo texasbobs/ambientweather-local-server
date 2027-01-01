@@ -56,5 +56,24 @@ class UserManualTests(unittest.TestCase):
         self.assertIn('als-data:/app/data', compose)
         self.assertIn('als-output:/app/output', compose)
 
+    def test_configuration_reference_keeps_compact_grouped_tables(self):
+        page = (USER / 'configuration/json.md').read_text()
+        self.assertEqual(page.count('| Exact key | Type and default | Purpose and constraints |'), 6)
+        self.assertEqual(page.count('{: .configuration-settings }'), 6)
+        self.assertEqual(len(re.findall(r'^\| `[^`]+` \|', page, re.M)), 45)
+        css = (USER / '_sass/custom/custom.scss').read_text()
+        self.assertIn('overflow-wrap: anywhere', css)
+        self.assertIn('@media (max-width: 40rem)', css)
+
+    def test_native_executable_and_synthetic_request_examples(self):
+        guide = (USER / 'getting-started.md').read_text()
+        self.assertIn('./als', guide)
+        self.assertIn(r'.\als.exe', guide)
+        self.assertIn('date -u', guide)
+        self.assertIn('Get-Date', guide)
+        self.assertIn('curl.exe --fail-with-body', guide)
+        self.assertEqual(guide.count('--data-urlencode'), 8)
+        self.assertNotIn('python -c', guide)
+
 if __name__ == '__main__':
     unittest.main()

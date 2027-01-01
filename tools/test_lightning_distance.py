@@ -1,4 +1,4 @@
-"""Run with Python 3 and a built Api.dll path. Uses committed fixtures only."""
+"""Run with Python 3 and a built als.dll path. Uses committed fixtures only."""
 import json
 import math
 import os

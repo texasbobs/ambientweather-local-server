@@ -58,7 +58,7 @@ class DistributionRunnerTests(unittest.TestCase):
             root = Path(temp)
             publish = root / "publish"
             publish.mkdir()
-            (publish / "Api.dll").write_bytes(b"api")
+            (publish / "als.dll").write_bytes(b"api")
             (publish / "runtime").mkdir()
             (publish / "runtime/hostfxr.dll").write_bytes(b"runtime")
             package = root / "als-win-x64.zip"
@@ -76,7 +76,7 @@ class DistributionRunnerTests(unittest.TestCase):
             self.assertEqual(manifest["releaseVersion"], "1.2.3-rc.1")
             self.assertEqual(manifest["archiveSha256"], hashlib.sha256(b"package").hexdigest())
             self.assertEqual({entry["path"] for entry in manifest["files"]},
-                             {"Api.dll", "runtime/hostfxr.dll"})
+                             {"als.dll", "runtime/hostfxr.dll"})
             self.assertEqual(manifest["fileCount"], 2)
             with self.assertRaises(RuntimeError):
                 run.retain_package(package, publish, output, "win-x64", "1.2.3-rc.1", "abc123")
@@ -94,7 +94,7 @@ class DistributionRunnerTests(unittest.TestCase):
     def test_shutdown_timeout_invokes_force_cleanup(self):
         process = mock.Mock()
         process.poll.return_value = None
-        process.wait.side_effect = subprocess.TimeoutExpired("Api", 12)
+        process.wait.side_effect = subprocess.TimeoutExpired("als", 12)
         with mock.patch.object(run, "force_cleanup") as cleanup:
             with self.assertRaises(RuntimeError):
                 run.stop_process(process, "linux-x64")

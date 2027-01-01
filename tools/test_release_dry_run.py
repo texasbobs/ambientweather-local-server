@@ -127,10 +127,10 @@ class ReleaseDryRunTests(unittest.TestCase):
             package_name = "als-win-x64-1.2.3.zip"
             package_path = root / package_name
             content = {
-                "Api.exe": b"exe",
-                "Api.dll": b"dll",
-                "Api.deps.json": b"deps",
-                "Api.runtimeconfig.json": b"runtimeconfig",
+                "als.exe": b"exe",
+                "als.dll": b"dll",
+                "als.deps.json": b"deps",
+                "als.runtimeconfig.json": b"runtimeconfig",
                 "coreclr.dll": b"coreclr",
                 "hostfxr.dll": b"hostfxr",
                 "hostpolicy.dll": b"hostpolicy",
@@ -213,9 +213,9 @@ class ReleaseDryRunTests(unittest.TestCase):
             for rid in dry_run.RIDS:
                 suffix = ".zip" if rid == "win-x64" else ".tar.gz"
                 name = f"als-{rid}-{version}{suffix}"
-                required = {"Api.dll", "Api.deps.json", "Api.runtimeconfig.json"}
-                required |= {"Api.exe", "coreclr.dll", "hostfxr.dll", "hostpolicy.dll"} if rid == "win-x64" else {
-                    "Api", "libcoreclr.so", "libhostfxr.so", "libhostpolicy.so"
+                required = {"als.dll", "als.deps.json", "als.runtimeconfig.json"}
+                required |= {"als.exe", "coreclr.dll", "hostfxr.dll", "hostpolicy.dll"} if rid == "win-x64" else {
+                    "als", "libcoreclr.so", "libhostfxr.so", "libhostpolicy.so"
                 }
                 payloads = {path: f"{rid}:{path}".encode() for path in required}
                 archive_path = assets / name

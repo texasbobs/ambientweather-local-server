@@ -50,4 +50,4 @@ COPY --from=build --chown=1017:1017 /build/runtime/output/ ./output/
 
 EXPOSE 8080 8443
 USER 1017:1017
-ENTRYPOINT ["/app/api/Api"]
+ENTRYPOINT ["/app/api/als"]

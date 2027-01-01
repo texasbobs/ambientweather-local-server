@@ -501,7 +501,7 @@
         "resolved": "11.0.0",
         "contentHash": "+boRR9uSKiIPtFeRLGwO5xylhDF80xpwM+dmk5jgIqqeUKLbujGkGICMTKqQrBzKO6fIp8BU8DV6YZkQukqo3A=="
       },
-      "api": {
+      "als": {
         "type": "Project",
         "dependencies": {
           "Common": "[1.0.0, )",

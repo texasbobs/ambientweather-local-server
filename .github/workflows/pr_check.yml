@@ -117,7 +117,7 @@ jobs:
             child_env=("HOME=$runner_home" "PATH=$runner_path" "ALS_PROBE_UID=$runner_uid" "ALS_PROBE_HOME=$runner_home" "ALS_PROBE_PATH=$runner_path")
             if [ -n "$runner_dotnet_root" ]; then child_env+=("DOTNET_ROOT=$runner_dotnet_root"); fi
             exec setpriv --reuid="$runner_uid" --regid="$runner_gid" --init-groups \
-              env "${child_env[@]}" python3 -B tools/test_credentials.py src/Api/bin/Release/net10.0/Api.dll
+              env "${child_env[@]}" python3 -B tools/test_credentials.py src/Api/bin/Release/net10.0/als.dll
           ' bash "$runner_uid" "$runner_gid" "$runner_home" "$runner_path" "$runner_dotnet_root"
   arm64-publish:
     name: Linux ARM64 self-contained publish

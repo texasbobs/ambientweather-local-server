@@ -12,7 +12,7 @@ Use AmbientWeather_ followed by the exact configuration key with colons replaced
 ```sh
 export AmbientWeather_Api__HostUrl=http://127.0.0.1:8091
 export AmbientWeather_Integrations__RestApi__Enabled=true
-./Api
+./als
 ```
 
 PowerShell equivalents:
@@ -20,7 +20,7 @@ PowerShell equivalents:
 ```powershell
 $env:AmbientWeather_Api__HostUrl = 'http://127.0.0.1:8091'
 $env:AmbientWeather_Integrations__RestApi__Enabled = 'true'
-.\Api.exe
+.\als.exe
 ```
 
 For arrays, Weather:Stations:0:Id becomes AmbientWeather_Weather__Stations__0__Id. Command line overrides these variables; variables override configuration.local.json. Restart after edits. Process environments can expose credentials to administrators and diagnostics; prefer owner-restricted configuration and the required InfluxDB TokenFile. Do not dump the environment into logs or support requests.

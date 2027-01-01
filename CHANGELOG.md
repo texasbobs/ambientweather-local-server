@@ -87,6 +87,7 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Changed
 
+- Native application commands are now `als` on Linux and `als.exe` on Windows. Administrators upgrading an earlier installation must update service or task commands, process checks and scripts that invoke `Api` or `Api.exe`. The packaged assembly and Docker entrypoint use the same new identity. Configuration keys, HTTP routes and persistent safety state are unchanged; stop the old process before starting the new package.
 - SafetyMonitor requires `Safety:Timing:EvaluationGapSeconds` and `Safety:Timing:DeliverySeconds` to equal 5. Existing enabled configurations with other values remain unsafe until manually updated. A persistent safety-state policy fingerprint mismatch requires the controlled offline procedure in `project-docs/SAFETY_MONITOR.md`; ALS does not automatically migrate configuration or safety state.
 - Release builds use application version `1.0.0-preview.1`; API and Alpaca interface versions remain independent protocol versions.
 - The standalone legacy WebUI was retired. Swagger UI and the runtime OpenAPI document remain available.

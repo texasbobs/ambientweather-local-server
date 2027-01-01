@@ -45,7 +45,7 @@ internal sealed class EndpointHost : IAsyncDisposable
 		listener.Stop();
 		Client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
 			{ BaseAddress = new Uri(url), Timeout = TimeSpan.FromSeconds(3) };
-		start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Api.dll"));
+		start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "als.dll"));
 		start.ArgumentList.Add($"--Api:HostUrl={url}");
 		foreach (var arg in arguments) start.ArgumentList.Add(arg);
 		_server = Process.Start(start) ?? throw new InvalidOperationException("Could not start ALS test host.");

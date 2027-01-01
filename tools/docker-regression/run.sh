@@ -246,7 +246,7 @@ verify_effective_app_identity() {
   local name=$1 label=$2 identity entrypoint
   identity=$(docker inspect --format '{{.Config.User}}' "$name" 2>/dev/null || true)
   entrypoint=$(docker inspect --format '{{json .Config.Entrypoint}}' "$name" 2>/dev/null || true)
-  if [[ $identity == 1017:1017 && $entrypoint == '["/app/api/Api"]' ]]; then
+  if [[ $identity == 1017:1017 && $entrypoint == '["/app/api/als"]' ]]; then
     record_pass "$label launches the API directly with configured UID/GID 1017:1017"
   else
     record_failure "$label runtime user/entrypoint were '${identity:-not found}'/'${entrypoint:-not found}'"

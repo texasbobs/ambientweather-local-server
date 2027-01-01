@@ -149,9 +149,9 @@ def verify_distribution(directory: Path, rid: str, version: str, revision: str) 
         expected[name] = (entry.get("size"), entry.get("sha256"))
     if len(actual) != manifest.get("fileCount") or actual != expected:
         raise ValueError(f"package contents do not match the file manifest for {rid}")
-    required = {"Api.dll", "Api.deps.json", "Api.runtimeconfig.json"}
-    required |= {"Api.exe", "coreclr.dll", "hostfxr.dll", "hostpolicy.dll"} if rid == "win-x64" else {
-        "Api", "libcoreclr.so", "libhostfxr.so", "libhostpolicy.so"
+    required = {"als.dll", "als.deps.json", "als.runtimeconfig.json"}
+    required |= {"als.exe", "coreclr.dll", "hostfxr.dll", "hostpolicy.dll"} if rid == "win-x64" else {
+        "als", "libcoreclr.so", "libhostfxr.so", "libhostpolicy.so"
     }
     if not required.issubset(actual):
         raise ValueError(f"package is missing required application/runtime files for {rid}")

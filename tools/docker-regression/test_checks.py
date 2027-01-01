@@ -50,7 +50,7 @@ class ImageTests(unittest.TestCase):
             self.member("etc/dpkg/origins/default", tarfile.REGTYPE),
             self.member("etc/dpkg/origins/default", tarfile.SYMTYPE, target="../../bin/tool"),
             self.member("var/lib/dpkg/status", tarfile.REGTYPE, 0o701),
-            self.member("var/lib/dpkg/status", tarfile.LNKTYPE, target="app/api/Api"),
+            self.member("var/lib/dpkg/status", tarfile.LNKTYPE, target="app/api/als"),
             self.member("var/lib/dpkg/extra", tarfile.REGTYPE, 0o755),
             self.member("opt/tools/dpkg", tarfile.REGTYPE, 0o755),
             self.member("opt/tools/dpkg-deb", tarfile.REGTYPE, 0o755),
@@ -61,7 +61,7 @@ class ImageTests(unittest.TestCase):
                 self.assertEqual([item.name], self.check(item)[1])
 
     def test_runtime(self):
-        entries = ["app/api/Api", "etc/ssl/certs/ca-certificates.crt", "usr/share/dotnet",
+        entries = ["app/api/als", "etc/ssl/certs/ca-certificates.crt", "usr/share/dotnet",
                    "usr/share/dotnet/shared/Microsoft.NETCore.App/System.IO.Hashing.dll"]
         self.assertEqual(([], []), self.check(*[(name, b"x") for name in entries],
                                               ("app/configuration.local.json", b"example")))
@@ -69,13 +69,13 @@ class ImageTests(unittest.TestCase):
     def test_prohibited(self):
         for name in ("bin/sh", "usr/bin/bash", "bin/dash", "bin/ash", "bin/busybox",
                      "usr/bin/apt-get", "usr/bin/dpkg", "sbin/apk", "bin/yum", "bin/dnf",
-                     "app/api/Api.PDB", "app/.git/config", "app/.env", "app/AGENTS.md",
-                     "app/code-review-report.md", "app/api/Api.csproj", "app/entrypoint.sh",
+                     "app/api/als.PDB", "app/.git/config", "app/.env", "app/AGENTS.md",
+                     "app/code-review-report.md", "app/api/als.csproj", "app/entrypoint.sh",
                      "usr/bin/pyroscope", "app/configuration.local.json"):
             with self.subTest(name=name):
                 missing, forbidden = self.check((name, b"unexpected"))
                 self.assertEqual([name], forbidden)
-                self.assertEqual(["app/api/Api", "etc/ssl/certs/ca-certificates.crt"], missing)
+                self.assertEqual(["app/api/als", "etc/ssl/certs/ca-certificates.crt"], missing)
 
 
 class EvidenceTests(unittest.TestCase):

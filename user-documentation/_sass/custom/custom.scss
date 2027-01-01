@@ -1,0 +1,18 @@
+// Keep long setting keys and endpoint paths inside the content area.
+.main-content .configuration-settings { table-layout: fixed; width: 100%; }
+.main-content .table-wrapper th,
+.main-content .table-wrapper td { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.main-content .table-wrapper code { white-space: normal; overflow-wrap: anywhere; }
+.main-content .configuration-settings th:first-child,
+.main-content .configuration-settings td:first-child { width: 32%; }
+.main-content .configuration-settings th:nth-child(2),
+.main-content .configuration-settings td:nth-child(2) { width: 23%; }
+.main-content .configuration-settings th:nth-child(3),
+.main-content .configuration-settings td:nth-child(3) { width: 45%; }
+@media (max-width: 40rem) {
+  .main-content .configuration-settings thead { display: none; }
+  .main-content .configuration-settings tbody tr { display: block; border-bottom: 1px solid; }
+  .main-content .configuration-settings tbody td { display: block; width: 100% !important; border-left: 0; }
+  .main-content .configuration-settings tbody td:nth-child(2)::before { content: "Type and default: "; font-weight: 600; }
+  .main-content .configuration-settings tbody td:nth-child(3)::before { content: "Purpose and constraints: "; font-weight: 600; }
+}

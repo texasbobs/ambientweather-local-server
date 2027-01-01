@@ -14,7 +14,7 @@ public class VersionMetadataTests
 		{
 			typeof(Constants).Assembly,
 			Assembly.Load("Core"),
-			Assembly.Load("Api"),
+			Assembly.Load("als"),
 			typeof(VersionMetadataTests).Assembly
 		};
 		var versions = assemblies.Select(assembly => assembly
