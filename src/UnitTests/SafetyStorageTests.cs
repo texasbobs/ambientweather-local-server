@@ -119,7 +119,7 @@ public sealed partial class SafetyTests
 		else
 		{
 			Start(false);
-			Reason(_worker.Read(), "restart_guard");
+			Reason(_worker.Read(), "initializing");
 			Assert.That(Next().IsSafe, Is.False);
 		}
 	}
@@ -167,6 +167,8 @@ public sealed partial class SafetyTests
 		{
 			_worker.Step(_disk!);
 			Reason(_worker.Read(), race == "fault" ? "delivery_gap" : "humidity_high");
+			if (race == "newHazard")
+				Assert.That(_disk!.OutstandingHolds, Does.Contain("humidity/humidity_high"));
 		}
 	}
 
@@ -234,7 +236,7 @@ public sealed partial class SafetyTests
 		File.WriteAllBytes(FileName, earlier);
 		_clock.Advance(5000);
 		Start(false);
-		Reason(_worker.Read(), "restart_guard");
+		Reason(_worker.Read(), "initializing");
 		Assert.That(Next().IsSafe, Is.False);
 		Assert.That(Next().IsSafe, Is.True);
 	}
@@ -250,9 +252,14 @@ public sealed partial class SafetyTests
 		_settings.State = _settings.State with { Revision = 2, Directory = _directory.CreateSubdirectory("migrated").FullName };
 		Reservation.Commission(Policy, prior);
 		Start(false);
-		Reason(Next(), "restart_guard");
-		_clock.Advance(7);
+		Reason(_worker.Read(), "initializing");
+		for (var second = 0; second < 7; second++)
+		{
+			_clock.Advance(1);
+			_worker.Step(_disk!);
+		}
 		Assert.That(Next().IsSafe, Is.False);
-		Assert.That(Next().IsSafe, Is.True);
+		var recovered = Next();
+		Assert.That(recovered.IsSafe, Is.True, string.Join(",", recovered.Reasons.Select(x => x.Code)));
 	}
 }

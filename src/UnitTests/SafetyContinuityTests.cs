@@ -28,13 +28,103 @@ public sealed partial class SafetyTests
 	{
 		internal StationFeed Feed = null!;
 		internal readonly Queue<Publication> Pending = new();
+		internal Action? OnProject;
 		public void Attach(StationFeed feed) => store.Attach(Feed = feed);
 		public Cursor Capture(bool dequeue)
 		{
 			if (!dequeue || Pending.Count == 0) return store.Capture(dequeue);
 			return store.Capture(false) with { Next = Pending.Dequeue() };
 		}
-		public StationView Project(Entry entry, Instant now) => store.Project(entry, now);
+		public StationView Project(Entry entry, Instant now)
+		{
+			OnProject?.Invoke();
+			return store.Project(entry, now);
+		}
+	}
+
+	private ControlledSource StartControlledClear()
+	{
+		var policy = Policy;
+		Reservation.Commission(policy, 0);
+		_disk = Reservation.Open(policy);
+		_store = new(_weather, _clock);
+		var source = new ControlledSource(_store);
+		_worker = new(policy, source);
+		_worker.Step(_disk);
+		for (var second = 0; second < policy.Guard; second++)
+		{
+			_clock.Advance(1);
+			_worker.Step(_disk);
+		}
+		Assert.That(Next().IsSafe, Is.False);
+		Assert.That(Next().IsSafe, Is.True);
+		return source;
+	}
+
+	[TestCase(4.999, true)]
+	[TestCase(5.0, false)]
+	[TestCase(5.001, false)]
+	public void ProgressDeadlineIsStrictAtFiveSeconds(double elapsed, bool expectedSafe)
+	{
+		StartControlledClear();
+		_clock.Advance(elapsed);
+		var decision = _worker.Read();
+		Assert.That(decision.IsSafe, Is.EqualTo(expectedSafe));
+		if (!expectedSafe) Reason(decision, "evaluation_gap");
+	}
+
+	[Test]
+	public async Task StalledEvaluationAndLateCompletionCannotRenewExpiredProgress()
+	{
+		_settings.Timing = _settings.Timing with { StorageTimeoutSeconds = 10 };
+		var source = StartControlledClear();
+		using var entered = new ManualResetEventSlim();
+		using var release = new ManualResetEventSlim();
+		source.OnProject = () =>
+		{
+			entered.Set();
+			if (!release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException();
+		};
+		var step = Task.Run(() => _worker.Step(_disk!));
+		try
+		{
+			Assert.That(entered.Wait(TimeSpan.FromSeconds(3)), Is.True);
+			_clock.Advance(5);
+			Reason(_worker.Read(), "evaluation_gap");
+		}
+		finally { release.Set(); }
+		await step;
+		source.OnProject = null;
+		_worker.Step(_disk!);
+		Assert.That(_worker.Read().IsSafe, Is.False);
+		Reason(_worker.Read(), "evaluation_gap");
+	}
+
+	[Test]
+	public void DelayedScheduledWakeCannotClearAnExpiredProgressDeadline()
+	{
+		StartControlledClear();
+		Assert.That(_worker.Step(_disk!), Is.LessThanOrEqualTo(TimeSpan.FromSeconds(1)));
+		_clock.Advance(5.001);
+		_worker.Step(_disk!);
+		Reason(_worker.Read(), "evaluation_gap");
+		Assert.That(_worker.Read().IsSafe, Is.False);
+	}
+
+	[Test]
+	public void UnevaluatedObservationsVetoSafeThroughOrderedBacklogRecovery()
+	{
+		StartControlledClear();
+		_clock.Advance(1);
+		Send(95);
+		_clock.Advance(1);
+		Send();
+		Assert.That(_worker.Read().IsSafe, Is.False);
+		_worker.Step(_disk!);
+		Assert.That(_worker.Read().IsSafe, Is.False);
+		_worker.Step(_disk!);
+		Reason(_worker.Read(), "minimum_hold");
+		Assert.That(_worker.Read().IsSafe, Is.False);
 	}
 
 	[Test]
@@ -76,7 +166,11 @@ public sealed partial class SafetyTests
 		_store = new(_weather, _clock);
 		_worker = new(policy, _store);
 		_worker.Step(_disk);
-		_clock.Advance(policy.Guard);
+		for (var second = 0; second < policy.Guard; second++)
+		{
+			_clock.Advance(1);
+			_worker.Step(_disk);
+		}
 		Next();
 		Assert.That(Next().IsSafe, Is.True);
 		// Corrupt only this isolated fixture after policy admission. Force
@@ -140,7 +234,7 @@ public sealed partial class SafetyTests
 	}
 
 	[Test]
-	public void ZoneDoesNotAffectUtcAndStaleIntervalCannotHideBetweenSteps()
+	public void ZoneDoesNotAffectUtcAndMissedProgressCannotHide()
 	{
 		var clock = new FaultClock();
 		_clock = clock;
@@ -148,9 +242,10 @@ public sealed partial class SafetyTests
 		clock.Zone = TimeZoneInfo.FindSystemTimeZoneById("Pacific/Auckland");
 		Assert.That(_worker.Read().IsSafe, Is.True);
 		clock.Advance(10);
+		Reason(_worker.Read(), "evaluation_gap");
 		Send();
 		_worker.Step(_disk!);
-		Reason(_worker.Read(), "stale");
+		Assert.That(_worker.Read().IsSafe, Is.False);
 		Assert.That(Next().IsSafe, Is.False);
 	}
 

@@ -25,7 +25,7 @@ public sealed partial class SafetyTests
 		_weather = new() { Stations = [new() { Id = "garden", SingleSenderLocal = true, CloudMac = "cloud" }] };
 		_settings = new()
 		{
-			StationId = "garden", Source = "Local", Timing = new(20, 15, 5, 2, 1, 2, 10, 2),
+			StationId = "garden", Source = "Local", Timing = new(20, 5, 5, 2, 1, 2, 10, 2),
 			State = new(_directory.FullName, Guid.NewGuid(), 1),
 			RequiredSensors = new() { ["Humidity"] = new(10) },
 			Rules = new()
@@ -53,7 +53,11 @@ public sealed partial class SafetyTests
 		_worker = new(policy, _store);
 		Assert.That(_worker.Read().IsSafe, Is.False);
 		_worker.Step(_disk);
-		_clock.Advance(policy.Guard);
+		for (var second = 0; second < _disk.Guard; second++)
+		{
+			_clock.Advance(1);
+			_worker.Step(_disk);
+		}
 	}
 
 	private void Send(int humidity = 50, double gust = 0, double rain = 0, double daily = 0, int delay = 0, double wind = 0)
@@ -110,15 +114,15 @@ public sealed partial class SafetyTests
 	}
 
 	[Test]
-	public void StalledWorkerAndDelayedDeliveryBothBlock()
+	public void StalledWorkerAndDelayedObservationBothBlock()
 	{
 		Clear();
 		_clock.Advance(1);
 		Send();
 		_clock.Advance(5);
 		_worker.Step(_disk!);
-		Reason(_worker.Read(), "delivery_gap");
-		_clock.Advance(15);
+		Reason(_worker.Read(), "evaluation_gap");
+		_clock.Advance(5);
 		Reason(_worker.Read(), "evaluation_gap");
 	}
 
@@ -180,6 +184,7 @@ public sealed partial class SafetyTests
 			var allocated = GC.GetAllocatedBytesForCurrentThread();
 			var times = new double[256];
 			double flush = 0;
+			double drainMs = 0;
 			for (var i = 0; i < times.Length; i++)
 			{
 				var begin = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -191,11 +196,15 @@ public sealed partial class SafetyTests
 			{
 				Reason(_worker.Read(), "delivery_gap");
 				Assert.That(_worker.Retention, Is.EqualTo((64, 3L)));
+				var drainStart = System.Diagnostics.Stopwatch.GetTimestamp();
 				var write = System.Diagnostics.Stopwatch.GetTimestamp();
 				_worker.Step(_disk!);
 				flush = System.Diagnostics.Stopwatch.GetElapsedTime(write).TotalMilliseconds;
 				Assert.That(_disk!.Generation, Is.EqualTo(3));
 				for (var i = 1; i < 64; i++) _worker.Step(_disk!);
+				var drain = System.Diagnostics.Stopwatch.GetElapsedTime(drainStart);
+				Assert.That(drain, Is.LessThanOrEqualTo(TimeSpan.FromMilliseconds(5000)));
+				drainMs = drain.TotalMilliseconds;
 				Assert.That(_worker.Read().ProcessedVersion, Is.EqualTo(256));
 				Assert.That(_worker.Read().IsSafe, Is.False);
 				_clock.Advance(Policy.Guard);
@@ -203,7 +212,7 @@ public sealed partial class SafetyTests
 				Assert.That(Next().IsSafe, Is.True);
 			}
 			Array.Sort(times);
-			TestContext.Out.WriteLine($"Burst enabled={enabled} flushStep={flush:F2}ms writes={_disk?.Generation - 2 ?? 0}, p50={times[128]:F1}us p99={times[253]:F1}us " +
+			TestContext.Out.WriteLine($"Burst enabled={enabled} backlogDrain={drainMs:F1}ms flushStep={flush:F2}ms writes={_disk?.Generation - 2 ?? 0}, p50={times[128]:F1}us p99={times[253]:F1}us " +
 				$"cpu={(process.TotalProcessorTime - cpu).TotalMilliseconds:F1}ms allocated={GC.GetAllocatedBytesForCurrentThread()-allocated}");
 		}
 	}
@@ -218,6 +227,8 @@ public sealed partial class SafetyTests
 	[TestCase("hysteresis")]
 	[TestCase("empty")]
 	[TestCase("disabledCloud")]
+	[TestCase("progressTimeout")]
+	[TestCase("deliveryAge")]
 	public void InvalidPolicyCannotArm(string defect)
 	{
 		var rule = _settings.Rules["humidity"];
@@ -233,6 +244,8 @@ public sealed partial class SafetyTests
 			case "hysteresis": _settings.Rules["humidity"] = rule with { Clear = 80 }; break;
 			case "empty": _settings.Rules["humidity"] = new(false); break;
 			case "disabledCloud": _settings.Source = "Cloud"; break;
+			case "progressTimeout": _settings.Timing = _settings.Timing with { EvaluationGapSeconds = 6 }; break;
+			case "deliveryAge": _settings.Timing = _settings.Timing with { DeliverySeconds = 6 }; break;
 		}
 		Assert.Catch(() => Policy.Create(_settings, _weather, false, 60));
 	}
@@ -259,6 +272,17 @@ public sealed partial class SafetyTests
 	{
 		_settings.RequiredSensors["WindGustMph"] = new(10);
 		_settings.Rules["gust"] = new(true, 3, 1, 2, 10, 6, 2, 4, immediate);
+	}
+
+	[Test]
+	public void DurableSafetyStatePreservesUnionOfOutstandingHazards()
+	{
+		Gust();
+		Clear();
+		var decision = Next(95, 40);
+		Reason(decision, "humidity_high");
+		Reason(decision, "gust_high");
+		Assert.That(_disk!.OutstandingHolds, Is.EquivalentTo(new[] { "humidity/humidity_high", "gust/gust_high" }));
 	}
 
 	[Test]
@@ -358,8 +382,9 @@ public sealed partial class SafetyTests
 	[Test]
 	public void ExpiryIsStrictEvenBetweenWakes()
 	{
+		_settings.RequiredSensors["Humidity"] = new(3);
 		Clear();
-		_clock.Advance(10);
+		_clock.Advance(3);
 		Reason(_worker.Read(), "stale");
 		Send();
 		_worker.Step(_disk!);
@@ -399,7 +424,7 @@ public sealed partial class SafetyTests
 		_worker.Dispose();
 		_clock.Advance(3600);
 		Start(false);
-		Reason(_worker.Read(), "restart_guard");
+		Reason(_worker.Read(), "initializing");
 		Assert.That(Next().IsSafe, Is.False);
 		Assert.That(Next().IsSafe, Is.True);
 	}

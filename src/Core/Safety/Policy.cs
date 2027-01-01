@@ -49,8 +49,8 @@ internal sealed record Policy(StationId Station, Source Source, Timing Timing, S
 		};
 		var local = source == Source.Local;
 		var t = s.Timing;
-		Require(Duration(t.SilenceSeconds) && t.EvaluationGapSeconds >= 2 && Duration(t.EvaluationGapSeconds)
-			&& Duration(t.DeliverySeconds) && Duration(t.ClockToleranceSeconds) && Duration(t.RecoverySeconds)
+		Require(Duration(t.SilenceSeconds) && t.EvaluationGapSeconds == 5 && t.DeliverySeconds == 5
+			&& Duration(t.ClockToleranceSeconds) && Duration(t.RecoverySeconds)
 			&& Count(t.ClearObservations) && Duration(t.StorageCheckSeconds) && Duration(t.StorageTimeoutSeconds));
 		Require(s.State.InstallationId != Guid.Empty && s.State.Revision > 0 && Path.IsPathFullyQualified(s.State.Directory)
 			&& !s.State.Directory.StartsWith("//", StringComparison.Ordinal)

@@ -30,6 +30,7 @@ internal sealed class Reservation : IDisposable
 	private Slot _current = null!;
 	internal int Guard => _current.Guard;
 	internal long Generation => _current.Generation;
+	internal string[] OutstandingHolds => [.. _current.Holds];
 
 	private static string Location(Policy policy)
 	{

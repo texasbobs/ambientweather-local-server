@@ -122,6 +122,7 @@ See the [architecture](docs/PHASE7_ARCHITECTURE.md), [configuration and commissi
 - [x] Implement humidity and dew point spread rules.
 - [x] Implement configurable hysteresis and recovery periods.
 - [x] Implement persistent safety holds.
+- [x] Implement and locally qualify the approved safety progress, delivery, persistence and backlog decisions in `ALS-SAF-024`, `ALS-SAF-026`, `ALS-SAF-027` and `ALS-SAF-029`. The fixed synthetic 64-entry backlog drained in 11.3 ms against the 5,000 ms software target; physical storage, platform, endurance, client-loss and site commissioning qualification remain separate.
 - [x] Implement machine-readable safety reasons.
 - [x] Implement Alpaca SafetyMonitor device.
 - [x] Exercise software failure injection, independent reference replay and Alpaca conformance.

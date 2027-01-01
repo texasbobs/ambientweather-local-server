@@ -5,8 +5,8 @@ namespace Core.Safety;
 
 internal sealed class SafetyWorker : BackgroundService
 {
-	private sealed record Published(Decision Decision, long Version, long Fault, Instant At, Instant Anchor,
-		long Expiry, long StorageDeadline);
+	private sealed record Published(Decision Decision, long Version, long Fault, Instant EvaluatedAt, Instant ProgressAt,
+		Instant Anchor, long Expiry, long StorageDeadline);
 	private readonly Policy _policy;
 	private readonly IStationFeedSource _store;
 	private readonly StationFeed _feed;
@@ -14,7 +14,8 @@ internal sealed class SafetyWorker : BackgroundService
 	private volatile string _status = "initializing";
 	private volatile bool _stopping;
 	private bool _failed;
-	private Instant _anchor, _last;
+	private Instant _anchor;
+	private Instant? _progress;
 	private Entry? _entry;
 	private Evaluator? _rules;
 	private long _version, _fault, _expiry = long.MaxValue, _storageDeadline, _sequence;
@@ -38,8 +39,11 @@ internal sealed class SafetyWorker : BackgroundService
 			now.Utc < last.Utc || now.InvalidThrough != last.InvalidThrough ||
 			(now.Utc - anchor.Utc - now.Since(anchor.Ticks)).Duration() >= TimeSpan.FromSeconds(Limits.ClockToleranceSeconds))
 			return "clock_fault";
-		return now.Since(last.Ticks) >= TimeSpan.FromSeconds(Limits.EvaluationGapSeconds) ? "evaluation_gap" : null;
+		return null;
 	}
+
+	private bool ProgressExpired(Instant now, Instant progress) => now.Frequency != progress.Frequency ||
+		now.Ticks < progress.Ticks || now.Since(progress.Ticks) >= TimeSpan.FromSeconds(Limits.EvaluationGapSeconds);
 
 	internal Decision Read()
 	{
@@ -51,10 +55,15 @@ internal sealed class SafetyWorker : BackgroundService
 			var (now, head, fault, _) = _store.Capture(false);
 			if (_stopping) return Decision.Fault("stopping");
 			if (!ReferenceEquals(saved, _published)) return Decision.Fault("delivery_pending");
-			if (ClockIssue(now, saved.At, saved.Anchor) is { } issue)
+			if (ClockIssue(now, saved.ProgressAt, saved.Anchor) is { } issue)
 			{
 				_feed.Invalidate();
 				return Decision.Fault(issue);
+			}
+			if (ProgressExpired(now, saved.ProgressAt))
+			{
+				_feed.Invalidate();
+				return Decision.Fault("evaluation_gap");
 			}
 			if (fault != saved.Fault) return Decision.Fault("delivery_gap");
 			if (head != saved.Version)
@@ -97,7 +106,10 @@ internal sealed class SafetyWorker : BackgroundService
 	private TimeSpan Process(Reservation disk)
 	{
 		var (now, head, fault, next) = _store.Capture(true);
-		var issue = _rules == null ? "restart_guard" : ClockIssue(now, _last, _anchor);
+		var previousProgress = _progress;
+		var issue = _rules == null ? "restart_guard" : previousProgress is { } last
+			? ClockIssue(now, last, _anchor) : "restart_guard";
+		if (issue == null && previousProgress is { } progress && ProgressExpired(now, progress)) issue = "evaluation_gap";
 		if (_fault != fault) issue = "delivery_gap";
 		if (_rules != null && now.Ticks >= _expiry) issue ??= "stale";
 		if (_storageDeadline != 0 && now.Ticks >= _storageDeadline) issue ??= "storage_fault";
@@ -130,7 +142,6 @@ internal sealed class SafetyWorker : BackgroundService
 			_anchor = now;
 			_rules = new(_policy, now, disk.Guard, issue);
 		}
-		_last = now;
 		_fault = fault;
 		var result = _rules!.Evaluate(_entry == null ? null : _store.Project(_entry, now), now);
 		_expiry = result.Expiry;
@@ -150,9 +161,19 @@ internal sealed class SafetyWorker : BackgroundService
 		if (verify) _storageDeadline = now.After(TimeSpan.FromSeconds(Limits.StorageCheckSeconds + Limits.StorageTimeoutSeconds));
 		if (ClockIssue(end.Now, now, _anchor) != null)
 			_feed.Invalidate();
+		var progressBaseline = previousProgress ?? now;
+		if (ProgressExpired(end.Now, progressBaseline))
+		{
+			_status = "evaluation_gap";
+			_published = null;
+			_feed.Invalidate();
+			return TimeSpan.Zero;
+		}
 		if (_stopping || end.Fault != fault || end.Head != _version || _feed.Fault != fault)
 			return TimeSpan.Zero;
-		_published = new(result.Decision with { DecisionSequence = ++_sequence }, _version, fault, now, _anchor, _expiry, _storageDeadline);
+		_progress = end.Now;
+		_published = new(result.Decision with { DecisionSequence = ++_sequence }, _version, fault, now, end.Now,
+			_anchor, _expiry, _storageDeadline);
 		return TimeSpan.FromSeconds(Math.Clamp((double)(_expiry - end.Now.Ticks) / now.Frequency, 0.001, 1));
 	}
 

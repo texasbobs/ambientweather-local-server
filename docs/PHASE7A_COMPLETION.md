@@ -30,6 +30,7 @@ The following results refer to software tests. A pass covers the stated cases on
 | Lightning | Disabled and reported unavailable. Core and HTTP tests reject enablement, including a command-line override. No detector logic or physical qualification is claimed. |
 | Contracts and security | REST and Alpaca regression tests cover public values, provenance, identities, transactions, independent connections, unsupported operations, no-store, malformed and canceled requests, sanitized errors, discovery recovery and receiver compatibility. Historical ingestion and Prometheus suites remain included. |
 | Client behavior | [Conformance and installed adapter measurements](PHASE7A_ALPACA_VERIFICATION.md) show protocol checks passed and reconnection preserved ALS vetoes. The adapter returned cached true during faults. Phase 9 deployment qualification covers the NINA GUI, SafetyMonitor Hub, Advanced Sequencer and end-to-end communication loss. |
+| Approved timing and persistence boundaries | `SafetyContinuityTests` checks progress immediately before, at and after five seconds, a blocked evaluation with late completion, a delayed worker wake, and pending ordered observations. `SafetyTests` preserves five-second delivery age and checks durable union of simultaneous holds. `SafetyStorageTests` races a new hazard against a blocked clearance write and verifies it is durably retained before permission can return. `Reservation` tests both 4 KiB slots, adjacent generations, checksums, flush/readback failure, corruption and rollback. |
 
 ## Qualification boundaries
 
@@ -63,3 +64,9 @@ The same sequence of 256 synthetic core uploads ran with safety off and on. Proc
 | On | 18.2 µs | 57.6 µs | 9.0 ms | 1,017,216 bytes | 2 |
 
 The figures describe one controlled run. CPU and allocations include post-burst processing. Allocated bytes do not measure peak resident memory. The blocked-flush test independently verifies that a new hazard can publish while storage is waiting. These observations do not establish production capacity.
+
+### Backlog-drain qualification
+
+The approved 5,000 ms target measures only the evaluator drain for the fixed synthetic workload in `SafetyTests.ControlledBurstHasBoundedRetentionAndRequiresNewRecovery`: 256 local commits are ingested with the evaluator withheld; the 64-reference ring overruns three times and retains its last 64 entries. The stopwatch starts immediately before the first worker step and stops after all 64 retained entries have been processed and the latest station head is published. The interval includes evaluation and any synchronous persistence performed by those steps. It excludes the 256-commit ingestion burst, discarded entries, host startup, HTTP/read catch-up, and native device or deployment timing. Safety is checked after the drain to remain unsafe until a new full guard and clear evidence.
+
+On the local Linux x64 Release test host, this workload drained in **11.3 ms** (under the 5,000 ms target); the first step including durable write/flush/readback took **10.11 ms**. The focused test passed and repeats the target assertion. This qualifies only this synthetic software workload on this host. It does not establish ARM64, Raspberry Pi, storage-stack, hosted-runner or production capacity.
