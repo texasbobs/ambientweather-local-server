@@ -7,6 +7,7 @@ This directory contains the engineering and maintainer documentation for Ambient
 - [Requirements register](REQUIREMENTS.md)
 - [Development roadmap](ROADMAP.md)
 - [Phase 9.6 reconciliation](PHASE9_6_RECONCILIATION.md)
+- [User documentation foundation and acceptance plan](USER_DOCUMENTATION_PLAN.md)
 
 ## Architecture and interfaces
 
