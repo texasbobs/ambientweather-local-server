@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from validate_user_site import fixture_content_hashes, source_identities, validate_readme, validate_site
+from validate_user_site import validate_markdown_tables, fixture_content_hashes, source_identities, validate_readme, validate_site
 
 
 class UserSiteValidationTests(unittest.TestCase):
@@ -38,6 +38,26 @@ class UserSiteValidationTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_rendered_tables_and_malformed_source_fixtures(self):
+        source = self.root / "manual"
+        source.mkdir()
+        fixtures = (
+            ("Intro\n\n| Key | Value |\n|---|---|\n| zero | 0 |\n", "<table><tr><td>0</td></tr></table>", None),
+            ("Intro\n| Key | Value |\n|---|---|\n| zero | 0 |\n", "<p>| Key | Value | |---|---|</p>", "blank line"),
+            ("Intro\n\n| Key | Value |\n|---|---|\n| zero |\n", "<table></table>", "inconsistent"),
+            ("Intro\n\n| Key | Value |\n|---|---|\n| zero | 0 |\n", "<p>literal pipes</p>", "rendered table count"),
+            ("```text\n| Key | Value |\n|---|---|\n```\n", "<pre>example</pre>", None),
+        )
+        for markdown, html, expected_error in fixtures:
+            with self.subTest(markdown=markdown, html=html):
+                (source / "index.md").write_text(markdown)
+                (self.site / "index.html").write_text(html)
+                errors = validate_markdown_tables(source, self.site, "/als")
+                if expected_error:
+                    self.assertTrue(any(expected_error in error for error in errors), errors)
+                else:
+                    self.assertEqual(errors, [])
 
     def test_validates_navigation_anchors_and_referenced_assets(self):
         self.assertEqual(validate_site(self.site, "/als", self.engineering), [])

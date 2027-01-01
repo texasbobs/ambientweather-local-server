@@ -163,3 +163,11 @@ Repository settings must permit and approve the deployment:
 The current Pages source and environment protections cannot be read from this checkout. A repository administrator must inspect them before the first manual preview run. If the environment currently permits only `main`, add the `develop` branch rule while retaining the main rule and reviewer protections.
 
 See [CONTRIBUTING.md](https://github.com/philosowaffle/ambientweather-local-server/blob/main/CONTRIBUTING.md) for local hook instructions and [RELEASE_REVIEW.md](RELEASE_REVIEW.md) for broader release review requirements.
+
+## Rendered documentation tables
+
+The Pages lockfile selects Jekyll 4.4.1, kramdown 2.6.1 and kramdown-parser-gfm 1.1.0. The site configuration does not override Jekyll's default kramdown/GFM processor. The Local Metrics table lacked a blank line after its introductory paragraph; this block boundary defect matches the hosted literal-pipe rendering. Its missing opening row delimiter and missing empty mapping cell are also corrected without changing measurements or mappings.
+
+`tools/validate_user_site.py` now checks table source boundaries and column consistency across user Markdown, ignores fenced examples, resolves the corresponding generated routes and requires the expected number of HTML table elements. The regression fixtures exercise missing blank lines, inconsistent rows, literal-pipe HTML, valid HTML tables and fenced examples. Both existing site workflows invoke the validator, so the rendered check runs before Pages packaging without changing workflow permissions or approvals. This checker covers the current plain pipe tables and default Jekyll routes; custom permalinks or more complex pipe syntax require a reviewed extension.
+
+Local validation passed nine site-validator tests, four Pages workflow tests and five privacy tests. All existing user table sources were inspected and passed the source checks after the Metrics formatting repair. Ruby/Bundler are unavailable locally; actual locked Jekyll rendering, complete generated-site validation and browser inspection remain hosted/maintainer checks. This evidence does not accept the unfinished metrics content or close documentation/release gates.

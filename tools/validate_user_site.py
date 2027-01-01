@@ -19,6 +19,7 @@ class PageParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.anchors: set[str] = set()
         self.links: list[str] = []
+        self.table_count = 0
         self.nav_depth = 0
         self.nav_links = 0
         self._captures: list[tuple[str, list[str]]] = []
@@ -26,6 +27,8 @@ class PageParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
+        if tag == "table":
+            self.table_count += 1
         if tag in {"h1", "title"}:
             self._captures.append((tag, []))
         if "id" in values and values["id"]:
@@ -242,6 +245,54 @@ def validate_readme(readme: Path, repository_root: Path, site: Path, baseurl: st
     return errors
 
 
+def validate_markdown_tables(source_root: Path, site: Path, baseurl: str = "") -> list[str]:
+    """Check pipe-table boundaries and require corresponding rendered tables.
+
+    Fenced code examples are excluded. Routes follow this manual's Jekyll
+    defaults; custom permalinks require extending this mapping when introduced.
+    """
+    errors: list[str] = []
+    separator = re.compile(r"^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*$")
+    for source in sorted(source_root.rglob("*.md")):
+        lines = source.read_text(encoding="utf-8").splitlines()
+        fence = None
+        expected = 0
+        for index, line in enumerate(lines):
+            marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+            if marker:
+                if fence is None:
+                    fence = marker.group(1)[0]
+                elif marker.group(1)[0] == fence:
+                    fence = None
+                continue
+            if fence or not separator.fullmatch(line) or index == 0 or "|" not in lines[index - 1]:
+                continue
+            expected += 1
+            if index > 1 and lines[index - 2].strip():
+                errors.append(f"table requires a blank line before header: {source}:{index}")
+            width = len(lines[index - 1].strip().removeprefix("|").removesuffix("|").split("|"))
+            for row in lines[index + 1:]:
+                if not row.strip() or "|" not in row:
+                    break
+                if len(row.strip().removeprefix("|").removesuffix("|").split("|")) != width:
+                    errors.append(f"inconsistent table row: {source}: {row}")
+        if not expected:
+            continue
+        relative = source.relative_to(source_root).as_posix()
+        route = relative[:-3] + ".html"
+        if relative.endswith("index.md"):
+            route = relative[:-8] + "index.html"
+        target, _ = resolve_site_url(site, "index.html", baseurl.rstrip("/") + "/" + route, baseurl)
+        if target is None:
+            errors.append(f"table page missing from generated site: {relative}")
+            continue
+        page = PageParser()
+        page.feed(target.read_text(encoding="utf-8"))
+        if page.table_count != expected:
+            errors.append(f"rendered table count mismatch: {relative}: expected {expected}, found {page.table_count}")
+    return errors
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", type=Path, required=True)
@@ -255,6 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     engineering = source_identities(project_docs) if project_docs.is_dir() else {}
     fixture_hashes = fixture_content_hashes(project_docs)
     errors = validate_site(site, args.baseurl, engineering, fixture_hashes)
+    errors.extend(validate_markdown_tables(root / "user-documentation", site, args.baseurl))
     errors.extend(validate_readme(args.readme.resolve(), root, site, args.baseurl))
     if errors:
         for error in errors:

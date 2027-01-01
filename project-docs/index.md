@@ -19,6 +19,7 @@ This directory contains the engineering and maintainer documentation for Ambient
 
 ## Development, qualification and release
 
+- [CI/CD architecture and operations](CI_CD.md)
 - [Testing procedures](TESTING.md)
 - [Distribution qualification](PHASE9_DISTRIBUTION_QUALIFICATION.md)
 - [Release review](RELEASE_REVIEW.md)

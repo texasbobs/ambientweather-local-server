@@ -123,7 +123,7 @@ Before the user manual is accepted for public preview, the maintainer must expli
 4. Each supported distribution method has a reviewed cookbook with executed commands and accurately scoped runtime/hardware evidence.
 5. The configuration reference covers every implemented public setting or explicitly identifies any reviewed exception; example files parse and their supported settings are exercised.
 6. Every download is complete, version-appropriate, checksum/source identified where relevant, privacy reviewed and validated by the tests defined above.
-7. Generated navigation, local links, anchors, referenced assets, root README links and exclusion of project engineering records/fixtures pass `tools/validate_user_site.py` in hosted CI. The artifact is available for maintainer inspection.
+7. Every expected Markdown table renders as an HTML `<table>` element; pipe-table headers have a preceding blank line and consistent columns. Verify this with the locked Jekyll build and `tools/validate_user_site.py`, including malformed-source and missing-rendered-table regressions. Generated navigation, local links, anchors, referenced assets, root README links and exclusion of project engineering records/fixtures pass `tools/validate_user_site.py` in hosted CI. The artifact is available for maintainer inspection.
 8. Images and examples contain no credentials, personal paths, device/station identity, topology or private operational data. No real-user screenshot is added without privacy review.
 9. The website has been previewed locally by a maintainer, changes requested in review are resolved, and explicit acceptance is recorded before public preview publication.
 

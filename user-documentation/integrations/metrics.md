@@ -24,6 +24,7 @@ Metrics from your local Console can be identified by filtering on `source=local`
 The metrics provided by your local Console may vary by model. [AmbientWeather provides](https://github.com/ambient-weather/api-docs/wiki/Device-Data-Specs) the below list of possible data:
 
 Not all measurements in the official API are handled by this server yet. The mapping indicates where the AmbientWeather API is mapped to a Prometheus metric. All Prometheus metrics are prepended with ambientweather_api_.
+
 | API Metric | Prometheus Metric |
 |:----------|:------------------|
 | winddir - instantaneous wind direction, 0-360º | winddirection_deg |
@@ -37,7 +38,7 @@ Not all measurements in the official API are handled by this server yet. The map
 | winddir_avg10m - Average wind direction, 10 minute average, 0-360º |  winddirection_deg |
 | humidity - Outdoor Humidity, 0-100% | humidity_percent |
 | humidity1...humidity10 - humidity 1...10, 0-100% | |
-humidityin - Indoor Humidity, 0-100%| humidity_percent |
+| humidityin - Indoor Humidity, 0-100%| humidity_percent |
 | tempf - Outdoor Temperature, ºF | temperature_f |
 | temp1f...temp10f - Temperature 1...10, ºF | temperature_f |
 | soiltemp1f...soiltemp10f - Temperature 1...10, ºF | temperature_f |
@@ -54,7 +55,7 @@ humidityin - Indoor Humidity, 0-100%| humidity_percent |
 | batt_cellgateway - Cellular Gateway - 1=OK, 0=Low | |
 | hourlyrainin - Hourly Rain Rate, in/hr | rain_in |
 | dailyrainin - Daily Rain, in| rain_in |
-| 24hourrainin - 24 Hour Rain, in |
+| 24hourrainin - 24 Hour Rain, in | |
 | weeklyrainin - Weekly Rain, in| rain_in |
 | monthlyrainin - Monthly Rain, in | rain_in |
 | yearlyrainin - Yearly Rain, in | rain_in |
