@@ -34,7 +34,7 @@ The simplified REST `/current` snapshot is planned for Phase 9. It will return l
 ## Installation and configuration
 
 - [Installation overview](docs/install/index.md) links to native and container guides.
-- [Build and run from source](docs/install/source.md) uses the .NET 10 SDK. Linux x64 and ARM64 are supported project targets. Windows support is documented, with service installation and release qualification still in Phase 9.
+- [Build and run from source](docs/install/source.md) uses the .NET 10 SDK. Windows x64, Linux x64 and Linux ARM64 are supported project targets. Administrators choose service registration and deployment management; see the [release compatibility gate](docs/RELEASE_REVIEW.md#distribution-startup-and-compatibility) for current qualification status.
 - [Docker setup](docs/install/docker.md) distinguishes inherited upstream images from source builds. Full image and layer privacy inspection is still an explicit public release gate.
 - [Configuration](docs/configuration/index.md) explains JSON, environment variables, command-line precedence and opt-in examples.
 

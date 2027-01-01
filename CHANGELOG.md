@@ -16,6 +16,7 @@ This project follows the principles of [Keep a Changelog](https://keepachangelog
 
 ### Documentation
 
+- Clarified the public release lifecycle as download, deploy and start. Platform runtime and version/configuration compatibility are release gates; deployment architecture, service registration, backups and rollback orchestration are administrator responsibilities. Required configuration changes and migration instructions belong in version-specific release notes.
 - Phase 9.1 onboarding and installation guidance accepted for review. Clarifies in-memory weather state, optional InfluxDB history, legacy Docker image status and current qualification limits.
 - Replaced the documentation remote theme and `github-pages` meta-gem with a locked Just the Docs gem and focused Jekyll plugins. The Pages workflow now builds from `docs/Gemfile.lock`; RubySec found no vulnerable locked dependencies. A local production build reproduced all 53 themed pages and sidebar entries, and all 3,258 local file references resolved after link corrections. Browser-based appearance and interactive search checks and hosted Pages workflow verification remain open roadmap gates.
 - Restored and audited the .NET 10 solution and separate WebUI dependency graphs: `develop` has no known NuGet vulnerabilities or deprecated packages. The older .NET 6 `main` snapshot retains seven inherited package advisories; see [dependency maintenance](docs/DEPENDENCY_MAINTENANCE.md). Major-version updates are deferred until after public preview.

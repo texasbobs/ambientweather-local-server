@@ -1,5 +1,13 @@
 # Public release privacy review
 
+## Distribution, startup and compatibility
+
+The ALS release lifecycle is download, deploy and start. An application upgrade is stop the existing application, deploy the new version and start it; concurrent old and new ALS versions are not required. Administrators select deployment architecture and manage service registration, backups and rollback. ALS does not mandate a service manager, directory layout, symlink, atomic switching procedure or deployment orchestration.
+
+For each claimed release target, verify that the exact release artifact can be downloaded, deployed and started and that the existing supported configuration remains compatible. Preserve external configuration, credentials and persistent safety state. Invalid or incompatible safety state must continue to fail unsafe; no automatic configuration or safety-state migration is introduced. Document every required configuration change and migration instruction in the applicable version's `CHANGELOG.md` release notes. If a release requires a migration, do not infer or perform it from generic deployment steps; follow the version-specific release notes and separately approved migration procedure.
+
+The [installation guide](install/index.md) provides concise platform-specific start guidance. Target runtime qualification does not establish service registration or administrator backup/rollback practices. Those remain deployment-owner responsibilities.
+
 Use [the contributor checks](https://github.com/philosowaffle/ambientweather-local-server/blob/main/CONTRIBUTING.md). Record revision, scope, exceptions, reviewer and decision in a redacted review record. Hold publication while any finding lacks disposition.
 
 1. Verify the exact branch, index, commit and remote refs. Inspect all local refs, reflogs, tags, messages, paths, historical blobs and available unreachable objects in a private workspace. Audit remote-only branches, forks, releases, CI artifacts, logs and published documentation separately. Preserve public attribution and Git authorship.

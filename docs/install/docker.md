@@ -15,6 +15,8 @@ docker build --pull --file docker/Dockerfile --tag ambient-weather-local-server:
 
 The repository Compose file builds from the local checkout. Set absolute host paths for configuration, persistent application data and optional output/log files before starting it. Keep all three paths outside the repository. On Linux, the data and output directories must be writable by UID/GID 1017; create them and set ownership before launch. The configuration file must be readable by UID/GID 1017 and is mounted read-only.
 
+For an upgrade, stop the existing ALS container, deploy the new image and start it. Do not run old and new ALS versions concurrently. Preserve the existing configuration and persistent data mounts, and check the version's release notes for required configuration changes or migration instructions. Administrators select their container management, backup and rollback procedures; ALS does not automatically migrate configuration or safety state.
+
 ```bash
 export ALS_CONFIG_FILE=/srv/als/configuration.local.json
 export ALS_DATA_DIR=/srv/als/data

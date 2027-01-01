@@ -15,27 +15,19 @@ To build from source, install the .NET 10 SDK. This guide applies to supported W
 1. Clone the GitHub repository locally
 1. For optional configuration, review `api.configuration.example.json` and copy only the settings you need into `configuration.local.json`.
 1. If used, place `configuration.local.json` in the application working directory. Keep it untracked and private.
-1. Open a terminal and run the below one-time setup steps:
+1. From the repository root, open a terminal and run the one-time setup steps:
 
 ```bash
-cd src/Api
-dotnet restore
-dotnet build
+dotnet restore src/Api/Api.csproj
+dotnet build src/Api/Api.csproj -c Release
 ```
 
-## To run
+## Start the application
 
 ```bash
-dotnet run --project ./src/Api/Api.csproj
+dotnet run --project src/Api/Api.csproj
 ```
 
-## Updating
+On Windows, use PowerShell with the same command. For a deployed framework-dependent build, run `dotnet Api.dll` from its deployed application directory. For a self-contained build, start the platform executable (`Api.exe` on Windows or `./Api` on Linux). Use only the artifact published for the target operating system and architecture.
 
-```bash
-> git fetch
-> git pull
-> cd `ambientweather-local-server`
-> dotnet restore ./src/Api/Api.csproj
-> dotnet build ./src/Api/Api.csproj
-dotnet run --project ./src/Api/Api.csproj
-```
+The release lifecycle is download, deploy and start. To upgrade, stop the existing application, deploy the new version and start it. Do not run two ALS versions concurrently. Preserve the existing supported configuration and persistent application data. Administrators choose the deployment and service-management method. Check the applicable release notes for required configuration changes or migration instructions; ALS does not automatically migrate configuration or safety state.

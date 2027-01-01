@@ -149,8 +149,8 @@ See the [architecture](docs/PHASE7_ARCHITECTURE.md), [configuration and commissi
 
 Approved as a temporary supervised deployment. Seven days of endurance monitoring can run alongside further development. This supervised preview leaves all Phase 9 production requirements open.
 
-- [ ] Publish a self-contained Linux x64 build and run it under non-root systemd on the permanent VM.
-- [ ] Verify restricted configuration, credentials, persistent safety state, restart holds, upgrade and rollback.
+- [ ] Qualify download, deployment, startup and version/configuration compatibility for the exact public-preview artifact on each claimed target. Service registration and deployment management are administrator responsibilities.
+- [ ] Verify restricted configuration and credential access, persistent safety-state compatibility and preservation of fail-unsafe restart obligations. Required configuration changes and migration instructions must appear in the release notes; do not add automatic migration.
 - [ ] Validate live WS-5000 ingestion without interrupting existing packet capture. Check remote InfluxDB and Grafana.
 - [ ] Exercise both Alpaca devices and communication loss in NINA with actuators isolated.
 - [ ] Complete extended resource checks. Record continuous operation, resource trends, data gaps and recovery evidence against the [preview criteria](docs/PHASE8_ARCHITECTURE.md#phase-8a-supervised-development-preview).
@@ -177,8 +177,7 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 
 - [ ] Validate Raspberry Pi 4 deployment.
 - [ ] Validate Raspberry Pi 5 deployment.
-- [ ] Implement systemd service installation.
-- [ ] Support Windows service installation.
+- [x] Keep deployment architecture, service registration, backups and rollback orchestration outside ALS application scope; administrators select and operate their deployment method.
 - [ ] Validate multi-architecture Docker images.
 - [ ] Perform 24-hour native Raspberry Pi 4 endurance testing and formal deployment performance qualification against a same-device baseline. See the [approved criteria](docs/PHASE3_ARCHITECTURE.md#phase-9-deployment-qualification).
 - [ ] Perform network and power failure testing.
@@ -295,7 +294,7 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
 
 - [ ] Keep public release blocked until full Docker image and layer inspection and disposition of [historical privacy findings](docs/PRIVACY_AUDIT.md) are documented in the [release review](docs/RELEASE_REVIEW.md).
 
-- [ ] Confirm Phase 9.4 closure, complete target hardware, storage and power-loss qualification and verify deployment procedures before seeking release approval.
+- [ ] Confirm Phase 9.4 closure, complete target hardware, storage and power-loss qualification, and pass the distribution, startup and version/configuration compatibility gate in `ALS-GOV-002` before seeking release approval.
 - [ ] Publish a stable release.
 
 ## Future Considerations
