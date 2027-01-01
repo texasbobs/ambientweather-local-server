@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
@@ -13,6 +14,40 @@ import posixpath
 import re
 import sys
 from urllib.parse import unquote, urlsplit
+
+
+# Source discovery must not depend on where Bundler installed its gems.
+NON_DOCUMENTATION_DIRECTORIES = frozenset({
+    "vendor", "bundle", "node_modules", "_site", "site", "build", "dist", "coverage",
+    "script", "lib", "bin",
+    "tmp", "temp", "cache", "__pycache__", "fixtures", "tests",
+})
+
+
+def non_documentation_directory(name: str) -> bool:
+    return name.startswith(".") or name.casefold() in NON_DOCUMENTATION_DIRECTORIES
+
+
+def authored_sources(source_root: Path, suffixes: set[str]):
+    """Walk project sources, pruning dependencies/build outputs before descent.
+
+    Do not filter the generated site with this function: excluded source trees
+    must still be rejected if accidentally copied to public output.
+    """
+    for directory, children, files in os.walk(source_root, followlinks=False):
+        children[:] = sorted(name for name in children if not non_documentation_directory(name))
+        for name in sorted(files):
+            source = Path(directory) / name
+            if source.suffix.lower() in suffixes:
+                yield source
+
+
+def documentation_pages(source_root: Path):
+    for source in authored_sources(source_root, {".md"}):
+        # Jekyll template/data/assets trees are audited as source, not pages.
+        parents = source.relative_to(source_root).parts[:-1]
+        if not any(name.startswith("_") or name in {"assets", "images"} for name in parents):
+            yield source
 
 
 class PageParser(HTMLParser):
@@ -179,6 +214,12 @@ def validate_site(
     for path in (p for p in site.rglob("*") if p.is_file()):
         relative = path.relative_to(site).as_posix()
         lowered = relative.lower()
+        for index, directory in enumerate(path.relative_to(site).parts[:-1]):
+            # The theme's bundled search runtime is an intentional public asset.
+            native_search_vendor = index == 2 and path.relative_to(site).parts[:3] == ("assets", "js", "vendor")
+            if non_documentation_directory(directory) and not native_search_vendor:
+                errors.append(f"non-documentation output is present: {relative}")
+                break
         name = PurePosixPath(lowered).name
         if "project-docs/" in lowered or "/fixtures/" in "/" + lowered:
             errors.append(f"engineering documentation or fixture path is present: {relative}")
@@ -257,7 +298,7 @@ def validate_markdown_tables(source_root: Path, site: Path, baseurl: str = "") -
     """
     errors: list[str] = []
     separator = re.compile(r"^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*$")
-    for source in sorted(source_root.rglob("*.md")):
+    for source in documentation_pages(source_root):
         lines = source.read_text(encoding="utf-8").splitlines()
         fence = None
         expected = 0
@@ -310,7 +351,7 @@ def validate_repository_references(text: str, attribution_allowed: bool = False)
 
 def validate_presentation_sources(root: Path) -> list[str]:
     errors = []
-    sources = [root / "README.md"] + [p for p in (root / "user-documentation").rglob("*") if p.is_file() and p.suffix in {".md", ".yml", ".html", ".svg", ".js", ".scss"}]
+    sources = [root / "README.md"] + list(authored_sources(root / "user-documentation", {".md", ".yml", ".yaml", ".html", ".svg", ".js", ".scss"}))
     for source in sources:
         for error in validate_repository_references(source.read_text(encoding="utf-8"), source == root / "README.md"):
             errors.append(f"{source.relative_to(root)}: {error}")
@@ -319,7 +360,7 @@ def validate_presentation_sources(root: Path) -> list[str]:
 
 def validate_presentation(root: Path, site: Path, baseurl: str, edit_branch: str) -> list[str]:
     errors = validate_presentation_sources(root)
-    for source in sorted((root / "user-documentation").rglob("*.md")):
+    for source in documentation_pages(root / "user-documentation"):
         relative = source.relative_to(root / "user-documentation").as_posix()
         route = relative[:-3] + ".html"
         target, _ = resolve_site_url(site, "index.html", baseurl.rstrip("/") + "/" + route, baseurl)

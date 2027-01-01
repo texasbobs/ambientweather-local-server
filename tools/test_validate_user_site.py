@@ -39,6 +39,60 @@ class UserSiteValidationTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_dependency_and_cache_sources_do_not_become_documentation_pages(self):
+        source = self.root / "user-documentation"
+        source.mkdir()
+        (source / "index.md").write_text("# Home")
+        (self.root / "README.md").write_text("# ALS")
+        before = validate_presentation(self.root, self.site, "/als", "main")
+        directories = (
+            "vendor/bundle/ruby/3.3.0/gems/example-gem-1.0/docs",
+            "node_modules/example-package", "_site/generated", ".jekyll-cache/output",
+            ".sass-cache", ".bundle", "__pycache__", "build/output", "dist/site",
+            "bundle/ruby/3.3.0/gems/example", "script/helpers", "lib", "bin",
+        )
+        for directory in directories:
+            folder = source / directory
+            folder.mkdir(parents=True)
+            (folder / "README.md").write_text(
+                "Third party\n| Key | Value |\n|---|---|\n| zero | 0 |\n"
+                "https://github.com/philosowaffle/ambientweather-local-server\n"
+            )
+            (folder / "settings.yml").write_text("repository: philosowaffle/ambientweather-local-server")
+        with self.subTest(check="tables"):
+            self.assertEqual(validate_markdown_tables(source, self.site, "/als"), [])
+        with self.subTest(check="repository audit"):
+            self.assertEqual(validate_presentation_sources(self.root), [])
+        with self.subTest(check="presentation pages"):
+            self.assertEqual(validate_presentation(self.root, self.site, "/als", "main"), before)
+
+    def test_authored_pages_tables_and_template_links_remain_checked(self):
+        source = self.root / "user-documentation"
+        (source / "reference").mkdir(parents=True)
+        (source / "_includes").mkdir()
+        (self.root / "README.md").write_text("# ALS")
+        page = source / "reference" / "measurements.md"
+        page.write_text("Intro\n| Key | Value |\n|---|---|\n| zero | 0 |\n")
+        (source / "_includes" / "custom.html").write_text("https://github.com/philosowaffle/ambientweather-local-server")
+        errors = validate_presentation(self.root, self.site, "/als", "main")
+        self.assertTrue(any("presentation page missing: reference/measurements.md" in e for e in errors))
+        self.assertTrue(any("_includes/custom.html" in e for e in errors))
+        errors = validate_markdown_tables(source, self.site, "/als")
+        self.assertTrue(any("blank line" in e for e in errors))
+        self.assertTrue(any("table page missing" in e for e in errors))
+
+    def test_dependency_output_is_rejected_without_excluding_native_theme_assets(self):
+        native = self.site / "assets/js/vendor"
+        native.mkdir(parents=True)
+        (native / "lunr.min.js").write_text("// synthetic theme asset")
+        self.assertEqual(validate_site(self.site, "/als", self.engineering), [])
+        for relative in ("vendor/bundle/ruby/3.3.0/gems/example/README.md", "node_modules/example/index.js", ".jekyll-cache/entry", "_site/index.html"):
+            output = self.site / relative
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text("dependency or build content")
+            with self.subTest(path=relative):
+                self.assertTrue(any("non-documentation output" in e and relative in e for e in validate_site(self.site, "/als", self.engineering)))
+
     def test_repository_audit_limits_upstream_to_explicit_attribution(self):
         upstream = "https://github.com/philosowaffle/ambientweather-local-server"
         attribution = "The original [Ambient Weather Local Server](" + upstream + ") project."
