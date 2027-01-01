@@ -26,9 +26,6 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Configure Pages base path
-        id: pages
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Set up locked Ruby dependencies
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
@@ -41,11 +38,12 @@ jobs:
         working-directory: user-documentation
         env:
           JEKYLL_ENV: production
+          SITE_BASEURL: /${{ github.event.repository.name }}
           SITE_OUTPUT: ${{ runner.temp }}/user-documentation-site
-        run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}" --destination "$SITE_OUTPUT"
+        run: bundle exec jekyll build --baseurl "$SITE_BASEURL" --destination "$SITE_OUTPUT"
       - name: Validate navigation, links, assets and output boundary
         env:
-          SITE_BASEURL: ${{ steps.pages.outputs.base_path }}
+          SITE_BASEURL: /${{ github.event.repository.name }}
           SITE_OUTPUT: ${{ runner.temp }}/user-documentation-site
         run: python3 -I -B tools/validate_user_site.py --site "$SITE_OUTPUT" --baseurl "$SITE_BASEURL" --readme README.md --repository-root .
       - name: Upload generated site for maintainer review
