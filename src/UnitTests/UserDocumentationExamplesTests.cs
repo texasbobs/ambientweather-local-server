@@ -43,15 +43,42 @@ public class UserDocumentationExamplesTests
     public void DownloadableJsonExamplesBindToActualStartupWeatherAndSafetyContracts()
     {
         var files = Directory.GetFiles(Path.Combine(Root(), "user-documentation", "examples"), "*.json");
-        Assert.That(files.Length, Is.GreaterThanOrEqualTo(8));
-        foreach (var file in files) Assert.DoesNotThrow(() => Validate(File.ReadAllText(file)), Path.GetFileName(file));
+        Assert.That(files.Length, Is.GreaterThanOrEqualTo(9));
+        foreach (var file in files)
+        {
+            var name = Path.GetFileName(file);
+            if (name == "safety-bench.json" && OperatingSystem.IsWindows()) continue;
+            if (name == "safety-bench-windows.json" && !OperatingSystem.IsWindows()) continue;
+            Assert.DoesNotThrow(() => Validate(File.ReadAllText(file)), name);
+        }
+    }
+
+    [Test]
+    public void SafetyExamplesUseNativeLocalAbsoluteStatePaths()
+    {
+        var examples = Path.Combine(Root(), "user-documentation", "examples");
+        var linux = JsonDocument.Parse(File.ReadAllText(Path.Combine(examples, "safety-bench.json")));
+        var windows = JsonDocument.Parse(File.ReadAllText(Path.Combine(examples, "safety-bench-windows.json")));
+        var linuxPath = linux.RootElement.GetProperty("Safety").GetProperty("State").GetProperty("Directory").GetString();
+        var windowsPath = windows.RootElement.GetProperty("Safety").GetProperty("State").GetProperty("Directory").GetString();
+
+        Assert.That(linuxPath, Is.Not.Null);
+        Assert.That(windowsPath, Is.Not.Null);
+        Assert.That(linuxPath, Does.StartWith("/").And.Not.StartWith("//"));
+        Assert.That(windowsPath, Does.Match("^[A-Za-z]:\\\\").And.Not.StartWith("\\\\"));
+        Assert.That(OperatingSystem.IsWindows() ? Path.IsPathFullyQualified(windowsPath!) : Path.IsPathFullyQualified(linuxPath!), Is.True);
     }
 
     [Test]
     public void ConfigurationGuideJsonBlocksBindToActualContracts()
     {
         foreach (var file in Directory.GetFiles(Path.Combine(Root(), "user-documentation", "configuration"), "*.md"))
+        {
+            // The full safety example in this guide is the POSIX variant. Windows
+            // executes and validates the equivalent downloadable Windows example.
+            if (OperatingSystem.IsWindows() && Path.GetFileName(file) == "safety.md") continue;
             foreach (Match block in Regex.Matches(File.ReadAllText(file), @"```json\r?\n(.*?)\r?\n```", RegexOptions.Singleline))
                 Assert.DoesNotThrow(() => Validate(block.Groups[1].Value), Path.GetFileName(file));
+        }
     }
 }

@@ -40,7 +40,7 @@ RULE expands to Wind, Gust, Humidity, DewSpread, Rain and Lightning (case-insens
 
 ## Complete illustrative bench configuration
 
-The following JSON is a synthetic **bench example, not operationally approved thresholds**. The device is left disabled. Do not enable it around equipment until a complete site policy, independent protection and client communication-loss behavior have been reviewed. Change paths and identities privately before any commissioning.
+The following JSON is a Linux example with a POSIX state directory. On Windows, use the downloadable [Windows safety bench example]({% link examples/safety-bench-windows.json %}), which uses a drive-qualified local directory. `Safety:State:Directory` must be an absolute local path in the syntax of the operating system running ALS; UNC/network paths are rejected. The synthetic policy is a **bench example, not operationally approved thresholds**. The device is left disabled. Do not enable it around equipment until a complete site policy, independent protection and client communication-loss behavior have been reviewed. Change paths and identities privately before any commissioning.
 
 ```json
 {
@@ -157,4 +157,4 @@ The following JSON is a synthetic **bench example, not operationally approved th
 }
 ```
 
-The downloadable [safety-bench.json]({% link examples/safety-bench.json %}) contains the same object. See [SafetyMonitor]({% link integrations/safety-monitor.md %}) for persistent state creation, holds, failure behavior and client responsibilities.
+The downloadable [safety-bench.json]({% link examples/safety-bench.json %}) contains the Linux version of this object. See [SafetyMonitor]({% link integrations/safety-monitor.md %}) for persistent state creation, holds, failure behavior and client responsibilities.

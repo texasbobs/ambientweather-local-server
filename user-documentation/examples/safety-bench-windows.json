@@ -1,0 +1,112 @@
+{
+  "Api": {
+    "HostUrl": "http://127.0.0.1:8091"
+  },
+  "Weather": {
+    "Stations": [
+      {
+        "Id": "roof-bench",
+        "SingleSenderLocal": true
+      }
+    ]
+  },
+  "Integrations": {
+    "RestApi": {
+      "Enabled": true
+    },
+    "Alpaca": {
+      "SafetyMonitor": {
+        "Enabled": false,
+        "UniqueId": "00000000-0000-4000-8000-000000000001"
+      }
+    }
+  },
+  "Safety": {
+    "StationId": "roof-bench",
+    "Source": "Local",
+    "State": {
+      "Directory": "C:\\ProgramData\\ALS\\safety",
+      "InstallationId": "00000000-0000-4000-8000-000000000002",
+      "Revision": 1
+    },
+    "Timing": {
+      "SilenceSeconds": 150,
+      "EvaluationGapSeconds": 5,
+      "DeliverySeconds": 5,
+      "ClockToleranceSeconds": 2,
+      "RecoverySeconds": 120,
+      "ClearObservations": 3,
+      "StorageCheckSeconds": 10,
+      "StorageTimeoutSeconds": 2
+    },
+    "RequiredSensors": {
+      "WindSpeedMph": {
+        "MaxAgeSeconds": 150
+      },
+      "WindGustMph": {
+        "MaxAgeSeconds": 150
+      },
+      "TempF": {
+        "MaxAgeSeconds": 150
+      },
+      "Humidity": {
+        "MaxAgeSeconds": 150
+      },
+      "HourlyRainIn": {
+        "MaxAgeSeconds": 150
+      },
+      "DailyRainIn": {
+        "MaxAgeSeconds": 150
+      }
+    },
+    "Rules": {
+      "Wind": {
+        "Enabled": true,
+        "Trip": 9,
+        "Clear": 6,
+        "MinUnsafeSeconds": 300,
+        "RecoverySeconds": 120,
+        "ClearObservations": 3
+      },
+      "Gust": {
+        "Enabled": true,
+        "Trip": 12,
+        "Clear": 8,
+        "Exceedances": 2,
+        "WindowSeconds": 180,
+        "ImmediateTrip": 18,
+        "MinUnsafeSeconds": 300,
+        "RecoverySeconds": 120,
+        "ClearObservations": 3
+      },
+      "Humidity": {
+        "Enabled": true,
+        "Trip": 85,
+        "Clear": 75,
+        "MinUnsafeSeconds": 180,
+        "RecoverySeconds": 120,
+        "ClearObservations": 3
+      },
+      "DewSpread": {
+        "Enabled": true,
+        "Trip": 2,
+        "Clear": 4,
+        "MinUnsafeSeconds": 180,
+        "RecoverySeconds": 120,
+        "ClearObservations": 3
+      },
+      "Rain": {
+        "Enabled": true,
+        "Trip": 0.1,
+        "Clear": 0,
+        "DailyIncreaseMm": 0.1,
+        "MinUnsafeSeconds": 1800,
+        "RecoverySeconds": 300,
+        "ClearObservations": 4
+      },
+      "Lightning": {
+        "Enabled": false
+      }
+    }
+  }
+}

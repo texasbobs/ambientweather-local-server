@@ -174,7 +174,7 @@ user-documentation/examples/observing-conditions.json
 user-documentation/examples/prometheus.json
 user-documentation/examples/reference.json
 user-documentation/examples/rest.json
-user-documentation/examples/safety-bench.json
+user-documentation/examples/safety-bench.json (Linux) and user-documentation/examples/safety-bench-windows.json (Windows)
 user-documentation/getting-started.md
 user-documentation/installation/compose.md
 user-documentation/installation/docker.md
