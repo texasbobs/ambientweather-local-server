@@ -1,4 +1,6 @@
 import unittest
+import hashlib
+import json
 from pathlib import Path
 import struct
 import sys
@@ -50,6 +52,34 @@ class DistributionRunnerTests(unittest.TestCase):
                 "<Project><PropertyGroup><Version Condition=\"'$(Version)' == ''\">1.2.3-dev</Version>"
                 "</PropertyGroup></Project>", encoding="utf-8")
             self.assertEqual(run.app_version(repo), "1.2.3-dev")
+
+    def test_retains_versioned_package_checksum_and_complete_file_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            publish = root / "publish"
+            publish.mkdir()
+            (publish / "Api.dll").write_bytes(b"api")
+            (publish / "runtime").mkdir()
+            (publish / "runtime/hostfxr.dll").write_bytes(b"runtime")
+            package = root / "als-win-x64.zip"
+            package.write_bytes(b"package")
+            output = root / "artifacts"
+
+            retained, checksum, manifest_path = run.retain_package(
+                package, publish, output, "win-x64", "1.2.3-rc.1", "abc123")
+
+            self.assertEqual(retained.name, "als-win-x64-1.2.3-rc.1.zip")
+            self.assertEqual(checksum.read_text(encoding="ascii"),
+                             f"{hashlib.sha256(b'package').hexdigest()}  {retained.name}\n")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(manifest["sourceRevision"], "abc123")
+            self.assertEqual(manifest["releaseVersion"], "1.2.3-rc.1")
+            self.assertEqual(manifest["archiveSha256"], hashlib.sha256(b"package").hexdigest())
+            self.assertEqual({entry["path"] for entry in manifest["files"]},
+                             {"Api.dll", "runtime/hostfxr.dll"})
+            self.assertEqual(manifest["fileCount"], 2)
+            with self.assertRaises(RuntimeError):
+                run.retain_package(package, publish, output, "win-x64", "1.2.3-rc.1", "abc123")
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "Linux SIGTERM behavior")
     def test_graceful_shutdown_uses_sigterm_and_is_bounded(self):

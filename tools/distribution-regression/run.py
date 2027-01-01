@@ -10,6 +10,7 @@ import os
 from pathlib import Path, PurePosixPath
 import platform
 import re
+import shutil
 import signal
 import socket
 import struct
@@ -31,6 +32,14 @@ RIDS = {
     "linux-arm64": ("Linux", {"arm64", "aarch64"}, "Api", "183"),
 }
 APP_VERSION_RE = re.compile(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?")
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def normalized_machine(value: str) -> str:
@@ -152,6 +161,44 @@ def check_package(extracted: Path, names: list[str], rid: str, version: str) -> 
     return apphost_path
 
 
+def retain_package(package: Path, publish: Path, output_directory: Path, rid: str,
+                   version: str, revision: str) -> tuple[Path, Path, Path]:
+    """Retain the verified distribution archive and a complete content manifest."""
+    output_directory.mkdir(parents=True, exist_ok=True)
+    archive_name = f"als-{rid}-{version}{''.join(package.suffixes)}"
+    retained = output_directory / archive_name
+    checksum_path = output_directory / f"{archive_name}.sha256"
+    manifest_path = output_directory / f"{archive_name}.manifest.json"
+    if any(path.exists() for path in (retained, checksum_path, manifest_path)):
+        raise RuntimeError("release output already contains this distribution artifact")
+
+    entries = []
+    for path in sorted(publish.rglob("*")):
+        if path.is_file():
+            entries.append({
+                "path": path.relative_to(publish).as_posix(),
+                "size": path.stat().st_size,
+                "sha256": sha256_file(path),
+            })
+    if not entries:
+        raise RuntimeError("self-contained publish directory is empty")
+
+    shutil.copyfile(package, retained)
+    digest = sha256_file(retained)
+    checksum_path.write_text(f"{digest}  {archive_name}\n", encoding="ascii")
+    manifest_path.write_text(json.dumps({
+        "schemaVersion": 1,
+        "releaseVersion": version,
+        "sourceRevision": revision,
+        "rid": rid,
+        "archive": archive_name,
+        "archiveSha256": digest,
+        "fileCount": len(entries),
+        "files": entries,
+    }, indent=2) + "\n", encoding="utf-8")
+    return retained, checksum_path, manifest_path
+
+
 def reserve_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.bind(("127.0.0.1", 0))
@@ -251,6 +298,8 @@ def qualify(rid: str, repo: Path, output_directory: Path) -> None:
     system, machine = platform.system(), platform.machine()
     verify_runner(rid, system, machine)
     version = app_version(repo)
+    if not APP_VERSION_RE.fullmatch(version):
+        raise RuntimeError("application version is not a valid release version")
     output_directory.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=f"als-dist-{rid}-", dir=output_directory) as temp_name:
         work = Path(temp_name)
@@ -263,10 +312,10 @@ def qualify(rid: str, repo: Path, output_directory: Path) -> None:
         suffix = ".zip" if rid == "win-x64" else ".tar.gz"
         package = work / f"als-{rid}{suffix}"
         archive_publish(publish, package, rid)
-        digest = hashlib.sha256(package.read_bytes()).hexdigest()
+        digest = sha256_file(package)
         sidecar = package.with_suffix(package.suffix + ".sha256")
         sidecar.write_text(f"{digest}  {package.name}\n", encoding="ascii")
-        if hashlib.sha256(package.read_bytes()).hexdigest() != sidecar.read_text(encoding="ascii").split()[0]:
+        if sha256_file(package) != sidecar.read_text(encoding="ascii").split()[0]:
             raise RuntimeError("distribution package checksum verification failed")
         names = extract_verified(package, extracted, rid)
         apphost = check_package(extracted, names, rid, version)
@@ -299,6 +348,10 @@ def qualify(rid: str, repo: Path, output_directory: Path) -> None:
                 print("graceful shutdown passed", flush=True)
             finally:
                 force_cleanup(process, rid)
+
+        retained, checksum, manifest = retain_package(
+            package, publish, output_directory, rid, version, revision)
+        print(f"release package={retained.name} checksum={checksum.name} manifest={manifest.name}", flush=True)
 
 
 def main() -> int:

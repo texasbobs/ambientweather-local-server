@@ -1,0 +1,324 @@
+name: Nonpublishing release dry run
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing release tag (vX.Y.Z or X.Y.Z, including a prerelease suffix)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-dry-run-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Validate tag and reviewed release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      app_version: ${{ steps.prepare.outputs.app_version }}
+      revision: ${{ steps.prepare.outputs.revision }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: refs/tags/${{ inputs.version }}
+          persist-credentials: false
+      - name: Validate the existing tag and extract its release notes
+        id: prepare
+        env:
+          RELEASE_TAG: ${{ inputs.version }}
+          RELEASE_NOTES: ${{ runner.temp }}/release-notes.md
+        run: |
+          set -euo pipefail
+          app_version=$(python3 -B tools/release_dry_run.py prepare "$RELEASE_TAG" --notes-output "$RELEASE_NOTES" | sed -n 's/.*applicationVersion=\([^ ]*\).*/\1/p')
+          test -n "$app_version"
+          revision=$(git rev-parse HEAD)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          printf 'app_version=%s\nrevision=%s\n' "$app_version" "$revision" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Nonpublishing release dry run"
+            echo "Tag: \`$RELEASE_TAG\`"
+            echo "Application version: \`$app_version\`"
+            echo "Source revision: \`$revision\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Run exact-tag privacy detector and current-tree privacy scan
+        run: |
+          set -euo pipefail
+          python3 -B tools/test_privacy_check.py
+          python3 -I -B tools/privacy_check.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-dry-run-inputs-${{ inputs.version }}
+          path: ${{ runner.temp }}/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  native-distribution:
+    name: Native package and execution (${{ matrix.rid }})
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            runner: windows-latest
+            full_suite: true
+            python: python
+          - rid: linux-x64
+            runner: ubuntu-latest
+            full_suite: true
+            python: python3
+          - rid: linux-arm64
+            runner: ubuntu-24.04-arm
+            full_suite: false
+            python: python3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: refs/tags/${{ inputs.version }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Run the complete locked Release suite on x64
+        if: matrix.full_suite
+        run: |
+          ${{ matrix.python }} -B tools/verify_nuget_advisories.py --solution src/AmbientWeatherLocalServer.sln
+          dotnet build src/AmbientWeatherLocalServer.sln --no-restore --configuration Release -m:1
+          dotnet test src/AmbientWeatherLocalServer.sln --no-build --no-restore --configuration Release -m:1
+      - name: Run distribution harness tests
+        run: ${{ matrix.python }} -B tools/distribution-regression/test_run.py
+      - name: Build, package, execute and verify the exact tagged distribution
+        env:
+          ALS_VERSION: ${{ needs.prepare.outputs.app_version }}
+          GITHUB_SHA: ${{ needs.prepare.outputs.revision }}
+        run: ${{ matrix.python }} -B tools/distribution-regression/run.py --rid ${{ matrix.rid }} --output-directory "${{ runner.temp }}/release-assets"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-dry-run-${{ needs.prepare.outputs.app_version }}-${{ matrix.rid }}
+          path: ${{ runner.temp }}/release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  docker-distribution:
+    name: Docker package, regression and security (${{ matrix.arch }})
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: refs/tags/${{ inputs.version }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+      - name: Verify native Docker runner architecture
+        shell: bash
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          observed=$(docker info --format '{{.Architecture}}')
+          case "$observed" in
+            amd64|x86_64) normalized=amd64 ;;
+            arm64|aarch64) normalized=arm64 ;;
+            *) echo "unsupported native Docker runner architecture" >&2; exit 1 ;;
+          esac
+          test "$normalized" = "$EXPECTED_ARCH"
+      - name: Build exact-version image without loading or publishing to a registry
+        shell: bash
+        env:
+          ALS_VERSION: ${{ needs.prepare.outputs.app_version }}
+          IMAGE_TAG: als:ci-${{ matrix.arch }}-${{ needs.prepare.outputs.revision }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          docker buildx build --file docker/Dockerfile --platform "$PLATFORM" \
+            --build-arg "ALS_VERSION=$ALS_VERSION" --load --tag "$IMAGE_TAG" .
+      - name: Run existing container distribution regression
+        shell: bash
+        env:
+          ALS_TEST_APP_VERSION: ${{ needs.prepare.outputs.app_version }}
+          IMAGE_TAG: als:ci-${{ matrix.arch }}-${{ needs.prepare.outputs.revision }}
+        run: bash tools/docker-regression/run.sh "$IMAGE_TAG"
+      - name: Build and verify local OCI SBOM and provenance attestations
+        shell: bash
+        env:
+          ALS_VERSION: ${{ needs.prepare.outputs.app_version }}
+          SOURCE_REVISION: ${{ needs.prepare.outputs.revision }}
+          PLATFORM: ${{ matrix.platform }}
+          OCI_ARCHIVE: ${{ runner.temp }}/als-docker-${{ matrix.arch }}-${{ needs.prepare.outputs.app_version }}.oci.tar
+          ATTESTATION_EVIDENCE: ${{ runner.temp }}/als-docker-${{ matrix.arch }}-${{ needs.prepare.outputs.app_version }}-attestations.json
+        run: |
+          set -euo pipefail
+          docker buildx build --file docker/Dockerfile --platform "$PLATFORM" \
+            --build-arg "ALS_VERSION=$ALS_VERSION" \
+            --annotation "index:org.opencontainers.image.version=$ALS_VERSION" \
+            --annotation "index:org.opencontainers.image.revision=$SOURCE_REVISION" \
+            --provenance=mode=max --sbom=true \
+            --output "type=oci,dest=$OCI_ARCHIVE" .
+          python3 -B tools/release_dry_run.py verify-oci "$OCI_ARCHIVE" --output "$ATTESTATION_EVIDENCE" \
+            --version "$ALS_VERSION" --revision "$SOURCE_REVISION" --platform "$PLATFORM"
+      - name: Export exact images and scan runtime and SDK build stages
+        shell: bash
+        env:
+          ALS_VERSION: ${{ needs.prepare.outputs.app_version }}
+          SOURCE_REVISION: ${{ needs.prepare.outputs.revision }}
+          ARCH: ${{ matrix.arch }}
+          PLATFORM: ${{ matrix.platform }}
+          APP_IMAGE_ASSET: ${{ runner.temp }}/als-docker-${{ matrix.arch }}-${{ needs.prepare.outputs.app_version }}.image.tar
+          IMAGE_TAG: als:ci-${{ matrix.arch }}-${{ needs.prepare.outputs.revision }}
+          OCI_ARCHIVE: ${{ runner.temp }}/als-docker-${{ matrix.arch }}-${{ needs.prepare.outputs.app_version }}.oci.tar
+          ATTESTATION_EVIDENCE: ${{ runner.temp }}/als-docker-${{ matrix.arch }}-${{ needs.prepare.outputs.app_version }}-attestations.json
+        run: |
+          set -euo pipefail
+          docker image inspect "$IMAGE_TAG" --format '{{.Id}} {{.Os}}/{{.Architecture}}' > '${{ runner.temp }}/loaded-image.txt'
+          read -r image_id image_platform < '${{ runner.temp }}/loaded-image.txt'
+          test "$image_platform" = "$PLATFORM"
+          docker image save "$IMAGE_TAG" --output '${{ runner.temp }}/als-app-image.tar'
+          cp '${{ runner.temp }}/als-app-image.tar' "$APP_IMAGE_ASSET"
+          sdk_tag="als:sdk-build-${ARCH}-${SOURCE_REVISION}"
+          docker buildx build --target build --file docker/Dockerfile --platform "$PLATFORM" \
+            --build-arg "ALS_VERSION=$ALS_VERSION" --load --tag "$sdk_tag" .
+          docker image save "$sdk_tag" --output '${{ runner.temp }}/als-sdk-build-image.tar'
+          docker image inspect "$IMAGE_TAG" > "${{ runner.temp }}/als-${ARCH}-app-image-inspect.json"
+          docker history --no-trunc "$IMAGE_TAG" > "${{ runner.temp }}/als-${ARCH}-app-image-history.txt"
+          docker image inspect "$sdk_tag" > "${{ runner.temp }}/als-${ARCH}-sdk-image-inspect.json"
+          docker history --no-trunc "$sdk_tag" > "${{ runner.temp }}/als-${ARCH}-sdk-image-history.txt"
+          cat > '${{ runner.temp }}/image-inputs-${{ matrix.arch }}.txt' <<EOF
+          SDK: mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60
+          Runtime: mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:b0d2fb5222beaf8dd6501192a8cafbef42a04fcfcc72602ecd4c4e756aacc2fb
+          Platform: $PLATFORM
+          EOF
+          scan_image='aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36'
+          mkdir -p '${{ runner.temp }}/trivy-cache' '${{ runner.temp }}/trivy-home'
+          scan_image_archive() {
+            local image_name=$1 sbom_name=$2 report_name=$3 sbom_status=0 scan_status=0
+            docker run --rm --user "$(id -u):$(id -g)" --env HOME=/scan/trivy-home \
+              --volume '${{ runner.temp }}:/scan:rw' "$scan_image" image --input "/scan/$image_name" \
+              --cache-dir /scan/trivy-cache --format cyclonedx --output "/scan/$sbom_name" \
+              2>"${{ runner.temp }}/$report_name-sbom.stderr.log" || sbom_status=$?
+            docker run --rm --user "$(id -u):$(id -g)" --env HOME=/scan/trivy-home \
+              --volume '${{ runner.temp }}:/scan:rw' "$scan_image" image --input "/scan/$image_name" \
+              --cache-dir /scan/trivy-cache --scanners vuln,secret \
+              --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 0 --format json \
+              --output "/scan/$report_name.private" 2>"${{ runner.temp }}/$report_name-scan.stderr.log" || scan_status=$?
+            printf '%s %s\n' "$sbom_status" "$scan_status" > "${{ runner.temp }}/$report_name.status"
+            [[ $sbom_status == 0 && $scan_status == 0 ]]
+          }
+          mkdir -p '${{ runner.temp }}/trivy-cache/db'
+          scan_image_archive als-app-image.tar "als-${ARCH}-app.cdx.json" "als-${ARCH}-app-scan.json"
+          scan_image_archive als-sdk-build-image.tar "als-${ARCH}-sdk-build.cdx.json" "als-${ARCH}-sdk-build-scan.json"
+          python3 -B tools/container_policy.py '${{ runner.temp }}' "$ARCH" "$SOURCE_REVISION"
+          cp '${{ runner.temp }}/trivy-cache/db/metadata.json' "${{ runner.temp }}/als-${ARCH}-trivy-db-metadata.json"
+          python3 -B - "$ALS_VERSION" "$SOURCE_REVISION" "$ARCH" "$image_id" "$image_platform" <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import sys
+          root = pathlib.Path('${{ runner.temp }}')
+          version, revision, arch, image_id, platform = sys.argv[1:]
+          def sha256_file(path):
+              digest = hashlib.sha256()
+              with path.open('rb') as stream:
+                  for block in iter(lambda: stream.read(1024 * 1024), b''):
+                      digest.update(block)
+              return digest.hexdigest()
+          names = [f'als-{arch}-app.cdx.json', f'als-{arch}-sdk-build.cdx.json',
+                   f'als-{arch}-app-policy.json', f'als-{arch}-sdk-build-policy.json',
+                   f'als-{arch}-app-scan.json', f'als-{arch}-sdk-build-scan.json',
+                   f'als-{arch}-app-scan.json.status', f'als-{arch}-sdk-build-scan.json.status',
+                   f'als-{arch}-app-scan.json-scan.stderr.log', f'als-{arch}-app-scan.json-sbom.stderr.log',
+                   f'als-{arch}-sdk-build-scan.json-scan.stderr.log', f'als-{arch}-sdk-build-scan.json-sbom.stderr.log',
+                   f'als-{arch}-trivy-db-metadata.json',
+                   f'als-docker-{arch}-{version}-attestations.json', f'image-inputs-{arch}.txt',
+                   f'als-{arch}-app-image-inspect.json', f'als-{arch}-app-image-history.txt',
+                   f'als-{arch}-sdk-image-inspect.json', f'als-{arch}-sdk-image-history.txt',
+                   f'als-docker-{arch}-{version}.image.tar', f'als-docker-{arch}-{version}.oci.tar']
+          evidence_files = []
+          for name in names:
+              path = root / name
+              if not path.is_file():
+                  raise SystemExit(f'missing release evidence: {name}')
+              evidence_files.append({'path': name, 'sha256': sha256_file(path)})
+          evidence = {
+              'schemaVersion': 1, 'architecture': arch, 'releaseVersion': version,
+              'sourceRevision': revision, 'platform': platform, 'imageId': image_id,
+              'savedImageSha256': sha256_file(root / 'als-app-image.tar'),
+              'ociArchiveSha256': sha256_file(root / f'als-docker-{arch}-{version}.oci.tar'),
+              'runtimeRegressionPassed': True, 'securityPolicyPassed': True,
+              'ociProvenanceVerified': True, 'ociSbomVerified': True,
+              'evidenceFiles': evidence_files,
+          }
+          (root / f'als-docker-{arch}-{version}.json').write_text(json.dumps(evidence, indent=2) + '\n')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-dry-run-${{ needs.prepare.outputs.app_version }}-docker-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/als-docker-${{ matrix.arch }}-${{ needs.prepare.outputs.app_version }}.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-app.cdx.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-build.cdx.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-app-policy.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-build-policy.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-app-scan.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-build-scan.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-app-scan.json.status
+            ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-build-scan.json.status
+            ${{ runner.temp }}/als-${{ matrix.arch }}-app-scan.json-scan.stderr.log
+            ${{ runner.temp }}/als-${{ matrix.arch }}-app-scan.json-sbom.stderr.log
+            ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-build-scan.json-scan.stderr.log
+            ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-build-scan.json-sbom.stderr.log
+            ${{ runner.temp }}/als-${{ matrix.arch }}-trivy-db-metadata.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-app-image-inspect.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-app-image-history.txt
+            ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-image-inspect.json
+            ${{ runner.temp }}/als-${{ matrix.arch }}-sdk-image-history.txt
+            ${{ runner.temp }}/als-docker-${{ matrix.arch }}-${{ needs.prepare.outputs.app_version }}-attestations.json
+            ${{ runner.temp }}/image-inputs-${{ matrix.arch }}.txt
+            ${{ runner.temp }}/als-docker-${{ matrix.arch }}-${{ needs.prepare.outputs.app_version }}.image.tar
+            ${{ runner.temp }}/als-docker-${{ matrix.arch }}-${{ needs.prepare.outputs.app_version }}.oci.tar
+          if-no-files-found: error
+          retention-days: 7
+
+  verify-bundle:
+    name: Verify complete dry-run artifact set
+    needs: [prepare, native-distribution, docker-distribution]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: refs/tags/${{ inputs.version }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: release-dry-run-*
+          path: ${{ runner.temp }}/release-assets
+          merge-multiple: true
+      - name: Verify release notes, native packages, identities, checksums and Docker evidence
+        env:
+          RELEASE_TAG: ${{ inputs.version }}
+          SOURCE_REVISION: ${{ needs.prepare.outputs.revision }}
+        run: |
+          set -euo pipefail
+          python3 -B tools/release_dry_run.py verify "$RELEASE_TAG" \
+            --revision "$SOURCE_REVISION" --directory '${{ runner.temp }}/release-assets' \
+            | tee '${{ runner.temp }}/release-bundle-verification.txt'
+          cat '${{ runner.temp }}/release-bundle-verification.txt' >> "$GITHUB_STEP_SUMMARY"
