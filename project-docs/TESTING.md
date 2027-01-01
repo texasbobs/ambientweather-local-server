@@ -132,7 +132,7 @@ python3 -B tools/privacy_check.py --staged
 
 ## User documentation website validation
 
-The nonpublishing `.github/workflows/user-docs-validation.yml` workflow runs on pushes to `develop`, pull requests targeting `main` or `develop`, and manual dispatch. It builds Jekyll from `user-documentation/` with the committed `Gemfile.lock`, deriving the project-site base path as `/<repository-name>` without querying the GitHub Pages API. It then runs `tools/validate_user_site.py`. The validator checks generated navigation, local HTML links and anchors, CSS and HTML asset references, root README links, and confirms that project engineering records are absent by both output path and source title/H1 identity. It rejects fixtures by path/name and hashes of the tracked runtime fixtures, including renamed copies. Its deterministic controls are in `tools/test_validate_user_site.py`. The generated site is retained as a downloadable artifact for 14 days. This workflow has read-only contents permission and no deployment or publication step; the existing Pages deployment workflow remains main-only. The workflow and harness changes follow `ALS-GOV-028`.
+The nonpublishing `.github/workflows/user-docs-validation.yml` workflow runs on pushes to `develop`, pull requests targeting `main` or `develop`, and manual dispatch. It builds Jekyll from `user-documentation/` with the committed `Gemfile.lock`, deriving the project-site base path as `/<repository-name>` without querying the GitHub Pages API. It then runs `tools/validate_user_site.py`. The validator checks generated navigation, local HTML links and anchors, CSS and HTML asset references, root README links, and confirms that project engineering records are absent by both output path and source title/H1 identity. It rejects fixtures by path/name and hashes of the tracked runtime fixtures, including renamed copies. Its deterministic controls are in `tools/test_validate_user_site.py`. The generated site is retained as a downloadable artifact for 14 days. This workflow has read-only contents permission and no deployment or publication step. GitHub Pages publication is push-triggered from main and manual-only from develop under `.github/workflows/jekyll-gh-pages.yml`. The workflow and harness changes follow `ALS-GOV-028`.
 
 For a local build from the repository root:
 
@@ -145,5 +145,21 @@ python3 -I -B tools/validate_user_site.py --site _site --baseurl "" --readme REA
 ```
 
 The site artifact is only an inspection copy. A passing validation run does not deploy or publish it.
+
+### Temporary develop documentation preview deployment
+
+`.github/workflows/jekyll-gh-pages.yml` retains automatic publication for matching pushes to `main`. It does not run for `develop` pushes. A manual dispatch with the Actions branch selector set to `develop` builds `user-documentation/` with its locked Ruby dependencies plus `_config.preview.yml`, which enables the site-wide development notice. Before it uploads the Pages artifact, the workflow runs the privacy detector tests and current-tree privacy scan, the user-site validator tests, and `tools/validate_user_site.py`. That generated-site validator checks navigation, links, anchors, referenced assets, root README links, and exclusion of `project-docs/` and test fixtures. The deploy job depends on the successful build job and uses the protected `github-pages` environment. No package or container publication permission is granted.
+
+This is one GitHub Pages site, not a separate staging host. A reviewed `develop` deployment replaces the currently served site content at the same Pages URL. To restore the main-branch website, manually run the workflow against `main` or wait for a matching main documentation push. Neither step publishes application or Docker artifacts.
+
+The Pages workflow is already present on the default branch with `workflow_dispatch`. GitHub requires that default-branch copy for manual dispatch; the Actions branch selector then chooses the ref used by the run. Select the Pages workflow corresponding to `.github/workflows/jekyll-gh-pages.yml`, choose branch `develop`, and run it.
+
+Repository settings must permit and approve the deployment:
+
+1. In **Settings → Pages → Build and deployment**, select **GitHub Actions** as the source. `actions/configure-pages` requires a Pages site configuration; a missing or disabled Pages configuration causes that step to fail.
+2. In **Settings → Environments → github-pages**, retain **Required reviewers** for a maintainer or maintainer team, enable **Prevent self-review**, and disallow administrator bypass where the repository plan exposes that option. This approval remains in force for both main and preview deployments.
+3. In that environment's **Deployment branches and tags**, select only the `main` and `develop` branch patterns. Keep tags disallowed. Add no environment secrets; the workflow needs only GitHub's Pages deployment token permissions.
+
+The current Pages source and environment protections cannot be read from this checkout. A repository administrator must inspect them before the first manual preview run. If the environment currently permits only `main`, add the `develop` branch rule while retaining the main rule and reviewer protections.
 
 See [CONTRIBUTING.md](https://github.com/philosowaffle/ambientweather-local-server/blob/main/CONTRIBUTING.md) for local hook instructions and [RELEASE_REVIEW.md](RELEASE_REVIEW.md) for broader release review requirements.

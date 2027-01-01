@@ -1,64 +1,97 @@
-# Sample workflow for building and deploying a Jekyll site to GitHub Pages
+# Publishes the user manual on main pushes. A manual run on develop publishes a
+# review preview after the same privacy and generated-site validation gates.
 name: Deploy documentation to GitHub Pages
 
 on:
-  # Runs on pushes targeting the default branch
   push:
-    branches: ["main"]
+    branches: [main]
     paths:
-    - 'user-documentation/**'
-    - '.github/workflows/jekyll-gh-pages.yml'
-
-  # Allows you to run this workflow manually from the Actions tab
+      - 'user-documentation/**'
+      - '.github/workflows/jekyll-gh-pages.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Allow one concurrent deployment
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: true
 
 jobs:
-  # Build job
   build:
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/develop' && github.event_name == 'workflow_dispatch')
+    name: Build, validate, and package user documentation
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - name: Checkout
+      - name: Check out selected branch
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Setup Pages
+        with:
+          persist-credentials: false
+
+      - name: Run privacy tests and current-tree scan
+        run: |
+          python3 -B tools/test_privacy_check.py
+          python3 -I -B tools/privacy_check.py
+
+      - name: Test generated-site validator
+        run: python3 -B tools/test_validate_user_site.py
+
+      - name: Configure GitHub Pages
         id: pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-      - name: Set up Ruby and install locked dependencies
+
+      - name: Set up locked Ruby dependencies
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: '3.3'
           working-directory: user-documentation
           bundler-cache: true
-      - name: Build with committed dependencies
-        run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}" --destination ../_site
+
+      - name: Select site configuration
+        id: site-config
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == "refs/heads/develop" && "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo 'files=_config.yml,_config.preview.yml' >> "$GITHUB_OUTPUT"
+          else
+            echo 'files=_config.yml' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Jekyll website with locked dependencies
         working-directory: user-documentation
         env:
           JEKYLL_ENV: production
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+          SITE_BASEURL: ${{ steps.pages.outputs.base_path }}
+          SITE_CONFIG: ${{ steps.site-config.outputs.files }}
+        run: bundle exec jekyll build --config "$SITE_CONFIG" --baseurl "$SITE_BASEURL" --destination ../_site
 
-  # Deployment job
+      - name: Validate navigation, links, assets, and public-content boundary
+        env:
+          SITE_BASEURL: ${{ steps.pages.outputs.base_path }}
+          SITE_OUTPUT: _site
+        run: python3 -I -B tools/validate_user_site.py --site "$SITE_OUTPUT" --baseurl "$SITE_BASEURL" --readme README.md --repository-root .
+
+      - name: Upload validated Pages artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          path: _site
+
   deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/develop' && github.event_name == 'workflow_dispatch')
+    name: Deploy validated user documentation
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: build
     permissions:
       pages: write
       id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
+      - name: Deploy approved Pages artifact
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
