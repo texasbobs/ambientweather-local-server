@@ -241,7 +241,8 @@ Approved as a temporary supervised deployment. Seven days of endurance monitorin
   - [x] Document branch protection and required status checks where supported, vulnerability reporting and release acceptance criteria.
   - [x] Record squash merging from feature branches into `develop` and merge commits when promoting `develop` to `main`.
   - [ ] Inspect Docker runtime behavior and image layers on hosted AMD64/ARM64 runners and review the resulting SBOM, secret scan and vulnerability reports before any public release.
-  - [ ] Reconcile remaining dependency vulnerability findings and verify CodeQL coverage of modernized application code.
+  - [x] Add advanced CodeQL workflow for C#, Python and GitHub Actions on `main` and `develop`, with full-SHA action pins and a locked .NET 10 Release build of the complete solution. See `.github/workflows/codeql.yml` and `SECURITY.md`.
+  - [ ] Review hosted CodeQL runs for pushes and pull requests to both branches; confirm successful uploaded C#, Python and Actions results and complete modernized C# project coverage. Reconcile remaining dependency vulnerability findings separately; this workflow implementation does not close Phase 9 security qualification.
   - [ ] Require appropriate regression tests for defect corrections and new functionality.
   - [ ] Require explicit review of safety-critical changes and evidence of fail-safe behavior under failure conditions.
   - [ ] Keep automated checks advisory. Final acceptance and merge authorization remain a maintainer decision.

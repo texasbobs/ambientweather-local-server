@@ -26,6 +26,7 @@ In the WSL development environment, keep .NET commands single-node with `-m:1`. 
 | Container build, runtime regression, SBOM, vulnerability and secret scanning | Native AMD64 and ARM64 runners; `push: false` | Does not publish an image or replace release-candidate image review |
 | Credential and telemetry exposure probes | Isolated Linux x64 loopback namespace | Uses synthetic credentials and no repository secrets |
 | Repository privacy scan and scanner sentinel tests | Separate `.github/workflows/privacy.yml` on pushes and pull requests | Scans candidate Git data with policy code checked out from the base revision on pull requests |
+| CodeQL C#, Python and GitHub Actions analysis | `.github/workflows/codeql.yml` on pushes/PRs to `main` and `develop`, weekly and manual | C# uses locked .NET 10 serial Release solution build; first hosted run and source coverage review are required |
 
 Locked NuGet restore reports package advisories but does not currently fail on every warning; see [dependency maintenance](DEPENDENCY_MAINTENANCE.md). Trivy scans both container images and the SDK build stage across all severities and for secrets; scan execution and policy failures block those jobs. The `ruby-security.yml` workflow uses locked `bundler-audit` tooling, refreshes RubySec advisory data, and scans `docs/Gemfile.lock` weekly and on relevant changes. Vulnerabilities, insecure sources, and unavailable advisory data fail the check. Dependabot proposes supported dependency updates for maintainer review; modernized-code CodeQL coverage remains a separate open release check.
 
@@ -44,6 +45,10 @@ For this qualification, the privacy detector tests passed 5/5 and the current-tr
 The maintainer reports hosted Phase 9.3 qualification passed through PR Check #33 after the Docker context allowlist was corrected to include `src/Api/ApplicationHost.cs`. PR Check #32 artifacts recorded both .NET regression jobs passing 390/390 and both container jobs failing because the application host source was missing from the context. The PR Check #33 artifact bundle is not present in the local archive; see the accepted record in [`docs/INDEPENDENT_AUDIT_REMEDIATION.md`](INDEPENDENT_AUDIT_REMEDIATION.md).
 
 These software tests do not replace physical hardware, firmware, native ARM64 runtime, or deployment qualification. Browser-based Pages checks and a hosted Pages run, first successful hosted Ruby advisory scan, CodeQL coverage verification, and actual enforcement of the updated `main` ruleset also remain distinct release checks. The January 6, 2027 reassessment of both temporary container security dispositions is required before their January 7 expiration; this documentation change does not extend or alter either disposition.
+
+## Advanced CodeQL workflow validation
+
+`.github/workflows/codeql.yml` uses separate matrix entries and analysis categories for C#, Python and GitHub Actions. Its C# entry restores and Release-builds the complete `src/AmbientWeatherLocalServer.sln` in manual CodeQL build mode. The workflow has full-SHA action pins, read-only repository access plus `security-events: write`, a 45-minute job timeout, and no publication or deployment permissions. Workflow YAML, matrix/build settings, action pins, permission scope and absence of deployment capabilities were checked locally. These checks do not substitute for hosted execution: review successful uploaded results for all three languages and the complete modernized C# project set before marking CodeQL coverage qualified.
 
 ## Phase 9.4 dependency security review — 2026-12-31
 
