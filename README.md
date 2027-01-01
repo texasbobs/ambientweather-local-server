@@ -55,4 +55,4 @@ This project preserves the history and attribution of the original [Ambient Weat
 
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
-- [Project contributors](https://github.com/philosowaffle/ambientweather-local-server/graphs/contributors)
+- [Project contributors](https://github.com/texasbobs/ambientweather-local-server/graphs/contributors)

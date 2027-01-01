@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from validate_user_site import validate_markdown_tables, fixture_content_hashes, source_identities, validate_readme, validate_site
+from validate_user_site import validate_presentation, validate_presentation_sources, validate_repository_references, validate_markdown_tables, fixture_content_hashes, source_identities, validate_readme, validate_site
 
 
 class UserSiteValidationTests(unittest.TestCase):
@@ -38,6 +38,67 @@ class UserSiteValidationTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_repository_audit_limits_upstream_to_explicit_attribution(self):
+        upstream = "https://github.com/philosowaffle/ambientweather-local-server"
+        attribution = "The original [Ambient Weather Local Server](" + upstream + ") project."
+        self.assertEqual(validate_repository_references(attribution, True), [])
+        for text in ("[Downloads](" + upstream + "/releases)", "repository: philosowaffle/ambientweather-local-server", '<a href="' + upstream + '">Edit</a>'):
+            with self.subTest(text=text):
+                self.assertTrue(validate_repository_references(text, True))
+        self.assertTrue(validate_repository_references(attribution))
+        self.assertEqual(validate_repository_references("https://github.com/just-the-docs/just-the-docs"), [])
+
+    def test_presentation_requires_branch_and_exact_source_edit_paths(self):
+        source = self.root / "user-documentation"
+        source.mkdir()
+        (source / "index.md").write_text("# Introduction")
+        (self.root / "README.md").write_text("# ALS")
+        for branch in ("main", "develop"):
+            expected = "https://github.com/texasbobs/ambientweather-local-server/edit/" + branch + "/user-documentation/index.md"
+            (self.site / "index.html").write_text('<title>Introduction | Ambient Weather Local Server</title><a id="edit-this-page" href="' + expected + '">Edit</a>')
+            errors = validate_presentation(self.root, self.site, "/als", branch)
+            self.assertFalse(any("incorrect edit link" in e for e in errors), errors)
+            other = "develop" if branch == "main" else "main"
+            self.assertTrue(any("incorrect edit link" in e for e in validate_presentation(self.root, self.site, "/als", other)))
+            (self.site / "index.html").write_text('<a id="edit-this-page" href="' + expected.replace('/user-documentation/', '/docs/') + '">Edit</a>')
+            self.assertTrue(any("incorrect edit link" in e for e in validate_presentation(self.root, self.site, "/als", branch)))
+
+    def test_presentation_detects_missing_search_appearance_and_metadata_leak(self):
+        source = self.root / "user-documentation"
+        source.mkdir()
+        (source / "index.md").write_text("# Introduction")
+        (self.root / "README.md").write_text("# ALS")
+        (self.site / "assets" / "metadata.json").write_text('{"url":"https://github.com/philosowaffle/ambientweather-local-server"}')
+        errors = validate_presentation(self.root, self.site, "/als", "main")
+        for expected in ("search-input", "appearance-dark", "unintended upstream", "missing presentation asset"):
+            self.assertTrue(any(expected in e for e in errors), errors)
+
+    def test_valid_presentation_fixture_has_working_search_and_native_scheme_assets(self):
+        source = self.root / "user-documentation"
+        source.mkdir()
+        (source / "index.md").write_text("# Introduction")
+        (self.root / "README.md").write_text("# ALS")
+        (self.site / "assets" / "css").mkdir()
+        (self.site / "assets" / "js").mkdir()
+        for name in ("just-the-docs-default.css", "just-the-docs-dark.css"):
+            (self.site / "assets" / "css" / name).write_text("body {}")
+        for name in ("appearance.js", "just-the-docs.js"):
+            (self.site / "assets" / "js" / name).write_text("// script")
+        (self.site / "assets" / "js" / "search-data.json").write_text('{"0":{"title":"Introduction"}}')
+        (self.site / "index.html").write_text(
+            '<title>Introduction | Ambient Weather Local Server</title><div id="main-header"></div>'
+            '<input id="search-input"><div id="search-results"></div>'
+            '<button id="appearance-light" type="button" aria-pressed="true">Light</button>'
+            '<button id="appearance-dark" type="button" aria-pressed="false">Dark</button>'
+            '<a id="edit-this-page" href="https://github.com/texasbobs/ambientweather-local-server/edit/main/user-documentation/index.md">Edit</a>'
+        )
+        self.assertEqual(validate_presentation(self.root, self.site, "/als", "main"), [])
+        (self.site / "assets" / "js" / "search-data.json").write_text('{}')
+        self.assertIn("empty search index", validate_presentation(self.root, self.site, "/als", "main"))
+
+    def test_actual_public_sources_follow_repository_policy(self):
+        self.assertEqual(validate_presentation_sources(Path(__file__).resolve().parent.parent), [])
 
     def test_rendered_tables_and_malformed_source_fixtures(self):
         source = self.root / "manual"

@@ -1,4 +1,10 @@
-# Getting started
+---
+layout: default
+title: Getting Started
+nav_order: 2
+---
+
+# Getting Started
 
 This page is an entry point for the ALS user documentation. Detailed getting-started instructions are being prepared separately.
 

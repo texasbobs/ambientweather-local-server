@@ -1,10 +1,11 @@
 ---
 layout: default
-title: Metrics
-nav_order: 3
+title: Prometheus
+parent: Integrations
+nav_order: 1
 ---
 
-# Metrics
+# Prometheus
 
 AmbientWeather Local Server is capable of gathering two forms of metrics:
 

@@ -1,6 +1,6 @@
-title: AmbientWeather Local Server
+title: Ambient Weather Local Server
 description: A local server for receiving data from your AmbientWeather console and exposing that data as Prometheus metrics.
-repository: philosowaffle/ambientweather-local-server
+repository: texasbobs/ambientweather-local-server
 locale: en_US
 
 theme: just-the-docs
@@ -44,9 +44,9 @@ heading_anchors: true
 
 aux_links:
   "GitHub":
-    - "//github.com/philosowaffle/ambientweather-local-server"
+    - "//github.com/texasbobs/ambientweather-local-server"
   "Join the discussion":
-    - "//github.com/philosowaffle/ambientweather-local-server/discussions"
+    - "//github.com/texasbobs/ambientweather-local-server/discussions"
   "Donate":
     - "https://www.buymeacoffee.com/philosowaffle"
   
@@ -55,9 +55,9 @@ back_to_top_text: "Back to top"
 
 gh_edit_link: true # show or hide edit this page link
 gh_edit_link_text: "Edit this page on GitHub"
-gh_edit_repository: "https://github.com/philosowaffle/ambientweather-local-server" # the github URL for your repo
+gh_edit_repository: "https://github.com/texasbobs/ambientweather-local-server" # the github URL for your repo
 gh_edit_branch: "main" # the branch that your docs is served from
-gh_edit_view_mode: "tree" # "tree" or "edit" if you want the user to jump into the editor immediately
+gh_edit_view_mode: "edit" # "tree" or "edit" if you want the user to jump into the editor immediately
 gh_edit_source: user-documentation # the source that your files originate from
 
 compress_html:
@@ -67,3 +67,6 @@ compress_html:
   startings: []
   blanklines: false
   profile: false
+
+# Use the theme native light scheme until a reader selects dark appearance.
+color_scheme: light

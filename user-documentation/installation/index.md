@@ -1,11 +1,11 @@
 ---
 layout: default
-title: Install
-nav_order: 1
+title: Installation
+nav_order: 3
 has_children: true
 ---
 
-# Install
+# Installation
 
 ALS is a .NET 10 weather server. Pick a supported native architecture or use the documented Docker path. Optional integrations start disabled.
 
@@ -18,4 +18,4 @@ ALS is a .NET 10 weather server. Pick a supported native architecture or use the
 
 After installation, configure a supported console using the [Ambient Weather setup guide](setup-ambientweather-console.md). For application settings, see [configuration](../configuration/index.md). Copy only required options into a private local configuration file. Never commit it.
 
-No platform is described here as generally production-qualified. See the [commissioning status](https://github.com/philosowaffle/ambientweather-local-server/blob/main/project-docs/PHASE8_COMPLETION.md) and [release gates](https://github.com/philosowaffle/ambientweather-local-server/blob/main/project-docs/RELEASE_REVIEW.md).
+No platform is described here as generally production-qualified. See the [commissioning status](https://github.com/texasbobs/ambientweather-local-server/blob/{{ site.gh_edit_branch }}/project-docs/PHASE8_COMPLETION.md) and [release gates](https://github.com/texasbobs/ambientweather-local-server/blob/{{ site.gh_edit_branch }}/project-docs/RELEASE_REVIEW.md).

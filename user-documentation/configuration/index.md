@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Configuration
-nav_order: 2
+nav_order: 5
 has_children: true
 ---
 
@@ -15,7 +15,7 @@ Start with the [local-only example]({% link configuration/json.md %}#local-inges
 
 The repository's `api.configuration.example.json` demonstrates optional settings and contains placeholders. It enables some observability outputs and cloud enrichment. It is not the safe local-only starting configuration. Use the local-only example in the JSON reference and copy only settings you intend to enable.
 
-## Config Precedence
+## Configuration precedence
 
 Command-line arguments override environment variables, which override the local JSON file.
 

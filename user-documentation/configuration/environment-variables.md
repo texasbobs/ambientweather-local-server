@@ -1,11 +1,11 @@
 ---
 layout: default
-title: Environment Variables
+title: Environment variables
 parent: Configuration
 nav_order: 1
 ---
 
-# Environment Variable Configuration
+# Environment variables
 
 All of the values defined in the [Json config file]({% link configuration/json.md %}) can also be defined as environment variables. This functionality is provided by the default dotnet [IConfiguration interface](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/configuration/?view=aspnetcore-5.0#environment-variables-1).
 

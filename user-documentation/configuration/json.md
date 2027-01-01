@@ -1,11 +1,11 @@
 ---
 layout: default
-title: JSON Config File
+title: Configuration file
 parent: Configuration
 nav_order: 0
 ---
 
-# Json Config File
+# Configuration file
 
 The config file is organized into the below sections.
 
@@ -44,10 +44,10 @@ The GET receiver and in-memory observation store always run. Weather state is lo
 | `Documentation:SwaggerUIEnabled` | Enables Swagger UI at `/swagger` only when `Documentation:OpenApiEnabled` is also true. Defaults to false. |
 | `Documentation:OpenApiEnabled` | Enables the OpenAPI document at `/swagger/v1/swagger.json`. Defaults to false. |
 | `AmbientWeather:EnrichFromAmbientWeatherNetwork` | Requests cloud polling. Both keys and a positive polling interval are required. Incomplete settings leave polling inactive with a startup warning. |
-| `Integrations:RestApi:Enabled` | Enables the [read-only REST API v1](https://github.com/philosowaffle/ambientweather-local-server/blob/main/project-docs/REST_API.md) on the existing listener. No authentication is provided. Use a trusted network. |
-| `Integrations:Alpaca:ObservingConditions:Enabled` | Enables [ObservingConditions and UDP discovery](https://github.com/philosowaffle/ambientweather-local-server/blob/main/project-docs/ALPACA.md) with a configured station, source and unique device GUID. |
-| `Integrations:Alpaca:SafetyMonitor:Enabled` | Enables the experimental [SafetyMonitor](https://github.com/philosowaffle/ambientweather-local-server/blob/main/project-docs/SAFETY_MONITOR.md). Requires its own identity, policy and offline commissioning. Lightning protection remains unavailable. |
-| `Integrations:InfluxDB:Enabled` | Enables [best-effort InfluxDB v2 writes](https://github.com/philosowaffle/ambientweather-local-server/blob/main/project-docs/INFLUXDB.md). Configure Endpoint, Org, Bucket, TokenFile and explicit weather bindings. AllowInsecureHttp defaults to false. |
+| `Integrations:RestApi:Enabled` | Enables the [read-only REST API v1](https://github.com/texasbobs/ambientweather-local-server/blob/{{ site.gh_edit_branch }}/project-docs/REST_API.md) on the existing listener. No authentication is provided. Use a trusted network. |
+| `Integrations:Alpaca:ObservingConditions:Enabled` | Enables [ObservingConditions and UDP discovery](https://github.com/texasbobs/ambientweather-local-server/blob/{{ site.gh_edit_branch }}/project-docs/ALPACA.md) with a configured station, source and unique device GUID. |
+| `Integrations:Alpaca:SafetyMonitor:Enabled` | Enables the experimental [SafetyMonitor](https://github.com/texasbobs/ambientweather-local-server/blob/{{ site.gh_edit_branch }}/project-docs/SAFETY_MONITOR.md). Requires its own identity, policy and offline commissioning. Lightning protection remains unavailable. |
+| `Integrations:InfluxDB:Enabled` | Enables [best-effort InfluxDB v2 writes](https://github.com/texasbobs/ambientweather-local-server/blob/{{ site.gh_edit_branch }}/project-docs/INFLUXDB.md). Configure Endpoint, Org, Bucket, TokenFile and explicit weather bindings. AllowInsecureHttp defaults to false. |
 
 Swagger UI and OpenAPI are independently switchable except that UI requires the document. Enabling UI without OpenAPI fails startup with a sanitized error. Command-line values override environment values, which override the local file. CORS is not configured. CORS is not authentication, and browser controls do not secure these network services. Any enabled listener surface remains subject to administrator-managed trusted-network deployment.
 

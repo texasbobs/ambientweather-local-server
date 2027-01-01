@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
@@ -19,6 +20,7 @@ class PageParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.anchors: set[str] = set()
         self.links: list[str] = []
+        self.elements: dict[str, tuple[str, dict[str, str | None]]] = {}
         self.table_count = 0
         self.nav_depth = 0
         self.nav_links = 0
@@ -27,6 +29,8 @@ class PageParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
+        if values.get("id"):
+            self.elements[values["id"]] = (tag, values)
         if tag == "table":
             self.table_count += 1
         if tag in {"h1", "title"}:
@@ -293,10 +297,83 @@ def validate_markdown_tables(source_root: Path, site: Path, baseurl: str = "") -
     return errors
 
 
+PROJECT_REPOSITORY = "https://github.com/texasbobs/ambientweather-local-server"
+UPSTREAM_REPOSITORY = "https://github.com/philosowaffle/ambientweather-local-server"
+
+
+def validate_repository_references(text: str, attribution_allowed: bool = False) -> list[str]:
+    if attribution_allowed:
+        text = text.replace("original [Ambient Weather Local Server](" + UPSTREAM_REPOSITORY + ")", "original ALS project attribution")
+    references = re.findall(r"([a-z0-9_.-]+)/ambientweather-local-server", unescape(text).lower())
+    return ["unintended upstream or other ALS repository reference" for owner in references if owner != "texasbobs"]
+
+
+def validate_presentation_sources(root: Path) -> list[str]:
+    errors = []
+    sources = [root / "README.md"] + [p for p in (root / "user-documentation").rglob("*") if p.is_file() and p.suffix in {".md", ".yml", ".html", ".svg", ".js", ".scss"}]
+    for source in sources:
+        for error in validate_repository_references(source.read_text(encoding="utf-8"), source == root / "README.md"):
+            errors.append(f"{source.relative_to(root)}: {error}")
+    return errors
+
+
+def validate_presentation(root: Path, site: Path, baseurl: str, edit_branch: str) -> list[str]:
+    errors = validate_presentation_sources(root)
+    for source in sorted((root / "user-documentation").rglob("*.md")):
+        relative = source.relative_to(root / "user-documentation").as_posix()
+        route = relative[:-3] + ".html"
+        target, _ = resolve_site_url(site, "index.html", baseurl.rstrip("/") + "/" + route, baseurl)
+        if target is None:
+            errors.append(f"presentation page missing: {relative}")
+            continue
+        text = target.read_text(encoding="utf-8")
+        errors.extend(f"{relative}: {error}" for error in validate_repository_references(text))
+        page = PageParser()
+        page.feed(text)
+        expected = f"{PROJECT_REPOSITORY}/edit/{edit_branch}/user-documentation/{relative}"
+        if page.elements.get("edit-this-page", (None, {}))[1].get("href") != expected:
+            errors.append(f"incorrect edit link: {relative}")
+        for link in page.links:
+            prefix = PROJECT_REPOSITORY + "/blob/"
+            if link.startswith(prefix):
+                branch, _, source_path = unquote(urlsplit(link).path[len("/texasbobs/ambientweather-local-server/blob/"):]).partition("/")
+                resolved = (root / source_path).resolve()
+                if branch != edit_branch or not resolved.is_relative_to(root.resolve()) or not resolved.is_file():
+                    errors.append(f"incorrect repository source link: {relative}: {link}")
+        for element in ("main-header", "search-input", "search-results", "appearance-light", "appearance-dark"):
+            if element not in page.elements:
+                errors.append(f"missing presentation control {element}: {relative}")
+        for value in ("light", "dark"):
+            tag, attrs = page.elements.get("appearance-" + value, (None, {}))
+            if tag != "button" or attrs.get("type") != "button" or attrs.get("aria-pressed") != str(value == "light").lower():
+                errors.append(f"invalid appearance button {value}: {relative}")
+        if "als-development-notice" in text or "show_development_notice" in text:
+            errors.append(f"obsolete development banner: {relative}")
+        if not any("ambient weather local server" in identity for identity in page.identities):
+            errors.append(f"incorrect site title: {relative}")
+    for path in ("assets/css/just-the-docs-default.css", "assets/css/just-the-docs-dark.css", "assets/js/appearance.js", "assets/js/just-the-docs.js", "assets/js/search-data.json"):
+        if not (site / path).is_file():
+            errors.append(f"missing presentation asset: {path}")
+    search = site / "assets/js/search-data.json"
+    if search.is_file():
+        try:
+            data = json.loads(search.read_text(encoding="utf-8"))
+            if not data:
+                errors.append("empty search index")
+        except (ValueError, OSError):
+            errors.append("invalid search index")
+    # Scan metadata, search indexes and other text outputs as well as page links.
+    for output in site.rglob("*"):
+        if output.is_file() and output.suffix in {".json", ".xml", ".css", ".js", ".svg", ".html"}:
+            errors.extend(f"{output.relative_to(site)}: {e}" for e in validate_repository_references(output.read_text(encoding="utf-8")))
+    return errors
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", type=Path, required=True)
     parser.add_argument("--baseurl", default="")
+    parser.add_argument("--edit-branch", choices=("main", "develop"), default="main")
     parser.add_argument("--readme", type=Path, default=Path("README.md"))
     parser.add_argument("--repository-root", type=Path, default=Path("."))
     args = parser.parse_args(argv)
@@ -306,6 +383,7 @@ def main(argv: list[str] | None = None) -> int:
     engineering = source_identities(project_docs) if project_docs.is_dir() else {}
     fixture_hashes = fixture_content_hashes(project_docs)
     errors = validate_site(site, args.baseurl, engineering, fixture_hashes)
+    errors.extend(validate_presentation(root, site, args.baseurl, args.edit_branch))
     errors.extend(validate_markdown_tables(root / "user-documentation", site, args.baseurl))
     errors.extend(validate_readme(args.readme.resolve(), root, site, args.baseurl))
     if errors:

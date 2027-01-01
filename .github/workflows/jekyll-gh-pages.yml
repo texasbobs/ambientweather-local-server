@@ -37,7 +37,9 @@ jobs:
           python3 -I -B tools/privacy_check.py
 
       - name: Test generated-site validator
-        run: python3 -B tools/test_validate_user_site.py
+        run: |
+          python3 -B tools/test_validate_user_site.py
+          node tools/test_user_appearance.cjs
 
       - name: Test Pages workflow action pins and deployment gates
         run: python3 -B tools/test_pages_workflow.py
@@ -59,8 +61,10 @@ jobs:
         run: |
           if [[ "$GITHUB_REF" == "refs/heads/develop" && "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             echo 'files=_config.yml,_config.preview.yml' >> "$GITHUB_OUTPUT"
+            echo 'edit_branch=develop' >> "$GITHUB_OUTPUT"
           else
             echo 'files=_config.yml' >> "$GITHUB_OUTPUT"
+            echo 'edit_branch=main' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build Jekyll website with locked dependencies
@@ -75,7 +79,8 @@ jobs:
         env:
           SITE_BASEURL: ${{ steps.pages.outputs.base_path }}
           SITE_OUTPUT: _site
-        run: python3 -I -B tools/validate_user_site.py --site "$SITE_OUTPUT" --baseurl "$SITE_BASEURL" --readme README.md --repository-root .
+          EDIT_BRANCH: ${{ steps.site-config.outputs.edit_branch }}
+        run: python3 -I -B tools/validate_user_site.py --site "$SITE_OUTPUT" --baseurl "$SITE_BASEURL" --readme README.md --repository-root . --edit-branch "$EDIT_BRANCH"
 
       - name: Upload validated Pages artifact
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0; pins actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

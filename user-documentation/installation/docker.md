@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Docker
-parent: Install
+parent: Installation
 nav_order: 0
 ---
 

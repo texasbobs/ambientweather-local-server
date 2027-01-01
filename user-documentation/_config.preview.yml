@@ -1,1 +1,2 @@
-show_development_notice: true
+# Development previews edit the same source revision branch.
+gh_edit_branch: develop

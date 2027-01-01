@@ -1,10 +1,10 @@
 ---
 layout: default
-title: Command Line
+title: Command-line arguments
 parent: Configuration
 nav_order: 2
 ---
 
-# Command Line Configuration
+# Command-line arguments
 
 All of the values defined in the [Json config file]({% link configuration/json.md %}) can also be defined as command line arguments. This functionality is provided by the default dotnet [IConfiguration interface](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/configuration/?view=aspnetcore-5.0#command-line-1).

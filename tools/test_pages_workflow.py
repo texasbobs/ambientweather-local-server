@@ -48,6 +48,18 @@ class PagesWorkflowTests(unittest.TestCase):
         self.assertEqual(positions, sorted(positions))
         self.assertIn("tools/validate_user_site.py", self.text)
 
+    def test_preview_edit_links_follow_selected_branch_without_banner(self):
+        self.assertIn("edit_branch=develop", self.text)
+        self.assertIn("edit_branch=main", self.text)
+        self.assertIn('--edit-branch "$EDIT_BRANCH"', self.text)
+        config = (ROOT / "user-documentation/_config.preview.yml").read_text()
+        self.assertIn("gh_edit_branch: develop", config)
+        self.assertNotIn("show_development_notice", config)
+        self.assertFalse((ROOT / "user-documentation/_includes/header_custom.html").exists())
+        validation = (ROOT / ".github/workflows/user-docs-validation.yml").read_text()
+        self.assertIn("--config _config.yml,_config.preview.yml", validation)
+        self.assertIn("--edit-branch develop", validation)
+
     def test_manual_develop_deployment_stays_gated_and_scoped(self):
         self.assertIn("workflow_dispatch:", self.text)
         self.assertIn("branches: [main]", self.text)

@@ -33,19 +33,21 @@ jobs:
           working-directory: user-documentation
           bundler-cache: true
       - name: Test website validator
-        run: python3 -B tools/test_validate_user_site.py
+        run: |
+          python3 -B tools/test_validate_user_site.py
+          node tools/test_user_appearance.cjs
       - name: Build Jekyll website without deployment
         working-directory: user-documentation
         env:
           JEKYLL_ENV: production
           SITE_BASEURL: /${{ github.event.repository.name }}
           SITE_OUTPUT: ${{ runner.temp }}/user-documentation-site
-        run: bundle exec jekyll build --baseurl "$SITE_BASEURL" --destination "$SITE_OUTPUT"
+        run: bundle exec jekyll build --config _config.yml,_config.preview.yml --baseurl "$SITE_BASEURL" --destination "$SITE_OUTPUT"
       - name: Validate navigation, links, assets and output boundary
         env:
           SITE_BASEURL: /${{ github.event.repository.name }}
           SITE_OUTPUT: ${{ runner.temp }}/user-documentation-site
-        run: python3 -I -B tools/validate_user_site.py --site "$SITE_OUTPUT" --baseurl "$SITE_BASEURL" --readme README.md --repository-root .
+        run: python3 -I -B tools/validate_user_site.py --site "$SITE_OUTPUT" --baseurl "$SITE_BASEURL" --readme README.md --repository-root . --edit-branch develop
       - name: Upload generated site for maintainer review
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

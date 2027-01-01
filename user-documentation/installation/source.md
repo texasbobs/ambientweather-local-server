@@ -1,11 +1,11 @@
 ---
 layout: default
-title: Build from Source
-parent: Install
+title: Build from source
+parent: Installation
 nav_order: 1
 ---
 
-# Build from Source
+# Build from source
 
 To build from source, install the .NET 10 SDK. This guide applies to supported Windows x64, Linux x64 and Linux ARM64 environments. Runtime and service deployment qualification may differ by platform.
 
