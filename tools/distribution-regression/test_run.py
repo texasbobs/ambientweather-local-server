@@ -1,6 +1,7 @@
 import unittest
 from pathlib import Path
 import struct
+import sys
 import tempfile
 from unittest import mock
 import subprocess
@@ -50,6 +51,7 @@ class DistributionRunnerTests(unittest.TestCase):
                 "</PropertyGroup></Project>", encoding="utf-8")
             self.assertEqual(run.app_version(repo), "1.2.3-dev")
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux SIGTERM behavior")
     def test_graceful_shutdown_uses_sigterm_and_is_bounded(self):
         process = mock.Mock()
         process.poll.return_value = None
@@ -58,6 +60,7 @@ class DistributionRunnerTests(unittest.TestCase):
         process.send_signal.assert_called_once_with(signal.SIGTERM)
         process.wait.assert_called_once_with(timeout=12)
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux SIGTERM behavior")
     def test_shutdown_timeout_invokes_force_cleanup(self):
         process = mock.Mock()
         process.poll.return_value = None
@@ -67,6 +70,7 @@ class DistributionRunnerTests(unittest.TestCase):
                 run.stop_process(process, "linux-x64")
             cleanup.assert_called_once_with(process, "linux-x64")
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux process-group cleanup")
     def test_force_cleanup_kills_and_reaps_linux_process_group(self):
         process = mock.Mock()
         process.pid = 731
@@ -75,6 +79,32 @@ class DistributionRunnerTests(unittest.TestCase):
         with mock.patch.object(run.os, "killpg") as killpg:
             run.force_cleanup(process, "linux-x64")
         killpg.assert_called_once_with(731, signal.SIGKILL)
+        process.wait.assert_called_once_with(timeout=5)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows console control event")
+    def test_graceful_shutdown_uses_ctrl_break_and_is_bounded(self):
+        process = mock.Mock()
+        process.poll.return_value = None
+        process.wait.return_value = 0
+        run.stop_process(process, "win-x64")
+        process.send_signal.assert_called_once_with(signal.CTRL_BREAK_EVENT)
+        process.wait.assert_called_once_with(timeout=12)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows process-tree cleanup")
+    def test_force_cleanup_terminates_and_reaps_windows_process_tree(self):
+        process = mock.Mock()
+        process.pid = 731
+        process.poll.side_effect = [None, 0]
+        process.wait.return_value = 0
+        with mock.patch.object(run.subprocess, "run") as taskkill:
+            run.force_cleanup(process, "win-x64")
+        taskkill.assert_called_once_with(
+            ["taskkill", "/PID", "731", "/T", "/F"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+            check=False,
+        )
         process.wait.assert_called_once_with(timeout=5)
 
 
