@@ -1,6 +1,6 @@
 # Development checks
 
-Use .NET 10 and Python 3.10 or newer. From a clean checkout, restore, build and run the entire NUnit solution without filters:
+Use the SDK selected by root `global.json` and Python 3.10 or newer. Confirm `dotnet --version` resolves to the approved .NET 10.0.4xx feature band before restoring. From a clean checkout, restore, build and run the entire NUnit solution without filters:
 
 ```sh
 dotnet restore src/AmbientWeatherLocalServer.sln --locked-mode -m:1

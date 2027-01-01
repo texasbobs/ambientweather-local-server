@@ -20,6 +20,10 @@ RUN apt-get update \
 FROM sdk AS build
 
 WORKDIR /build
+COPY global.json ./global.json
+RUN sdk_version="$(dotnet --version)" \
+	&& printf 'Resolved .NET SDK: %s\n' "$sdk_version" \
+	&& test "$sdk_version" = "10.0.405"
 RUN mkdir -p /build/runtime/data /build/runtime/output \
 	&& chmod 0770 /build/runtime/data /build/runtime/output
 COPY src/ ./src/

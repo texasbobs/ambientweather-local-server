@@ -43,7 +43,13 @@ jobs:
         if: matrix.language == 'csharp'
         uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
+      - name: Verify resolved .NET SDK
+        if: matrix.language == 'csharp'
+        run: |
+          sdk="$(dotnet --version)"
+          printf 'Resolved .NET SDK: %s\n' "$sdk"
+          [[ "$sdk" =~ ^10\.0\.4[0-9]+$ ]]
       - name: Initialize CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:

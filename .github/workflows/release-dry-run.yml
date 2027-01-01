@@ -144,7 +144,13 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
+      - name: Verify resolved .NET SDK
+        shell: pwsh
+        run: |
+          $sdk = dotnet --version
+          Write-Output "Resolved .NET SDK: $sdk"
+          if ($sdk -notmatch '^10\.0\.4\d+$') { throw "global.json must resolve to the approved .NET 10.0.4xx feature band." }
       - name: Run the complete locked Release suite on x64
         if: matrix.full_suite
         run: |

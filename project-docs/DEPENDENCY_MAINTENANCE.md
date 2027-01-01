@@ -10,6 +10,14 @@ The current locked .NET solution graph was checked with `dotnet list src/Ambient
 
 The repository's .NET 10 SDK 10.0.405 and runtime 10.0.16 were compared with Microsoft's current .NET 10 servicing release. Both match the current December security servicing versions. This does not clear the separate high-severity CVE-2026-128145 finding in SDK-bundled `Microsoft.Bcl.Cryptography` 10.0.2; its existing temporary, architecture-scoped exception remains unchanged.
 
+## SDK selection policy
+
+Root `global.json` selects SDK 10.0.405, uses `latestPatch` roll-forward within that SDK feature band, and disallows prerelease SDKs. Hosted .NET workflows install from this file and log plus assert the resolved 10.0.4xx version before building. The Docker context allowlist includes only this specific file; the pinned SDK image remains unchanged, Docker copies the file into `/build`, and the build stage verifies the resolved SDK. This keeps hosted, CodeQL, native distribution and Docker compilation on the approved .NET 10 LTS baseline.
+
+For SDK servicing, review Microsoft's current .NET 10 SDK/runtime release and security advisories, including bundled tools and dependencies. Update `global.json` only to an approved .NET 10 servicing SDK. Keep `latestPatch` and `allowPrerelease: false`; do not widen to a later feature band or major version as part of routine servicing. Update the Docker SDK image tag/digest only through its existing container security review. Run a clean locked Release build and complete unfiltered regression suite, verify the selected SDK on each hosted workflow, and review container SBOM and scan evidence before accepting a servicing update.
+
+Include `global.json`, its resolved SDK version, the hosted setup logs, the pinned Docker SDK image and the SDK-stage scan/SBOM evidence in the January 6, 2027 SDK and container security reassessment. Reevaluate the existing temporary container dispositions against the then-current evidence; this SDK selection change does not extend, replace or modify either disposition.
+
 The checked-in workflow action references remain full-commit-SHA pinned. The reviewed references included checkout v6, setup-dotnet v5.0.0, Docker QEMU v3.7.0, Buildx v3.11.1, login v3.6.0, build-push v6.18.0, upload-artifact v4.6.2, configure-pages v5, ruby/setup-ruby v1.349.0, upload-pages-artifact v3.0.1, deploy-pages v4.0.5 and release-action v1.21.0. No public advisory matching those reviewed pins was found in the sources checked. This is not a claim that all action dependencies or unpublished advisories are clear. Defer the setup-dotnet v5-to-v6 major-version maintenance update until after public preview; review then as a separate compatibility change.
 
 ## Ruby dependency advisory qualification

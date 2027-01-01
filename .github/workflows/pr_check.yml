@@ -64,7 +64,13 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
+      - name: Verify resolved .NET SDK
+        shell: pwsh
+        run: |
+          $sdk = dotnet --version
+          Write-Output "Resolved .NET SDK: $sdk"
+          if ($sdk -notmatch '^10\.0\.4\d+$') { throw "global.json must resolve to the approved .NET 10.0.4xx feature band." }
       - run: dotnet restore src/AmbientWeatherLocalServer.sln --locked-mode
       - run: dotnet build src/AmbientWeatherLocalServer.sln --no-restore --configuration Release
       - run: dotnet test src/AmbientWeatherLocalServer.sln --no-build --no-restore --configuration Release
@@ -82,7 +88,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
+      - name: Verify resolved .NET SDK
+        run: |
+          sdk="$(dotnet --version)"
+          printf 'Resolved .NET SDK: %s\n' "$sdk"
+          [[ "$sdk" =~ ^10\.0\.4[0-9]+$ ]]
       - run: dotnet restore src/Api/Api.csproj --locked-mode
       - run: dotnet build src/Api/Api.csproj --no-restore --configuration Release
       - name: Run credential detector controls
@@ -118,7 +129,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
+      - name: Verify resolved .NET SDK
+        run: |
+          sdk="$(dotnet --version)"
+          printf 'Resolved .NET SDK: %s\n' "$sdk"
+          [[ "$sdk" =~ ^10\.0\.4[0-9]+$ ]]
       - name: Verify distribution qualification harness
         run: python3 -B tools/distribution-regression/test_run.py
       - name: Build, package and execute the native Linux ARM64 distribution
