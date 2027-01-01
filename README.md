@@ -23,13 +23,13 @@ Listener addresses, ports and integration endpoints are configurable. ALS does n
 | Ambient Weather local receiver | Implemented; compatibility verified against sanitized WS-5000 fixtures and supervised live operation | [Console setup](docs/install/setup-ambientweather-console.md) |
 | Ambient Weather Network cloud enrichment | Implemented, opt-in; separately configured and not required for local ingestion | [Metrics and configuration](docs/metrics.md) |
 | Prometheus | Implemented, opt-in | [Metrics](docs/metrics.md) |
-| REST API v1 | Implemented, opt-in; current endpoints include detailed measurement and health representations | [REST API](docs/REST_API.md) |
-| ASCOM Alpaca ObservingConditions | Implemented, opt-in; NINA discovery and display verified, automatic reconnection remains unverified | [Alpaca and NINA](docs/ALPACA.md) |
+| REST API v1 | Implemented, opt-in; includes the lightweight mixed-age current snapshot and detailed health diagnostics | [REST API](docs/REST_API.md) |
+| ASCOM Alpaca ObservingConditions | Implemented, opt-in; NINA discovery and display verified. External-client reconnection qualification is deferred until after public preview. | [Alpaca and NINA](docs/ALPACA.md) |
 | InfluxDB v2 | Implemented, opt-in; weather and reported lightning archival accepted in supervised deployment | [InfluxDB schema and setup](docs/INFLUXDB.md) |
 | Grafana | Connects to InfluxDB as a separately configured client; currently available archived measurements verified | [InfluxDB guide](docs/INFLUXDB.md) |
 | SafetyMonitor | Experimental, opt-in; deployment and complete operational qualification remain outstanding. Lightning protection awaits Phase 7B | [SafetyMonitor](docs/SAFETY_MONITOR.md) |
 
-The simplified REST `/current` snapshot is planned for Phase 9. It will return latest available measurement values with one observation timestamp. It is not the current endpoint shape. See the [planned API contract](docs/REST_API.md#phase-9-lightweight-snapshot) separately from the [implemented API](docs/REST_API.md).
+The lightweight REST current snapshot is implemented. It returns latest available measurement values with one source observation timestamp; measurements can have different ages. Consumers needing per-sensor timing should use `/health`. See the [REST API contract](docs/REST_API.md#phase-9-lightweight-snapshot).
 
 ## Installation and configuration
 
@@ -42,13 +42,13 @@ Keep actual configuration and credentials outside the repository, use protected 
 
 ## Existing ALS installations
 
-The original ALS project and this modernization share upstream history. Back up the old configuration privately. Install the current application separately, create a new `configuration.local.json`, and copy over only settings that match the current [configuration reference](docs/configuration/json.md). Recheck listener address and port, ingestion route, station bindings and enabled integrations. Current integrations have independent switches and may default off even when an older installation behaved differently. Verify fresh local ingestion before retiring the previous process. Provision credentials through protected files where supported. Do not copy old credentials into a public issue or repository. Historical exposure findings are documented in the [privacy review](docs/PRIVACY_AUDIT.md).
+The original ALS project and this modernization share upstream history. Keep configuration and credentials private. For an upgrade, stop the existing application, deploy the new version and start it; concurrent application versions are not required. Preserve the existing supported configuration and persistent safety state. Review the version's release notes for required configuration changes and migration instructions; ALS does not automatically migrate configuration or safety state. Recheck listener address and port, ingestion route, station bindings and enabled integrations against the current [configuration reference](docs/configuration/json.md). Provision credentials through protected files where supported. Do not copy old credentials into a public issue or repository. Historical exposure findings are documented in the [privacy review](docs/PRIVACY_AUDIT.md).
 
 ## Development and release status
 
 ALS targets .NET 10, Windows x64, Linux x64 and Linux ARM64. Features marked implemented are present in the application. Verification claims are limited to the tests or environments described in their linked guides. Experimental features are not production-qualified. Planned features are not implemented.
 
-The supervised Linux deployment is commissioning evidence, not general production readiness. Open work includes NINA automatic reconnection, seven-day endurance acceptance, lightning sensor and event qualification, Phase 7B, failure-injection testing and release gates. See [commissioning status](docs/PHASE8_COMPLETION.md) and the [roadmap](ROADMAP.md).
+The supervised Linux deployment is commissioning evidence, not general production readiness. SafetyMonitor remains disabled by default. External safety-client reconnection and unattended automation commissioning, physical Raspberry Pi qualification, and lightning detector field qualification are deferred until after public preview. Physical power-loss and infrastructure certification are outside ALS application qualification. The seven-day endurance acceptance and applicable software, security, privacy, dependency, CodeQL, Pages, branch-protection and exact release-candidate gates remain open as recorded in the [release review](docs/RELEASE_REVIEW.md), [commissioning status](docs/PHASE8_COMPLETION.md) and [roadmap](ROADMAP.md).
 
 ## License and attribution
 

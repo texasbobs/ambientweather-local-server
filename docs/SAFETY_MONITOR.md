@@ -10,7 +10,7 @@ The Alpaca `driverversion` reports the ALS application version. `interfaceversio
 
 SafetyMonitor is disabled by default. No evaluator, queue or state access is needed when disabled. REST, ObservingConditions, cloud polling and Prometheus are independent. Use a trusted, restricted network. Anyone with HTTP access can inject observations or disconnect clients. Check station placement, acquisition cadence, upload delay, source time accuracy, closure time and worst-case loss detection independently.
 
-**Adapter limitation.** The installed NINA 3.2.0.9001 adapter continued returning the last true after server termination, repeated connection failures and invalid responses. The effective NINA and SafetyMonitor Hub response to ALS loss awaits Phase 9 qualification. See [failure measurements and limitations](PHASE7A_ALPACA_VERIFICATION.md). A safety system must independently require a fresh successful response within a site-qualified deadline, interlock roof movement and inhibit automatic reopening.
+**Historical adapter evidence.** The installed NINA adapter continued returning the last true after server termination, repeated connection failures and invalid responses. This is client-specific evidence only. External-client reconnection and unattended automation commissioning are deferred until after public preview. Safety clients must treat ALS communication loss as unsafe, invalidate previously reported safe status and initiate their configured procedures. See [failure measurements and limitations](PHASE7A_ALPACA_VERIFICATION.md). A safety system must independently require a fresh successful response within a site-qualified deadline, interlock roof movement and inhibit automatic reopening.
 
 ## Illustrative roll-off roof observatory policy
 

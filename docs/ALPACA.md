@@ -45,7 +45,7 @@ The device is **off by default**. With it off, ALS registers no Alpaca routes or
 
 ## Network access and NINA
 
-**SafetyMonitor client warning.** [The installed NINA adapter retained a previous true during communication failure](PHASE7A_ALPACA_VERIFICATION.md). Phase 9 must verify how the NINA GUI, SafetyMonitor Hub and Advanced Sequencer respond to loss of ALS. Connections are shared within each direct device. Reconnection cannot clear a safety veto.
+**SafetyMonitor client boundary.** Historical [NINA adapter testing](PHASE7A_ALPACA_VERIFICATION.md) observed a previously reported true during communication failure; it is client-specific evidence, not a general client qualification. Every external safety client must treat ALS communication loss as unsafe and invalidate a previously reported safe state. Client reconnection and unattended automation commissioning are deferred until after public preview. Connections are shared within each direct device. Reconnection cannot clear a safety veto.
 
 **Use only on a trusted network.** The default ALS HTTP listener exposes every interface on TCP 8080. There is no built-in authentication or encryption on HTTP. Anyone with access can read weather and device metadata, change the shared connection state and potentially inject station uploads. Station binding cannot authenticate a sender. Keep public names and IDs free of secrets. Restrict TCP and UDP to trusted hosts with a firewall. Never forward these ports to the public internet.
 
