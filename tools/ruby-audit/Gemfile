@@ -1,6 +1,6 @@
 source 'https://rubygems.org'
 
 # Keep audit tooling reproducible and independent from the Pages dependency set.
-gem 'bundler', '= 4.1.4'
+# Bundler itself is pinned by Gemfile.lock's BUNDLED WITH section.
 gem 'bundler-audit', '= 0.9.3'
 gem 'thor', '= 1.5.0'
